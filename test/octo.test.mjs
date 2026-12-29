@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Engine } from "../src/engine.mjs";
 import { configure } from "../src/model.mjs";
@@ -242,7 +242,7 @@ test("用户选中文路径 · 保存周报、处理外部手改、恢复绑定�
   await settled(p);
   const old = p.workspace.folder,
     md = join(old, "项目成果.md");
-  assert.ok(old.startsWith(realpathSync(folder) + "/Octo · "));
+  assert.ok(old.startsWith(join(realpathSync(folder), "Octo · ")));
   assert.match(readFileSync(md, "utf8"), /210/);
   writeFileSync(md, "外部手工修改");
   act(e, p, "board", { index: 2, value: "80" });
@@ -843,7 +843,7 @@ test("Super Agent · 空白项目讨论形成目标，附件只保存在项目�
   assert.throws(()=>act(e,p,"start",{},localCodex),/告诉/);
   act(e,p,"attachFile",{name:"example.png",content:Buffer.from("example").toString("base64")});
   assert.equal(readFileSync(p.attachments[0].path,"utf8"),"example");
-  assert.ok(p.attachments[0].path.startsWith(p.workspace.folder+"/"));
+  assert.ok(p.attachments[0].path.startsWith(p.workspace.folder+sep));
   e.message(p,"主持人","制作一份周报");
   act(e,p,"start",{},localCodex);await settled(p);
   assert.equal(p.goal,"制作一份周报");assert.equal(p.state,"waiting");
@@ -1004,7 +1004,7 @@ test("Chat Agent · report elapsed time and safe actual progress, preserve after
   const root=dir(t);
   let release;
   const gate=new Promise(resolve=>release=resolve);
-  const a=api(root,{runAgent:async r=>{
+  const a=api(root,{catalog:["codex","dsh","opencode","workbuddy"].map(id=>({id,ready:true,models:[]})),runAgent:async r=>{
     r.progress("正在执行本地命令");
     r.progress("正在执行本地命令");
     r.progress("secret test payload");
@@ -1029,7 +1029,7 @@ test("Chat Agent · report elapsed time and safe actual progress, preserve after
   assert.doesNotMatch(JSON.stringify(done.activity),/secret/);
 });
 test("Chat Agent · local record has distinct timing and no invented tool activity",async t=>{
-  const root=dir(t),a=api(root);
+  const root=dir(t),a=api(root,{catalog:["codex","dsh","opencode","workbuddy"].map(id=>({id,ready:true,models:[]}))});
   const p=a({action:"new",goal:"测试",folder:root,agent:"codex",draft:true,roles:roleConfig}).project;
   a({action:"chat",id:p.id,text:"现在在哪一步",ask:true});
   await sleep(30);
@@ -1048,7 +1048,7 @@ test("desktop preferences are durable and validated",t=>{
   for(const font of [70,157,160,101,"100"])assert.throws(()=>a({action:"preferencesUI",patch:{font}}));
 });
 test("project menu targets the requested project, safely exports and restores",t=>{
-  const root=dir(t),a=api(root);
+  const root=dir(t),a=api(root,{catalog:[{id:"codex",ready:true,models:[]}]});
   const first=a({action:"new",goal:"First",title:"First",agent:"codex",draft:true,folder:root}).project;
   const second=a({action:"new",goal:"Second",title:"Second",agent:"codex",draft:true,folder:root}).project;
   a({action:"projectMeta",id:second.id,pin:true,unread:true,title:"Renamed"});

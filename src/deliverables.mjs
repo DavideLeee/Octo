@@ -1,6 +1,6 @@
 import {lstatSync,realpathSync} from 'node:fs';
 import {basename,relative,join,isAbsolute} from 'node:path';
-const safe=(path,root)=>{try{if(!root||!isAbsolute(path)||lstatSync(path).isSymbolicLink())return false;const target=realpathSync(path),rel=relative(root,target);return !!rel&&!rel.startsWith('../')&&rel!=='..'&&!isAbsolute(rel)&&(lstatSync(target).isFile()||lstatSync(target).isDirectory());}catch{return false;}};
+const safe=(path,root)=>{try{if(!root||!isAbsolute(path)||lstatSync(path).isSymbolicLink())return false;const realRoot=realpathSync(root),target=realpathSync(path),rel=relative(realRoot,target);return !!rel&&!/^\.\.(?:[\\/]|$)/.test(rel)&&!isAbsolute(rel)&&(lstatSync(target).isFile()||lstatSync(target).isDirectory());}catch{return false;}};
 const mainType=name=>/\.(docx|pdf|pptx|xlsx|html|md|ipynb|csv|parquet|py|js|ts|r)$/i.test(name)&&!/^Octo-交付摘要-/.test(name);
 const clip=(x,n=500)=>typeof x==='string'?x.slice(0,n):'';
 export function deliverableView(p,{outputs=[],shared=false}={}){

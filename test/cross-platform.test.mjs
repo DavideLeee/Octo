@@ -33,7 +33,7 @@ test("Windows launcher detects Edge/Chrome and isolates data directory", () => {
   );
   assert.match(foundChrome, /chrome\.exe$/);
 
-  assert.equal(windowsDataDir({ LOCALAPPDATA: "/tmp/localapp" }, "/tmp/home"), "/tmp/localapp/Octo/Projects");
+  assert.equal(windowsDataDir({ LOCALAPPDATA: "/tmp/localapp" }, "/tmp/home"), join("/tmp/localapp", "Octo", "Projects"));
   assert.equal(windowsNodeExecutable("C:\\Apps\\Octo", "C:\\fallback\\node.exe", (p) => p.endsWith(join("runtime", "node.exe"))), join("C:\\Apps\\Octo", "runtime", "node.exe"));
   assert.equal(windowsNodeExecutable("C:\\Apps\\Octo", "C:\\fallback\\node.exe", () => false), "C:\\fallback\\node.exe");
   const args = browserLaunchArgs("http://127.0.0.1:1234/#tok", "/tmp/profile");

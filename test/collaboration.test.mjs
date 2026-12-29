@@ -22,7 +22,7 @@ test('three accounts, two independent project hosts, private invites, full histo
    return {text:JSON.stringify(reply)};
  };
  async function desktop(name,email){
-  const dir=join(root,name),d=api(dir,{relayAuto:false,deviceName:name,accountOptions:{fetcher},runAgent,wait:1});t.after(()=>d.close());
+  const dir=join(root,name),d=api(dir,{relayAuto:false,deviceName:name,catalog:[{id:'codex',ready:true,models:[]}],accountOptions:{fetcher},runAgent,wait:1});t.after(()=>d.close());
   await d({action:'accountConfig',origin});const start=await d({action:'accountStart'});
   const page=await service.handle(new Request(start.url)),html=await page.text(),cookie=page.headers.get('set-cookie').split(';')[0],csrf=html.match(/name="csrf" value="([^"]+)"/)[1],id=new URL(start.url).searchParams.get('session');
   const form=(path,body)=>service.handle(new Request(origin+path,{method:'POST',headers:{origin,cookie,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({id,csrf,...body})}));
@@ -101,7 +101,7 @@ test('member self-leave and owner removal immediately revoke access and reject p
   return {text:JSON.stringify({decision:'wait',reason:'待确认'})};
  };
  async function desktop(name,email){
-  const dir=join(root,name),d=api(dir,{relayAuto:false,deviceName:name,accountOptions:{fetcher},runAgent,wait:1});t.after(()=>d.close());
+  const dir=join(root,name),d=api(dir,{relayAuto:false,deviceName:name,catalog:[{id:'codex',ready:true,models:[]}],accountOptions:{fetcher},runAgent,wait:1});t.after(()=>d.close());
   await d({action:'accountConfig',origin});const start=await d({action:'accountStart'});
   const page=await service.handle(new Request(start.url)),html=await page.text(),cookie=page.headers.get('set-cookie').split(';')[0],csrf=html.match(/name="csrf" value="([^"]+)"/)[1],id=new URL(start.url).searchParams.get('session');
   const form=(path,body)=>service.handle(new Request(origin+path,{method:'POST',headers:{origin,cookie,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({id,csrf,...body})}));
@@ -148,7 +148,7 @@ test('autoSync automatically syncs owned local projects to own account/mobile, s
  t.after(()=>{service.close();rmSync(root,{recursive:true,force:true});});
  const fetcher=(url,init)=>service.handle(new Request(url,init),'fixture');
  async function desktop(name,email,relayAuto=true){
-  const dir=join(root,name),d=api(dir,{relayAuto,deviceName:name,accountOptions:{fetcher},wait:1});t.after(()=>d.close());
+  const dir=join(root,name),d=api(dir,{relayAuto,deviceName:name,catalog:[{id:'codex',ready:true,models:[]}],accountOptions:{fetcher},wait:1});t.after(()=>d.close());
   await d({action:'accountConfig',origin});const start=await d({action:'accountStart'});
   const page=await service.handle(new Request(start.url)),html=await page.text(),cookie=page.headers.get('set-cookie').split(';')[0],csrf=html.match(/name="csrf" value="([^"]+)"/)[1],id=new URL(start.url).searchParams.get('session');
   const form=(path,body)=>service.handle(new Request(origin+path,{method:'POST',headers:{origin,cookie,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({id,csrf,...body})}));

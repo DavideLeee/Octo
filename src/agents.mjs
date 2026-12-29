@@ -387,9 +387,9 @@ function failure(detail) {
   const info = classifyError(detail);
   return Object.assign(Error(info.message), { octoError: info.kind });
 }
-export function runAgent({ id, cwd, session, prompt, signal, progress, model, readOnly = false, launch = spawn, timeoutMs = 900000, idleTimeoutMs }) {
+export function runAgent({ id, cwd, session, prompt, signal, progress, model, readOnly = false, launch = spawn, executable, timeoutMs = 900000, idleTimeoutMs }) {
   signal.throwIfAborted();
-  const file = binary(id);
+  const file = executable || binary(id);
   const canonicalCwd = realpathSync(cwd);
   if (!file || (!isWin && canonicalCwd !== cwd) || (isWin && canonicalCwd.toLowerCase() !== cwd.toLowerCase()) || !statSync(cwd).isDirectory())
     throw Error("请检查 Agent 安装和项目目录。");

@@ -34,7 +34,7 @@ test('email browser login, code verification, renderer never sees secrets, sessi
  assert.equal((await client({action:'accountPoll'})).status,'pending');
  assert.match(await (await form(service,'/login/verify',b,{id,code:sent[0].code})).text(),/Signed in/);
  const result=await client({action:'accountPoll'});assert.equal(result.status,'authenticated');assert.equal(result.account.email,'andrew@example.test');assert.equal(result.token,undefined);
- const local=JSON.parse(readFileSync(join(d,'.account-session'),'utf8'));assert.equal(statSync(join(d,'.account-session')).mode&0o777,0o600);
+ const local=JSON.parse(readFileSync(join(d,'.account-session'),'utf8'));if(process.platform!=='win32')assert.equal(statSync(join(d,'.account-session')).mode&0o777,0o600);
  // Restart both desktop client and cloud service; identity/session is persistent.
  service.close();service=createAuthService({origin,secret,dbPath,sendEmail:async m=>sent.push(m)});t.after(()=>service.close());
  const reopened=accountClient(d,{fetcher:handler(service)});assert.equal((await reopened({action:'accountStatus'})).account.id,result.account.id);

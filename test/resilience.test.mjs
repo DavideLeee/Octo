@@ -264,6 +264,7 @@ test("runAgent watchdog timeout cleanly aborts a hung agent process with transie
       signal: new AbortController().signal,
       progress: () => {},
       launch: fakeLaunch,
+      executable: process.execPath,
       timeoutMs: 25,
     }),
     (err) => err.octoError === "transient" && err.name === "TimeoutError",
