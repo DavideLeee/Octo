@@ -1910,10 +1910,6 @@ button,input,textarea,select{font-family:inherit}
 #modal select,.prefsRow select,.newAgentDialog select{height:auto;min-height:max(30px,calc(28px * var(--font-scale,1)));line-height:1.35}
 #modal .helperRow{min-height:max(32px,calc(30px * var(--font-scale,1)))}
 #list .settingsNav button{height:auto;min-height:max(38px,calc(32px * var(--font-scale,1)))}
-.fontPreview{padding:12px 0 17px;border-bottom:1px solid var(--line)}
-.fontPreview>.row{justify-content:space-between;gap:6px;color:var(--dim);margin-bottom:10px}
-.fontPreview p{margin:5px 0;font-size:calc(15px * var(--font-scale,1));line-height:1.6}
-.fontPreview p:first-of-type{font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:calc(22px * var(--font-scale,1));letter-spacing:-.025em}
 .mobileConnect{padding:8px 1px 5px;max-width:440px}
 .mobileConnectIcon{display:grid;place-items:center;width:45px;height:45px;border-radius:13px;background:var(--raised);margin-bottom:16px}
 .mobileConnectIcon svg{width:23px;height:23px}
@@ -2034,7 +2030,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","H
 .doneBadge.pending{border-color:color-mix(in srgb,var(--octo-warn) 45%,transparent);color:var(--octo-warn);background:color-mix(in srgb,var(--octo-warn) 12%,transparent)}
 .doneFile.isPrimary{padding:16px 14px;border:1px solid var(--octo-line);border-radius:11px;background:var(--octo-surface);margin:10px 0}
 .budgetPill{margin-left:auto;padding:2px 8px;border-radius:99px;border:1px solid var(--octo-line);color:var(--octo-muted);font-size:calc(11px * var(--font-scale,1));font-variant-numeric:tabular-nums;white-space:nowrap}
-#projectLimit{width:92px;text-align:center;padding:5px 8px}
 .flowCard>small{font-size:calc(11px * var(--flow-scale,1))}
 .flowCard>strong{font-size:calc(14px * var(--flow-scale,1))}
 .flowCardBottom{font-size:calc(10px * var(--flow-scale,1))}
