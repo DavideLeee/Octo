@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
+import { EventEmitter } from "node:events";
 import { api } from "../src/server.mjs";
+import { runAgent } from "../src/agents.mjs";
 import { normalizeChatStyle, chatStyleGuidance, applyNarration } from "../src/narrator.mjs";
 import { doneMarkup } from "../web/deliverable-view.js";
 
@@ -172,4 +174,33 @@ test("applyNarration blocks fabricated highlights when no accepted deliverables 
   });
   assert.equal(ok, true);
   assert.deepEqual(proj.doneOverview.verified, []);
+});
+
+test("runAgent does not crash when progress callback is omitted and agent emits tool/progress events", async (t) => {
+  const cwd = realpathSync(dir(t));
+  const fakeLaunch = () => {
+    const child = new EventEmitter();
+    child.pid = 0;
+    child.stdout = new EventEmitter();
+    child.stdout.setEncoding = () => {};
+    child.stderr = new EventEmitter();
+    child.stderr.setEncoding = () => {};
+    child.stdin = Object.assign(new EventEmitter(), { end() {} });
+    setTimeout(() => {
+      child.stdout.emit("data", JSON.stringify({ type: "item.started", item: { type: "command_execution" } }) + "\n");
+      child.stdout.emit("data", JSON.stringify({ type: "item.completed", item: { type: "agent_message", text: "ok" } }) + "\n");
+      child.stdout.emit("data", JSON.stringify({ type: "turn.completed" }) + "\n");
+      child.emit("close", 0);
+    }, 5);
+    return child;
+  };
+  const res = await runAgent({
+    id: "codex",
+    cwd,
+    prompt: "hello",
+    signal: new AbortController().signal,
+    launch: fakeLaunch,
+    executable: process.execPath,
+  });
+  assert.equal(res.text, "ok");
 });

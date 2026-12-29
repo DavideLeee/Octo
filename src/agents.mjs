@@ -282,7 +282,8 @@ export function command(id, session) {
       throw Error("未知主 Agent");
   }
 }
-export function parseEvent(id, v, state, progress) {
+export function parseEvent(id, v, state, progress = () => {}) {
+  if (typeof progress !== "function") progress = () => {};
   const item = v.item;
   // Trust protocol metadata only, not model names printed in generated text.
   if(["thread.started","turn.started","turn.completed","system","assistant","result","status","final","step_finish","text","message"].includes(v.type)) {
@@ -387,7 +388,7 @@ function failure(detail) {
   const info = classifyError(detail);
   return Object.assign(Error(info.message), { octoError: info.kind });
 }
-export function runAgent({ id, cwd, session, prompt, signal, progress, model, readOnly = false, launch = spawn, executable, timeoutMs = 900000, idleTimeoutMs }) {
+export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}, model, readOnly = false, launch = spawn, executable, timeoutMs = 900000, idleTimeoutMs }) {
   signal.throwIfAborted();
   const file = executable || binary(id);
   const canonicalCwd = realpathSync(cwd);

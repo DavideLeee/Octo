@@ -60,6 +60,7 @@ export function api(dir, options = {}) {
               prompt: buildNarratorPrompt(project, currentOpts),
               signal: ctl,
               readOnly: true,
+              progress: () => {},
             });
           } else {
             let reportedModel;
