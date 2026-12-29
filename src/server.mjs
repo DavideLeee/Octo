@@ -152,14 +152,16 @@ export function api(dir, options = {}) {
     }
     if(a.action==="preferencesUI"){
       const path=join(dir,".preferences");
-      let prefs={language:"zh",theme:"dark",font:100,name:""};
-      try{const saved=JSON.parse(readFileSync(path,"utf8"));if(["zh","en"].includes(saved.language))prefs.language=saved.language;if(["dark","light"].includes(saved.theme))prefs.theme=saved.theme;if(Number.isInteger(saved.font)&&saved.font>=75&&saved.font<=155&&saved.font%5===0)prefs.font=saved.font;if(typeof saved.name==="string")prefs.name=saved.name.slice(0,40);}catch{}
+      let prefs={language:"zh",theme:"dark",font:100,name:"",timezone:"auto"};
+      const validTz=v=>{if(v==="auto")return true;if(typeof v!=="string"||!v||v.length>64)return false;try{new Intl.DateTimeFormat("en-US",{timeZone:v});return true;}catch{return false;}};
+      try{const saved=JSON.parse(readFileSync(path,"utf8"));if(["zh","en"].includes(saved.language))prefs.language=saved.language;if(["dark","light"].includes(saved.theme))prefs.theme=saved.theme;if(Number.isInteger(saved.font)&&saved.font>=75&&saved.font<=155&&saved.font%5===0)prefs.font=saved.font;if(typeof saved.name==="string")prefs.name=saved.name.slice(0,40);if(validTz(saved.timezone))prefs.timezone=saved.timezone;}catch{}
       if(a.patch){
         const x=a.patch;
         if(Object.hasOwn(x,"language")){if(!["zh","en"].includes(x.language))throw Error("无效的语言");prefs.language=x.language;}
         if(Object.hasOwn(x,"theme")){if(!["dark","light"].includes(x.theme))throw Error("无效的主题");prefs.theme=x.theme;}
         if(Object.hasOwn(x,"font")){if(!(Number.isInteger(x.font)&&x.font>=75&&x.font<=155&&x.font%5===0))throw Error("无效的字号");prefs.font=x.font;}
         if(Object.hasOwn(x,"name")){if(typeof x.name!=="string"||x.name.length>40)throw Error("无效的用户名");prefs.name=x.name.trim();}
+        if(Object.hasOwn(x,"timezone")){if(!validTz(x.timezone))throw Error("无效的时区");prefs.timezone=x.timezone;}
         writeFileSync(path+".tmp",JSON.stringify(prefs),{mode:0o600});renameSync(path+".tmp",path);
       }
       return {preferences:prefs};
@@ -392,7 +394,7 @@ export function api(dir, options = {}) {
     else item = engine.items.get(a.id);
     const list = [...engine.items.values()].filter(p=>!collab?.hiddenLocal(p.id))
       .sort((a, b) => Number(!!b.pin)-Number(!!a.pin)||b.updated - a.updated)
-      .map(({ id, title, state, rev, model, base,pin,mute,avatar,unread,events,updated }) => ({ id, title, state, rev, model, base,pin,mute,avatar,unread,updated,sharing:rooms.has(id)||!!collab?.linkFor(id),preview:events.filter(e=>e.type!=="chat").at(-1)?.text }));
+      .map(({ id, title, description, goal, state, rev, model, base,pin,mute,avatar,unread,events,updated }) => ({ id, title, description: description || "", goal: goal || "", state, rev, model, base,pin,mute,avatar,unread,updated,sharing:rooms.has(id)||!!collab?.linkFor(id),preview:events.filter(e=>e.type!=="chat").at(-1)?.text }));
     let project = null;
     if (item) {
       const { versions, notes, csv, ...rest } = item;

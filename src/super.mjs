@@ -6,6 +6,7 @@ import { trackedAgent } from "./invocations.mjs";
 import { catalog, classifyError } from "./agents.mjs";
 import {structuredPlanInstructions} from "./core-plan.mjs";
 import {normalizeWorkflow,normalizeOverview,checkedArtifacts,taskNode,progress} from "./workflow.mjs";
+import {findHtmlEntry,previewImagePaths,compactPreview,pickHtmlDir} from "./web-preview.mjs";
 
 const clip = (v,n=1800) => String(v ?? "").trim().slice(0,n);
 const now = () => Date.now();
@@ -96,7 +97,8 @@ export function snapshot(p) {
     criteria:p.criteria||[],
     current:p.steps[p.cursor]?.title||"",
     accepted:(p.accepted||[]).map(x=>({summary:x.summary,files:x.files,recheck:!!x.recheck,nodeIds:x.nodeIds,task:x.task,artifacts:x.artifacts})).slice(-30),
-    pending:p.delivery?{request:p.delivery.request,summary:p.delivery.summary,files:p.delivery.files,branches:p.delivery.branches,failed:p.delivery.failed}:null,
+    pending:p.delivery?{request:p.delivery.request,summary:p.delivery.summary,files:p.delivery.files,branches:p.delivery.branches,failed:p.delivery.failed,webPreview:p.delivery.webPreview||null}:null,
+    webPreview:p.delivery?.webPreview||p.webPreview||null,
     memory:p.coreMemory||"",
     memoryLog:(p.memoryLog||[]).slice(-16),
     status:p.state,
@@ -112,7 +114,23 @@ function errorKind(error) {
   if (error?.name === "TimeoutError") return "transient";
   return classifyError(error?.message || "").kind;
 }
-async function call(e,p,kind,role,system,data,signal,cwd,readOnly=false,onIdentity) {
+async function ensureWebPreview(e, p, targetDir, outputDir, opts = {}) {
+  if (!e?.captureWebPreview || !targetDir) return null;
+  const entry = findHtmlEntry(targetDir, opts.entry || "");
+  if (!entry) return null;
+  try {
+    const raw = await e.captureWebPreview({
+      dir: targetDir,
+      entry,
+      hash: opts.hash || "",
+      outputDir,
+    });
+    return compactPreview(raw);
+  } catch (err) {
+    return { ok: false, entry, error: clip(err?.message || err, 200) };
+  }
+}
+async function call(e,p,kind,role,system,data,signal,cwd,readOnly=false,onIdentity,images=[]) {
   const usage = ensureUsage(p);
   const baseRetryMs = Math.max(10, Number(e.retryMs ?? 15000));
   const maxTransient = 3;
@@ -127,7 +145,7 @@ async function call(e,p,kind,role,system,data,signal,cwd,readOnly=false,onIdenti
     e.save(p);
     const started = now();
     try {
-      const r=await trackedAgent(e,p,kind,role,{id:role.agent,model:role.model,cwd,prompt:system+"\n"+instructions+"\n"+JSON.stringify(data),signal,progress:()=>{},readOnly,timeoutMs:e.agentTimeoutMs});
+      const r=await trackedAgent(e,p,kind,role,{id:role.agent,model:role.model,cwd,prompt:system+"\n"+instructions+"\n"+JSON.stringify(data),signal,progress:()=>{},readOnly,images,timeoutMs:e.agentTimeoutMs});
       signal.throwIfAborted();
       const elapsed = Math.max(0, now() - started);
       usage.elapsedMs += elapsed;
@@ -168,8 +186,8 @@ async function call(e,p,kind,role,system,data,signal,cwd,readOnly=false,onIdenti
     }
   }
 }
-async function callJson(e,p,kind,role,system,data,signal,cwd,readOnly=false,onIdentity) {
-  const raw = await call(e,p,kind,role,system,data,signal,cwd,readOnly,onIdentity);
+async function callJson(e,p,kind,role,system,data,signal,cwd,readOnly=false,onIdentity,images=[]) {
+  const raw = await call(e,p,kind,role,system,data,signal,cwd,readOnly,onIdentity,images);
   try {
     return parseJson(raw);
   } catch (err) {
@@ -182,7 +200,7 @@ async function callJson(e,p,kind,role,system,data,signal,cwd,readOnly=false,onId
       e,p,kind,role,
       system + "\n注意：你上一次回复未包含有效 JSON。本次必须严格只返回一个可被 JSON.parse 解析的 JSON 对象，不要附加多余解释或代码块外杂项。",
       { ...data, formatError: "上次回复不是合法 JSON，请只输出合法 JSON 对象。" },
-      signal,cwd,readOnly,onIdentity,
+      signal,cwd,readOnly,onIdentity,images,
     );
     return parseJson(retryRaw);
   }
@@ -207,7 +225,24 @@ export async function superStep(e,p,s,signal) {
   if(!r) throw Error("未配置项目 Agent");
   if(s.kind==="core") {
     audit(p,"Core 正在评估目标和成果");e.save(p);
-    const o=await callJson(e,p,"core",r.core,`你是 Octo 唯一项目负责人。只判断、计划、验收；大量工作交给调度。检查交付依据，可在项目目录只读核对文件。返回一个 JSON，不要调用其他 Agent。格式 {"decision":"task|accept|reject|done|wait","plan":["简明阶段"],"criteria":["可检验的验收标准"],"memory":"继续推进需要的关键决定和不确定性（最多2800字）","confirmedRequirements":["归纳全部仍然有效的明确用户要求"],"doneSummary":"用自然语言总结已验收的实际成果、证据、待复核或未完成事项","planSummary":"用自然语言说明接下来计划、依赖与当前重点","reason":"理由","task":"交付要求、材料、验收标准"}。首次必须提出 task 或 wait；有 pending 时只可 accept 或 reject 或 wait。没有未验收成果才能 done；无实际验收证据不可宣称完成。reject 必须具体说明缺陷。accept 后下一轮再决定。不能伪造验证结果。每次决定都更新 doneSummary 和 planSummary，验收通过时纳入本次交付，拒绝或待复核时不得算作完成。plan 仅列未来具体阶段，不写过去的步骤。handoff 是用户主动通过 /start 或 /restart 交接的对话，用户明确要求优先；Chat 的方案只作背景，不擅自将试探性讨论变成要求。整理为 confirmedRequirements，保留之前仍有效的要求，写入 memory。`+structuredPlanInstructions,snapshot(p),signal,p.workspace.folder,true);
+    const reqPreview = p.requestedPreview;
+    if (p.delivery && !p.delivery.webPreview) {
+      const htmlDir = pickHtmlDir(p.delivery.files);
+      if (htmlDir) {
+        const prev = await ensureWebPreview(e, p, htmlDir, join(htmlDir, "octo-preview"), reqPreview || {});
+        if (prev) p.delivery.webPreview = prev;
+      }
+    }
+    if (!p.delivery && p.workspace?.folder && (reqPreview || findHtmlEntry(p.workspace.folder))) {
+      const prev = await ensureWebPreview(e, p, p.workspace.folder, join(p.workspace.folder, ".octo-preview"), reqPreview || {});
+      if (prev) { p.webPreview = prev; e.save(p); }
+    }
+    if (reqPreview) delete p.requestedPreview;
+    const coreImages = previewImagePaths(p.delivery?.webPreview || p.webPreview, 3);
+    const o=await callJson(e,p,"core",r.core,`你是 Octo 唯一项目负责人。只判断、计划、验收；大量工作交给调度。检查交付依据，可在项目目录只读核对文件。返回一个 JSON，不要调用其他 Agent。格式 {"decision":"task|accept|reject|done|wait","plan":["简明阶段"],"criteria":["可检验的验收标准"],"memory":"继续推进需要的关键决定和不确定性（最多2800字）","confirmedRequirements":["归纳全部仍然有效的明确用户要求"],"doneSummary":"用自然语言总结已验收的实际成果、证据、待复核或未完成事项","planSummary":"用自然语言说明接下来计划、依赖与当前重点","reason":"理由","task":"交付要求、材料、验收标准"}。首次必须提出 task 或 wait；有 pending 时只可 accept 或 reject 或 wait。没有未验收成果才能 done；无实际验收证据不可宣称完成。reject 必须具体说明缺陷。accept 后下一轮再决定。不能伪造验证结果。每次决定都更新 doneSummary 和 planSummary，验收通过时纳入本次交付，拒绝或待复核时不得算作完成。plan 仅列未来具体阶段，不写过去的步骤。handoff 是用户主动通过 /start 或 /restart 交接的对话，用户明确要求优先；Chat 的方案只作背景，不擅自将试探性讨论变成要求。整理为 confirmedRequirements，保留之前仍有效的要求，写入 memory。`+structuredPlanInstructions,snapshot(p),signal,p.workspace.folder,true,undefined,coreImages);
+    if (o.preview && typeof o.preview === "object") {
+      p.requestedPreview = { entry: clip(o.preview.entry, 200), hash: clip(o.preview.hash, 120) };
+    }
     const pending=p.delivery;
     if (!["task","accept","reject","done","wait"].includes(o.decision)||!clip(o.reason)) throw Error("Core 决定缺少理由");
     if (pending && !["accept","reject","wait"].includes(o.decision)) throw Error("请先验收当前交付");
@@ -313,9 +348,14 @@ export async function superStep(e,p,s,signal) {
         const chosen=await callJson(e,p,"dispatcher",r.dispatcher,"你只负责为指定业务角色挑选临时帮手，返回 JSON {index,reason,brief}。不要亲自执行。避开 coolingDown 为 true 的候选，根据以前失败反馈和历史表现避免重复错误。",{task,candidates,preference:r.preference,previous:prior?.branches,feedback:prior?.feedback},signal,folder(p,"调度"),true);
         if(!Number.isInteger(chosen.index)||!candidates[chosen.index]||!clip(chosen.brief,4000))throw Error("调度未选择允许的帮手");
         const h=r.helpers[chosen.index];result.agent=h.agent;result.model=h.model;progress(p,task.nodeId,{state:"running",role:task.role,agent:h.agent,model:h.model});
-        const cwd=folder(p,"交付");let identity;const report=await callJson(e,p,"sub",h,"你是一次性临时帮手，承担指定业务角色。只写当前独立交付目录；其他项目目录只读，不调用其他 Agent。返回 JSON {summary:实际成果、证据和不足}。",{task,brief:chosen.brief,feedback:prior?.feedback,project:root,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.path),...(p.sources||[]).map(f=>join(p.workspace.root,f.name))]},signal,cwd,false,row=>identity=row);
+        const cwd=folder(p,"交付");let identity;const subImages=previewImagePaths(p.webPreview,2);const report=await callJson(e,p,"sub",h,"你是一次性临时帮手，承担指定业务角色。只写当前独立交付目录；其他项目目录只读，不调用其他 Agent。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。返回 JSON {summary:实际成果、证据和不足}。",{task,brief:chosen.brief,feedback:prior?.feedback,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.path),...(p.sources||[]).map(f=>join(p.workspace.root,f.name))]},signal,cwd,false,row=>identity=row,subImages);
         result.summary=clip(report.summary,2400);if(!result.summary)throw Error("没有有效交付摘要");
-        writeFileSync(join(cwd,"Octo-交付摘要-"+randomUUID().slice(0,8)+".md"),result.summary,{flag:"wx",mode:0o600});result.files=filesUnder(cwd).map(x=>join(cwd,x));
+        writeFileSync(join(cwd,"Octo-交付摘要-"+randomUUID().slice(0,8)+".md"),result.summary,{flag:"wx",mode:0o600});
+        if (findHtmlEntry(cwd)) {
+          const prev = await ensureWebPreview(e, p, cwd, join(cwd, "octo-preview"));
+          if (prev) result.webPreview = prev;
+        }
+        result.files=filesUnder(cwd).map(x=>join(cwd,x));
         a.completedBranches[task.nodeId] = result;
         progress(p,task.nodeId,{state:"delivered",role:task.role,agent:h.agent,model:identity?.reportedModel||h.model,modelReported:!!identity?.reportedModel});
       }catch(error){signal.throwIfAborted();result.failed=true;result.errorKind=errorKind(error);result.summary=clip(error.message,1000);progress(p,task.nodeId,{state:"failed",reason:result.summary});}
@@ -328,7 +368,8 @@ export async function superStep(e,p,s,signal) {
     }
     const summary=branches.map(x=>x.role+" · "+(x.failed?"失败：":"")+x.summary).join("\n").slice(0,8000);
     const files=branches.flatMap(x=>x.files);
-    a.attempts.push({branches,files});p.delivery={request:a.request,summary,files,branches,failed:branches.some(x=>x.failed)};
+    const webPreview=branches.find(x=>x.webPreview?.ok)?.webPreview||branches.find(x=>x.webPreview)?.webPreview||null;
+    a.attempts.push({branches,files});p.delivery={request:a.request,summary,files,branches,failed:branches.some(x=>x.failed),...(webPreview?{webPreview}:{})};
     return {result:"已收到并行批次交付 · "+branches.filter(x=>!x.failed).length+"/"+branches.length+"，等待 Core 验收",insert:[{title:"Core · 验收并行成果",kind:"core"}]};
   }
   if(s.kind==="dispatch") {
@@ -353,8 +394,9 @@ export async function superStep(e,p,s,signal) {
     const root=p.workspace.folder;
     const prior=a.attempts.at(-1);
     let report,identity;
+    const subImages=previewImagePaths(p.webPreview,2);
     try {
-      report=await callJson(e,p,"sub",h,"你是一次性临时帮手。完成任务并将文件写在当前独立交付目录，勿修改其他目录。请返回 JSON {summary:简洁成果及证据和未解决问题}，不要编造结果。",{request:a.request,role:a.role,brief:h.brief,feedback:prior?.feedback,priorFiles:prior?.files,project:root,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.path),...(p.sources||[]).map(f=>join(p.workspace.root,f.name)),...(p.notes?[join(root,"输入说明.txt")]:[]),...(p.csv?[join(root,"输入数据.csv")]:[])]},signal,cwd,false,row=>identity=row);
+      report=await callJson(e,p,"sub",h,"你是一次性临时帮手。完成任务并将文件写在当前独立交付目录，勿修改其他目录。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。请返回 JSON {summary:简洁成果及证据和未解决问题}，不要编造结果。",{request:a.request,role:a.role,brief:h.brief,feedback:prior?.feedback,priorFiles:prior?.files,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.path),...(p.sources||[]).map(f=>join(p.workspace.root,f.name)),...(p.notes?[join(root,"输入说明.txt")]:[]),...(p.csv?[join(root,"输入数据.csv")]:[])]},signal,cwd,false,row=>identity=row,subImages);
     } catch(error) {
       signal.throwIfAborted();
       const kind=errorKind(error);
@@ -365,9 +407,10 @@ export async function superStep(e,p,s,signal) {
     const summary=clip(report.summary,2400);
     if(!summary) throw Error("帮手未返回有效摘要");
     writeFileSync(join(cwd,"Octo-交付摘要-"+randomUUID().slice(0,8)+".md"),summary,{flag:"wx",mode:0o600});
+    const webPreview=findHtmlEntry(cwd)?await ensureWebPreview(e,p,cwd,join(cwd,"octo-preview")):null;
     const paths=filesUnder(cwd).map(x=>join(cwd,x));
     a.attempts.push({agent:h.agent,model:h.model,files:paths});
-    p.delivery={request:a.request,summary,files:paths};
+    p.delivery={request:a.request,summary,files:paths,...(webPreview?{webPreview}:{})};
     progress(p,a.nodeId,{state:"delivered",role:a.role,agent:h.agent,model:identity?.reportedModel||h.model,modelReported:!!identity?.reportedModel});
     return {result:"已收到待验收成果 · "+summary,insert:[{title:"Core · 验收交付",kind:"core"}]};
   }

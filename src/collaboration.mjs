@@ -15,7 +15,7 @@ const safeChatMsg=m=>{
  return out;
 };
 export function sharedSnapshot(p,chatting=false){
- return {title:text(p.title,60),goal:text(p.goal),state:p.state,chat:(p.chat||[]).slice(-100).map(safeChatMsg),
+ return {title:text(p.title,60),description:text(p.description,160),goal:text(p.goal),state:p.state,chat:(p.chat||[]).slice(-100).map(safeChatMsg),
   plan:(p.superPlan?.length?p.superPlan:p.steps?.map(s=>s.title)||[]).slice(0,100).map(s=>text(typeof s==='string'?s:s.title,500)),
   workflow:p.workflow||null,workflowProgress:(p.workflowProgress||[]).slice(-100).map(x=>({nodeId:x.nodeId,state:x.state,time:x.time,role:x.role,agent:x.agent,model:x.model,modelReported:!!x.modelReported,reason:text(x.reason,400)})),deliverables:deliverableView(p,{shared:true}),done:text(p.coreSummary?.text||p.steps?.filter(s=>s.done&&s.result).map(s=>s.title+'：'+s.result).join('\n')),future:text(p.corePlanSummary?.text),requirements:(p.coreRequirements?.length?p.coreRequirements:p.instructions||[]).slice(-30).map(s=>text(s,500)),criteria:(p.criteria||[]).slice(0,20).map(s=>text(s,300)),calls:Math.max(0,Number(p.calls)||0),limit:Math.max(0,Number(p.limit)||0),deadline:Math.max(0,Number(p.deadline)||0),mode:p.mode==='step'?'step':'auto',lastEvent:text((p.events||[]).filter(e=>e.type!=='chat'&&e.type!=='user').at(-1)?.text,300),rev:p.rev,chatting};
 }

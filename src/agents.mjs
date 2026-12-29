@@ -388,13 +388,21 @@ function failure(detail) {
   const info = classifyError(detail);
   return Object.assign(Error(info.message), { octoError: info.kind });
 }
-export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}, model, readOnly = false, launch = spawn, executable, timeoutMs = 900000, idleTimeoutMs }) {
+export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}, model, readOnly = false, images = [], launch = spawn, executable, timeoutMs = 900000, idleTimeoutMs }) {
   signal.throwIfAborted();
   const file = executable || binary(id);
   const canonicalCwd = realpathSync(cwd);
   if (!file || (!isWin && canonicalCwd !== cwd) || (isWin && canonicalCwd.toLowerCase() !== cwd.toLowerCase()) || !statSync(cwd).isDirectory())
     throw Error("请检查 Agent 安装和项目目录。");
   const args = command(id, session);
+  const validImages = Array.isArray(images)
+    ? images
+        .filter((img) => typeof img === "string" && /\.(?:png|jpe?g|webp)$/i.test(img) && existsSync(img))
+        .slice(0, 4)
+    : [];
+  if (id === "codex" && !session && validImages.length) {
+    args.splice(1, 0, ...validImages.flatMap((img) => ["-i", img]));
+  }
   if (model) {
     if (!modelIds(id).includes(model)) throw Error("所选模型未在本地 Agent 配置中发现，请刷新或跟随默认设置。");
     if (id === "codex") args.splice(1, 0, "--model", model);

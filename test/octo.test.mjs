@@ -1040,12 +1040,26 @@ test("Chat Agent · local record has distinct timing and no invented tool activi
 
 test("desktop preferences are durable and validated",t=>{
   const root=dir(t),a=api(root);
-  assert.deepEqual(a({action:"preferencesUI"}).preferences,{language:"zh",theme:"dark",font:100,name:""});
+  assert.deepEqual(a({action:"preferencesUI"}).preferences,{language:"zh",theme:"dark",font:100,name:"",timezone:"auto"});
   a({action:"preferencesUI",patch:{language:"en",theme:"light",font:120,name:"Local tester"}});
-  assert.deepEqual(api(root)({action:"preferencesUI"}).preferences,{language:"en",theme:"light",font:120,name:"Local tester"});
+  assert.deepEqual(api(root)({action:"preferencesUI"}).preferences,{language:"en",theme:"light",font:120,name:"Local tester",timezone:"auto"});
   assert.throws(()=>a({action:"preferencesUI",patch:{theme:"bad"}}));
+  a({action:"preferencesUI",patch:{timezone:"America/New_York"}});
+  assert.equal(api(root)({action:"preferencesUI"}).preferences.timezone,"America/New_York");
+  a({action:"preferencesUI",patch:{timezone:"Asia/Shanghai"}});
+  assert.equal(api(root)({action:"preferencesUI"}).preferences.timezone,"Asia/Shanghai");
+  assert.throws(()=>a({action:"preferencesUI",patch:{timezone:"Not/A_Zone"}}));
   for(const font of [75,85,95,105,135,155]){a({action:"preferencesUI",patch:{font}});assert.equal(api(root)({action:"preferencesUI"}).preferences.font,font);}
   for(const font of [70,157,160,101,"100"])assert.throws(()=>a({action:"preferencesUI",patch:{font}}));
+});
+test("project description persists on create, updates via projectSettings, and surfaces in list",t=>{
+  const root=dir(t),a=api(root,{catalog:[{id:"codex",ready:true,models:[]}]});
+  const created=a({action:"new",goal:"Build site",title:"Site",description:"老北京风格学校主页",agent:"codex",draft:true,folder:root}).project;
+  assert.equal(created.description,"老北京风格学校主页");
+  const updated=a({action:"projectSettings",id:created.id,description:"更新后的项目简介"}).project;
+  assert.equal(updated.description,"更新后的项目简介");
+  const listed=api(root)({action:"get",id:created.id}).list.find(x=>x.id===created.id);
+  assert.equal(listed.description,"更新后的项目简介");
 });
 test("project menu targets the requested project, safely exports and restores",t=>{
   const root=dir(t),a=api(root,{catalog:[{id:"codex",ready:true,models:[]}]});

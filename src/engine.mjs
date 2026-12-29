@@ -1,4 +1,5 @@
 import {invalidateWorkflow} from "./workflow.mjs";
+import {captureWebPreview} from "./web-preview.mjs";
 import {normalizeChatStyle} from "./narrator.mjs";
 import { trackedAgent, beginInvocation, finishInvocation } from "./invocations.mjs";
 import { superStep, snapshot } from "./super.mjs";
@@ -406,7 +407,7 @@ function pruneProject(p) {
 }
 
 export class Engine {
-  constructor(dir, { wait = 400, call = complete, operate = control, retryMs = 15000, cooldownMs = 600000, agentTimeoutMs = 900000, maxProjects = 3, onMilestone = null } = {}) {
+  constructor(dir, { wait = 400, call = complete, operate = control, retryMs = 15000, cooldownMs = 600000, agentTimeoutMs = 900000, maxProjects = 3, onMilestone = null, captureWebPreview: previewFn, webPreview = true } = {}) {
     this.dir = dir;
     this.wait = wait;
     this.call = call;
@@ -416,6 +417,7 @@ export class Engine {
     this.cooldownMs = cooldownMs;
     this.agentTimeoutMs = agentTimeoutMs;
     this.onMilestone = onMilestone;
+    this.captureWebPreview = webPreview === false ? null : (previewFn ?? captureWebPreview);
     this.items = new Map();
     this.running = new Map();
     this.queue = new Map();
@@ -535,6 +537,7 @@ export class Engine {
       rev: 0,
       goal,
       title: clean(data.title, 60) || goal.split("\n")[0].slice(0, 32) || "新项目",
+      description: clean(data.description, 160),
       source: model?.source || "direct",
       notes: clean(data.notes, 160000),
       keywords: clean(data.keywords, 140),
@@ -940,6 +943,7 @@ export class Engine {
       }
       if(avatar)p.avatar=avatar;
       if(a.title!==undefined)p.title=clean(a.title,60);
+      if(a.description!==undefined)p.description=clean(a.description,160);
       if(typeof a.pin==="boolean")p.pin=a.pin;
       if(typeof a.mute==="boolean")p.mute=a.mute;
       if(a.helperParallelism!==undefined){if(!Number.isInteger(a.helperParallelism)||a.helperParallelism<1||a.helperParallelism>4)throw Error("并行帮手上限应为 1–4");p.helperParallelism=a.helperParallelism;}

@@ -1419,8 +1419,9 @@ footer {
 .review-log{margin:28px 0;padding:0;list-style:none}
 .review-log li{display:grid;grid-template-columns:4.6em 1fr;border-top:1px solid var(--border-strong);padding:20px 0;font-size:16px;line-height:1.85;color:var(--ink-2)}
 .review-log b{color:var(--accent)}
-.home #ocean{cursor:default;width:112%;margin-left:-4%}
-@media(max-width:850px){.home #ocean{width:min(109%,510px);margin:14px -4.5% 0}.story .thesis{font-size:21px}}
+.home #ocean{cursor:default;width:min(100%,490px);margin:0 auto;justify-self:center;display:block}
+.home #ocean.is-interactive{cursor:pointer}
+@media(max-width:850px){.home #ocean{width:min(100%,360px);margin:14px auto 0}.story .thesis{font-size:21px}}
 
 /* Product introduction — long-form reading */
 .home .pitch h1 {
