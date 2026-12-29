@@ -257,7 +257,7 @@ Object.assign(dictionary,{"给项目起个名字":"Name your project","项目文
 Object.assign(dictionary,{"开启群聊":"Enable group chat","同一可信局域网内可通过链接加入。连接未加密，不共享旧聊天及项目文件。":"Anyone with the link on a trusted local network can join. Unencrypted; earlier chats and project files are not shared.","局域网地址":"Local network address","未检测到可用的局域网地址。":"No local network address available.","名单来自发言记录，并非实时在线状态。":"Members shown have sent messages; this is not an online-status list.","正在开启":"Starting…","分享中":"Sharing","无法开启，请检查本地网络权限":"Could not start. Check local network permissions.","成员":"Members","曾发言":"Has chatted","主持人":"Host","邀请链接":"Invite link","复制链接":"Copy link"});
 Object.assign(dictionary,{"登录":"Sign in","退出登录":"Sign out","未登录":"Not signed in","账户服务":"Account service","配置账户服务":"Configure account service","账户服务地址":"Account service URL","尚未配置":"Not configured","在浏览器中登录":"Sign in in browser","再次打开浏览器":"Open browser again","等待浏览器授权…":"Waiting for browser authorization…","在浏览器中核对授权码":"Match this code in your browser","登录已完成":"Signed in","登录已过期，请重试。":"Sign-in expired. Try again.","账户服务暂时不可用，显示上次验证的账户。":"Offline · last verified account","本机已退出，远程会话暂未撤销。":"Signed out locally; remote session was not revoked.","本地项目无需登录即可使用。":"Local projects remain available without an account.","电子邮箱":"Email","登录方式":"Sign-in method","配置服务后即可使用浏览器授权登录。":"Configure the account service to sign in through your browser.","授权服务不可用，请检查配置。":"Account service unavailable. Check configuration."});
 Object.assign(dictionary,{"跨网络群聊":"Group chat","局域网群聊":"LAN chat","加入项目":"Join project","拒绝邀请":"Decline invitation","共享项目":"Shared project","主机":"Host","主机在线":"Host online","主机离线，消息将等待主机上线":"Host offline · commands will wait","邀请同事邮箱":"Invite by Octo email","邀请":"Invite","交接主机":"Transfer host","取消交接":"Cancel transfer","接管项目":"Accept host transfer","等待同事确认接管":"Waiting for the destination host","待接受":"Invited","移除":"Remove","关闭群聊":"Disable group chat","请先登录 Octo 账户":"Sign in to Octo first"});
-Object.assign(dictionary,{"手机远程控制":"Mobile remote","字体预览":"Font preview","恢复默认字号":"Reset font size","复制链接":"Copy link","打开手机工作台":"Open mobile workspace","汇报篇幅":"Report length","专业程度":"Technical depth","简短":"Brief","适中":"Balanced","详尽":"Detailed","大白话":"Plain talk","商务":"Business","专业":"Technical","同步控制 Chat 对话及 Done / Plan 的汇报口吻（默认最简大白话）":"Applies to Chat replies and Done / Plan summaries (defaults to brief plain talk)"});
+Object.assign(dictionary,{"手机远程控制":"Mobile remote","字体预览":"Font preview","恢复默认字号":"Reset font size","复制链接":"Copy link","打开手机工作台":"Open mobile workspace","汇报篇幅":"Report length","专业程度":"Technical depth","简短":"Brief","适中":"Balanced","详尽":"Detailed","大白话":"Plain talk","商务":"Business","专业":"Technical","同步控制 Chat 对话及 Done / Plan 的汇报口吻（默认最简大白话）":"Applies to Chat replies and Done / Plan summaries (defaults to brief plain talk)","保存":"Save","未修改":"No changes","有未保存的修改":"Unsaved changes","还有未保存的修改":"Unsaved changes","你修改了项目设置，是否保存后再关闭？":"You have unsaved changes. Save before closing?","继续编辑":"Keep editing","不保存":"Discard"});
 const t=v=>prefs.language==="en"?(dictionary[v]||v):v;
 const originalText=new WeakMap(),originalAttrs=new WeakMap();
 const userDataSelector=".bubbleText,.projectTitle b,.listText b,.listText small,.projectGoal,article,.senderIdentity,.summaryMeta,.coreNarrative,.utilityProfile h2,.testResult,.identityRow,.path,#aboutStatus,.activityStrip span,.utilityRow,.planNode,.task b,.artifact span,.userMenuProfile b,[data-user-text]";
@@ -687,8 +687,8 @@ function dialog(content) {
     '<p class="warn" id="invalid" hidden></p><div class="row"><button type="button" data-do="close" class="flat">取消</button><button class="primary">确认</button></div></form>';
   if(!modal.open) modal.showModal();
 }
-let submit, drawerSave=null, drawerTimer;
-function resetDrawer(){clearTimeout(drawerTimer);drawerSave=null;}
+let submit, drawerSave=null, drawerDirty=null, drawerTimer;
+function resetDrawer(){clearTimeout(drawerTimer);drawerSave=null;drawerDirty=null;}
 async function about(){
   dialog('<div class="aboutBrand">'+mark+'<h2>Octo</h2><p id="aboutVersion" class="muted">正在读取版本…</p></div><p id="aboutStatus" class="aboutStatus" role="status">检查 GitHub 是否有新版。</p><div class="aboutActions"><button type="button" data-do="checkUpdate">检查更新</button></div>');
   $("#form>.row:last-child").innerHTML='<button type="button" data-do="close">关闭</button>';
@@ -957,7 +957,7 @@ function project() {
     '<div class="chatCompose"><div id="commands" class="commandMenu" role="listbox" aria-label="项目指令" hidden></div><textarea id="update" maxlength="4000" aria-label="消息" aria-controls="commands" aria-expanded="false" placeholder="与 Octo 对话，或输入 / 使用项目指令" rows="1"></textarea><div class="composeTools"><div class="row"><input type="file" id="projectFiles" hidden multiple>'+(p.remote?"":btn("projectAttach",plus,"flat iconbtn"))+'<button type="button" class="flat slashButton" data-do="commandMenu" title="项目指令">/</button></div><div class="row"><small class="composeHint">'+(runtimePrefs.sendKey==="mod-enter"?"⌘ / Ctrl ↵ 发送":"Shift ↵ 换行")+'</small><button type="button" data-do="chatSend" class="sendCircle" aria-label="发送" title="发送 (Enter)" disabled>↑</button></div></div></div></div>':
     '<div class="panel standalone"><h2>'+(tab==="results"?"已经完成":"接下来")+'</h2><p class="projectGoal">'+esc(p.goal)+'</p>'+
     (tab==="results"?doneMarkup(p)+report+'<details class="workHistory"><summary>详细执行记录</summary>'+results+'</details>'+btn("print","打印 / PDF","flat"):
-    (p.corePlanSummary?'<section class="coreNarrative"><div class="summaryMeta">最后更新 '+new Date(p.corePlanSummary.time).toLocaleString('zh-CN')+'</div>'+prose(p.corePlanSummary.text)+(p.corePlanSummary.stale?'<p class="muted">这是上一次计划，正在等待最新同步。</p>':"")+'</section>':p.roles?'<p class="muted">正在整理接下来的安排…</p>':'<p>'+esc(news)+'</p>')+'<h3>执行路线</h3>'+workflowMarkup({...p,graphScale:prefs.font/100})+(p.criteria?.length?'<details class="workHistory"><summary>验收标准 <span>'+p.criteria.length+'</span></summary><ul>'+p.criteria.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul></details>':"")+(p.superPlan?.length?'<details class="workHistory"><summary>执行记录</summary>'+steps+'</details>':""))+'</div>');
+    (p.narrating?'<p class="donePending">正在按新风格重写计划说明…</p>':'')+(p.corePlanSummary?'<section class="coreNarrative"><div class="summaryMeta">最后更新 '+new Date(p.corePlanSummary.time).toLocaleString('zh-CN')+'</div>'+prose(p.corePlanSummary.text)+(p.corePlanSummary.stale?'<p class="muted">这是上一次计划，正在等待最新同步。</p>':"")+'</section>':p.roles?'<p class="muted">正在整理接下来的安排…</p>':'<p>'+esc(news)+'</p>')+'<h3>执行路线</h3>'+workflowMarkup({...p,graphScale:prefs.font/100})+(p.criteria?.length?'<details class="workHistory"><summary>验收标准 <span>'+p.criteria.length+'</span></summary><ul>'+p.criteria.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul></details>':"")+(p.superPlan?.length?'<details class="workHistory"><summary>执行记录</summary>'+steps+'</details>':""))+'</div>');
   if($("#feed")) $("#feed").scrollTop=keepFeed??$("#feed").scrollHeight;
   if($(".panel")) {if(previousTab===tab){page.querySelectorAll(".panel details").forEach((d,i)=>{if(panelOpen[i])d.open=true;});if($(".flowViewport"))$(".flowViewport").scrollLeft=graphScroll;$(".panel").scrollTop=scroll;}}
   if($("#update")) {$("#update").value=input;if(focus){$("#update").focus();$("#update").setSelectionRange(caret,caretEnd);}refreshComposer();}
@@ -1049,7 +1049,7 @@ function rememberProjectView(){
 async function navigate(view){
   if(view===railView)return;
   while(busy)await new Promise(resolve=>setTimeout(resolve,20));
-  if(modal.open){if(drawerSave)await drawerSave();modal.close();}
+  if(modal.open){if(drawerDirty?.()){askDiscardDrawer();return;}modal.close();}
   if(view==="projects"){
     railView=view;$("#search").value="";delete page.dataset.project;
     if(returnProjectId){
@@ -1316,7 +1316,7 @@ const actions = {
     const chatStyleBox='<div class="chatStyleControls"><div class="styleSliderRow"><div class="styleSliderHead"><span>汇报篇幅</span><strong id="chatLengthLabel">'+esc(lengthLabels[styleNow.length]||"简短")+'</strong></div><input id="chatLength" type="range" min="1" max="3" step="1" value="'+esc(styleNow.length||1)+'" aria-label="汇报篇幅"><div class="styleScaleTicks"><span>简短</span><span>适中</span><span>详尽</span></div></div><div class="styleSliderRow"><div class="styleSliderHead"><span>专业程度</span><strong id="chatToneLabel">'+esc(toneLabels[styleNow.tone]||"大白话")+'</strong></div><input id="chatTone" type="range" min="1" max="3" step="1" value="'+esc(styleNow.tone||1)+'" aria-label="专业程度"><div class="styleScaleTicks"><span>大白话</span><span>商务</span><span>专业</span></div></div><p class="muted styleSliderHint">同步控制 Chat 对话及 Done / Plan 的汇报口吻（默认最简大白话）</p></div>';
     const setting=(label,control)=>'<div class="settingRow"><span>'+label+'</span>'+control+'</div>';
     const toggle=(id,label,on)=>'<label class="settingRow switchRow"><span>'+label+'</span><input class="switch" type="checkbox" role="switch" id="'+id+'" '+(on?"checked":"")+' aria-label="'+label+'"></label>';
-    dialog('<div class="drawerHeading"><h2>项目详情</h2><span id="saveStatus" role="status">已保存</span></div>'+
+    dialog('<div class="drawerHeading"><h2>项目详情</h2><span id="saveStatus" role="status">未修改</span></div>'+
       '<div class="projectProfile"><button type="button" id="editAvatar" aria-label="设置项目头像">'+avatarMarkup(selectedAvatar)+'</button><div class="profileName"><input id="projectName" maxlength="60" aria-label="项目名称" value="'+esc(p.title)+'"><small>项目名称</small></div>'+pencil+'</div>'+
       '<div id="avatarEditor" class="avatarEditor" hidden><div class="avatarChoices"><span>颜色</span><div>'+Object.entries(avatarColors).map(([key,color])=>'<button type="button" class="colorChoice" data-avatar-color="'+key+'" style="--swatch:'+color+'" aria-label="'+key+'"></button>').join("")+'</div></div><div class="avatarChoices"><span>图标</span><div>'+Object.entries(avatarIcons).map(([key,svg])=>'<button type="button" data-avatar-icon="'+key+'" title="'+avatarNames[key]+'" aria-label="'+avatarNames[key]+'">'+svg+'</button>').join("")+'</div></div><input type="file" id="avatarFile" accept="image/*" hidden><button type="button" id="uploadAvatar">上传本地照片</button><button type="button" id="removePhoto" class="flat">使用图标</button></div>'+
       '<p class="path compactPath">'+esc(p.workspace?.folder||"尚未选择项目文件夹")+'</p><div class="row profileActions">'+btn("choose","工作位置")+'</div>'+
@@ -1383,18 +1383,18 @@ const actions = {
       const color=e.target.closest("[data-avatar-color]"),symbol=e.target.closest("[data-avatar-icon]");
       if(color||symbol||e.target.id==="removePhoto"){
         selectedAvatar={...selectedAvatar,photo:"",...(color?{color:color.dataset.avatarColor}:{}),...(symbol?{icon:symbol.dataset.avatarIcon}:{})};
-        refreshAvatar();drawerSave?.().catch(fail);
+        refreshAvatar();syncDirty();
       }
     };
     $("#uploadAvatar").onclick=()=>$("#avatarFile").click();
     $("#avatarFile").onchange=e=>{
       const file=e.target.files[0];if(!file)return;
-      photoPending=avatarPhoto(file).then(photo=>{selectedAvatar={...selectedAvatar,photo};refreshAvatar();}).finally(()=>{photoPending=null;});
-      drawerSave?.().catch(fail);
+      photoPending=avatarPhoto(file).then(photo=>{selectedAvatar={...selectedAvatar,photo};refreshAvatar();syncDirty();}).finally(()=>{photoPending=null;});
     };
     refreshAvatar();
-    // The drawer saves changes independently of the rest of the UI.
-    modal.querySelector("#form > .row:last-child")?.remove();
+    const footerRow=modal.querySelector("#form > .row:last-child");
+    footerRow.classList.add("drawerFooter");
+    footerRow.innerHTML='<button type="button" data-do="drawerCancel" class="flat">关闭</button><button type="submit" class="primary" id="drawerSaveBtn" disabled>保存</button>';
     const target=p.id;
     const syncStyleLabels=()=>{if($("#chatLengthLabel"))$("#chatLengthLabel").textContent=lengthLabels[$("#chatLength")?.value]||"简短";if($("#chatToneLabel"))$("#chatToneLabel").textContent=toneLabels[$("#chatTone")?.value]||"大白话";};
     $("#chatLength")?.addEventListener("input",syncStyleLabels);
@@ -1410,42 +1410,65 @@ const actions = {
     modal.querySelectorAll("[data-retry-delta]").forEach(b=>b.onclick=()=>{const field=$("#retries");field.value=Math.max(1,Math.min(5,(Number(field.value)||3)+Number(b.dataset.retryDelta)));field.dispatchEvent(new Event("change",{bubbles:true}));});
     let saved=read(),inFlight=null;
     const note=text=>{const status=$("#saveStatus");if(status)status.textContent=text;};
+    const buildPatch=()=>{
+      const next=read(),patch={};
+      for(const k of ["title","pin","mute","mode","helperParallelism","limit","days"])if(next[k]!==saved[k])patch[k]=next[k];
+      if(JSON.stringify(next.chatStyle)!==JSON.stringify(saved.chatStyle))patch.chatStyle=next.chatStyle;
+      if(JSON.stringify(next.avatar)!==JSON.stringify(saved.avatar))patch.avatar=next.avatar;
+      if(!locked&&JSON.stringify(next.roles)!==JSON.stringify(saved.roles))patch.roles=next.roles;
+      return {next,patch};
+    };
+    const isDirty=()=>{if(photoPending)return true;return Object.keys(buildPatch().patch).length>0;};
+    const syncDirty=()=>{
+      const dirty=isDirty();
+      note(dirty?t("有未保存的修改"):t("未修改"));
+      if($("#drawerSaveBtn"))$("#drawerSaveBtn").disabled=!dirty;
+    };
+    drawerDirty=isDirty;
     const flush=()=>{
-      clearTimeout(drawerTimer);
       if(inFlight)return inFlight;
       inFlight=(async()=>{
-        while(modal.classList.contains("drawer")&&p?.id===target){
+        if(modal.classList.contains("drawer")&&p?.id===target){
           if(photoPending)await photoPending;
-          const next=read(),patch={};
-          for(const k of ["title","pin","mute","mode","helperParallelism","limit","days"])if(next[k]!==saved[k])patch[k]=next[k];
-          if(JSON.stringify(next.chatStyle)!==JSON.stringify(saved.chatStyle))patch.chatStyle=next.chatStyle;
-          if(JSON.stringify(next.avatar)!==JSON.stringify(saved.avatar))patch.avatar=next.avatar;
-          if(!locked&&JSON.stringify(next.roles)!==JSON.stringify(saved.roles)){
+          const {next,patch}=buildPatch();
+          if(patch.roles){
             if(!next.roles.core.agent)throw Error("请选择主 Agent");
             if(!next.roles.helpers.length)throw Error("请至少选择一位临时帮手");
-            patch.roles=next.roles;patch.agent=next.roles.core.agent;
+            patch.agent=next.roles.core.agent;
           }
-          if(!Object.keys(patch).length){note("已保存");return;}
+          if(!Object.keys(patch).length){note(t("已保存"));return false;}
           if(!next.title)throw Error("项目名称不能为空");
           note("保存中…");
-          // Wait for a prior request (e.g. an in-flight status poll).
           while(busy)await new Promise(resolve=>setTimeout(resolve,20));
           if(p?.id!==target)throw Error("项目已切换");
+          const styleTouched=!!patch.chatStyle||JSON.stringify(next.roles?.chat||null)!==JSON.stringify(saved.roles?.chat||null);
           await send({action:"projectSettings",...patch});
           saved=next;
+          syncDirty();
           $("#invalid").hidden=true;
+          note(t("已保存"));
+          return {saved:true,styleTouched};
         }
+        return false;
       })().catch(e=>{note("未保存");throw e;}).finally(()=>{inFlight=null;});
       return inFlight;
     };
     drawerSave=flush;
-    submit=flush;
+    submit=async()=>{
+      const res=await flush();
+      modal.close();
+      if(res?.saved){
+        if(p?.narrating)toast("已保存，正在按新风格重写 Done 与 Plan…");
+        else if(res.styleTouched&&!p?.roles?.chat&&!config)toast("已保存（Chat Agent 为“仅本地记录”，请为其选择模型以自动重写）");
+        else toast("已保存");
+      }
+    };
     const schedule=e=>{
-      if(!e.target.matches("#projectName,#pin,#mute,#runMode,#helperParallelism,#projectLimit,#projectDays,[id^=role-],[id^=model-],[data-helper],[data-helper-model],#retries,#preference"))return;
-      note("待保存");clearTimeout(drawerTimer);
-      drawerTimer=setTimeout(()=>flush().catch(fail),["projectName","retries","projectLimit"].includes(e.target.id)?450:80);
+      if(!e.target.matches("#projectName,#pin,#mute,#runMode,#chatLength,#chatTone,#helperParallelism,#projectLimit,#projectDays,[id^=role-],[id^=model-],[data-helper],[data-helper-model],#retries,#preference"))return;
+      syncDirty();
     };
     $("#form").addEventListener("input",schedule);$("#form").addEventListener("change",schedule);
+    syncDirty();
 
   },
   toggle: () => document.body.classList.toggle("compact"),
@@ -1611,10 +1634,28 @@ function fail(e) {
     $("#invalid").hidden = false;
   } else toast(e.message || String(e));
 }
+function askDiscardDrawer(){
+  if(!modal.open||$(".unsavedOverlay"))return;
+  const box=document.createElement("div");
+  box.className="unsavedOverlay";
+  box.setAttribute("role","alertdialog");
+  box.setAttribute("aria-modal","true");
+  box.innerHTML='<div class="unsavedCard"><h3>'+esc(t("还有未保存的修改"))+'</h3><p class="muted">'+esc(t("你修改了项目设置，是否保存后再关闭？"))+'</p><div class="row unsavedActions">'+btn("unsavedKeep",t("继续编辑"),"flat")+btn("unsavedDiscard",t("不保存"))+btn("unsavedSave",t("保存"),"primary")+'</div></div>';
+  modal.append(box);
+}
 async function closeDrawer(){
-  if(drawerSave)await drawerSave();
+  if(drawerDirty?.()){askDiscardDrawer();return;}
   modal.close();
 }
+Object.assign(actions,{
+  drawerCancel:()=>closeDrawer(),
+  unsavedKeep:()=>{$(".unsavedOverlay")?.remove();},
+  unsavedDiscard:()=>{drawerDirty=null;modal.close();},
+  unsavedSave:async()=>{
+    $(".unsavedOverlay")?.remove();
+    if(submit)await submit();
+  },
+});
 modal.addEventListener("cancel",e=>{
   if(!drawerSave)return;
   e.preventDefault();closeDrawer().catch(fail);
@@ -1643,7 +1684,8 @@ document.addEventListener("click", async (e) => {
   e.preventDefault();
   const k = b.dataset.do;
   try {
-    if(drawerSave&&modal.contains(b))await drawerSave();
+    const skipFlush=["drawerCancel","unsavedKeep","unsavedDiscard","unsavedSave","close"].includes(k);
+    if(drawerSave&&modal.contains(b)&&!skipFlush&&drawerDirty?.())await drawerSave();
     await (actions[k] ? actions[k](b.dataset.id) : send({ action: k }));
   } catch (e) {
     fail(e);
@@ -1653,7 +1695,7 @@ modal.addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
     await submit();
-    if(!drawerSave)modal.close();
+    if(!drawerDirty&&modal.open)modal.close();
   } catch (err) {
     fail(err);
   }
@@ -1719,7 +1761,7 @@ setInterval(async()=>{if(!accountState.account&&!relayState.projects.length)retu
  }
 }catch{}},2400);
 setInterval(() => {
-  if (!busy && ((!modal.open && (p?.room || p?.chatting || (!p?.remote&&localProjects.some((x) => x.sharing||["running","pausing","queued"].includes(x.state))))) || (modal.open && $("#groupSettings") && p?.room)))
+  if (!busy && ((!modal.open && (p?.room || p?.chatting || p?.narrating || (!p?.remote&&localProjects.some((x) => x.sharing||x.narrating||["running","pausing","queued"].includes(x.state))))) || (modal.open && $("#groupSettings") && p?.room)))
     send({ action: "get" }).catch(fail);
 }, 650);
 

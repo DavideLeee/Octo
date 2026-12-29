@@ -24,10 +24,12 @@ import { configure, complete } from "./model.mjs";
 export function api(dir, options = {}) {
   let runtime=loadRuntime(dir);
   const narrating = new Map();
-  let engine;
+  let engine, direct = null, choice = readGateway(dir) ? "magpie" : "local";
+  const currentLegacyModel = () => (choice === "magpie" ? gateway : choice === "direct" ? direct : null);
   const runNarration = async (project, opts = {}) => {
-    if (!project || options.narrate === false || !project.roles?.chat) return;
-    const cfg = project.roles.chat;
+    const cfg = project?.roles?.chat;
+    const chatCfg = cfg || (!project?.roles ? currentLegacyModel() : null);
+    if (!project || options.narrate === false || !chatCfg) return;
     if (project.calls >= project.limit) return;
     const slot = narrating.get(project.id);
     if (slot) { slot.queued = opts; return; }
@@ -37,25 +39,35 @@ export function api(dir, options = {}) {
       let currentOpts = opts;
       while (currentOpts) {
         job.queued = null;
-        if (!project.roles?.chat || project.calls >= project.limit) break;
+        const stepCfg = project.roles ? project.roles.chat : currentLegacyModel();
+        if (!stepCfg || project.calls >= project.limit) break;
         const ctl = AbortSignal.timeout(60000);
-        const cwd = realpathSync(mkdtempSync(join(tmpdir(), "octo-narrate-")));
+        const cwd = stepCfg.agent ? realpathSync(mkdtempSync(join(tmpdir(), "octo-narrate-"))) : null;
         let inv;
         try {
-          inv = beginInvocation(engine, project, "chat", cfg);
+          inv = beginInvocation(engine, project, "chat", stepCfg);
           project.calls++;
           project.chatCalls = (project.chatCalls || 0) + 1;
           project.usage ??= { core: 0, dispatcher: 0, sub: 0, chat: 0, retries: 0, elapsedMs: 0 };
           project.usage.chat++;
           engine.save(project, { keepUpdated: true, skipSync: true });
-          const result = await engine.runAgent({
-            id: cfg.agent,
-            model: cfg.model,
-            cwd,
-            prompt: buildNarratorPrompt(project, currentOpts),
-            signal: ctl,
-            readOnly: true,
-          });
+          let result;
+          if (stepCfg.agent) {
+            result = await engine.runAgent({
+              id: stepCfg.agent,
+              model: stepCfg.model,
+              cwd,
+              prompt: buildNarratorPrompt(project, currentOpts),
+              signal: ctl,
+              readOnly: true,
+            });
+          } else {
+            let reportedModel;
+            const fullPrompt = buildNarratorPrompt(project, currentOpts);
+            const split = fullPrompt.lastIndexOf("\n");
+            const text = await complete(stepCfg, fullPrompt.slice(0, split), JSON.parse(fullPrompt.slice(split + 1)), ctl, (m) => { reportedModel = m; });
+            result = { text, reportedModel };
+          }
           finishInvocation(engine, project, inv, result);
           const parsed = extractNarratorObject(result?.text);
           if (parsed && applyNarration(project, parsed, project.chatStyle)) {
@@ -64,7 +76,7 @@ export function api(dir, options = {}) {
         } catch {
           if (inv?.status === "running") finishInvocation(engine, project, inv, null, "failed");
         } finally {
-          rmSync(cwd, { recursive: true, force: true });
+          if (cwd) rmSync(cwd, { recursive: true, force: true });
         }
         currentOpts = job.queued;
       }
@@ -85,8 +97,6 @@ export function api(dir, options = {}) {
   const conversations = new Map();
   const rooms = new Map(),
     checks = new Map();
-  let direct = null;
-  let choice = readGateway(dir) ? "magpie" : "local";
   let collab;
   const dispatch=(a,actor=null) => {
     if(a.action==="desktopPlatform")return {platform:process.platform,desktop:process.env.OCTO_DESKTOP==="1"};
@@ -368,9 +378,13 @@ export function api(dir, options = {}) {
       }
     } else if (a.action === "new") item = engine.create(a, active);
     else if (!["get", "config"].includes(a.action)) {
-      const prevStyle = a.action === "projectSettings" && a.chatStyle ? JSON.stringify(engine.items.get(a.id)?.chatStyle || null) : null;
+      const prev = engine.items.get(a.id);
+      const prevStyle = a.action === "projectSettings" && a.chatStyle ? JSON.stringify(prev?.chatStyle || null) : null;
+      const prevChat = a.action === "projectSettings" && a.roles ? JSON.stringify(prev?.roles?.chat || null) : null;
       item = engine.act(a.id, a, active);
-      if (prevStyle && item && JSON.stringify(item.chatStyle) !== prevStyle && (item.state !== "draft" || item.accepted?.length || item.superPlan?.length || item.workflow)) {
+      const styleChanged = prevStyle && JSON.stringify(item?.chatStyle || null) !== prevStyle;
+      const chatChanged = prevChat !== null && JSON.stringify(item?.roles?.chat || null) !== prevChat;
+      if (item && (styleChanged || chatChanged) && (item.state !== "draft" || item.accepted?.length || item.superPlan?.length || item.workflow)) {
         void runNarration(item, { reason: "style-change" });
       }
     }
@@ -405,6 +419,7 @@ export function api(dir, options = {}) {
         outputs,
         ...rest,
         chatStyle: normalizeChatStyle(item.chatStyle),
+        narrating: narrating.has(item.id),
         deliverables:deliverableView(item,{outputs}),
         identity:identitySnapshot(item,item.roles ? item.roles.chat : model),
         chatting:conversations.has(item.id),

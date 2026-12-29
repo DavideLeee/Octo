@@ -139,10 +139,13 @@ test("Chat Agent narrates Done/Plan asynchronously on Core milestones, honors st
   assert.match(doneView.corePlanSummary.text, /核心部分|最后收尾/);
   assert.match(doneMarkup(doneView), /不用你管，基本收尾了/);
 
-  // Adjusting the sliders triggers a fresh re-narration in background without breaking ledger
-  dispatch({ action: "projectSettings", id: created.id, rev: doneView.rev, chatStyle: { length: 3, tone: 3 } });
-  await wait(120);
+  // Adjusting the sliders triggers a fresh re-narration immediately (narrating=true) without breaking ledger
+  const updated = dispatch({ action: "projectSettings", id: created.id, rev: doneView.rev, chatStyle: { length: 3, tone: 3 } }).project;
+  assert.equal(updated.narrating, true);
+  assert.match(doneMarkup(updated), /正在按新风格重写总结/);
+  for (let i = 0; i < 40 && dispatch({ action: "get", id: created.id }).project.narrating; i++) await wait(20);
   const proView = dispatch({ action: "get", id: created.id }).project;
+  assert.equal(proView.narrating, false);
   assert.deepEqual(proView.chatStyle, { length: 3, tone: 3 });
   assert.match(proView.coreSummary.text, /收益对比测算/);
   assert.match(proView.corePlanSummary.text, /终态验收归档/);
