@@ -7,7 +7,7 @@ import {generateKeyPairSync,sign} from 'node:crypto';
 import {createAuthService,authOptions} from '../auth/service.mjs';
 import {accountClient} from '../src/account.mjs';
 const origin='http://127.0.0.1:8787',secret='test-only-very-long-secret-1234567890';
-const temp=t=>{const d=mkdtempSync(join(tmpdir(),'octo-auth-test-'));t.after(()=>rmSync(d,{recursive:true,force:true}));return d;};
+const temp=t=>{const d=mkdtempSync(join(tmpdir(),'octo-auth-test-'));t.after(()=>rmSync(d,{recursive:true,force:true,maxRetries:5,retryDelay:50}));return d;};
 const handler=s=>(url,init)=>s.handle(new Request(url,init),'test');
 async function browser(s,start){
  const r=await s.handle(new Request(start.url));assert.equal(r.status,200);
@@ -17,7 +17,8 @@ async function browser(s,start){
 const form=(s,path,b,fields)=>s.handle(new Request(origin+path,{method:'POST',headers:{origin,cookie:b.cookie,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...fields,csrf:b.csrf})}));
 const json=(s,path,data,headers={})=>s.handle(new Request(origin+path,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(data)}));
 test('email browser login, code verification, renderer never sees secrets, session restoration and server revoke',async t=>{
- const d=temp(t),dbPath=join(d,'auth.sqlite'),sent=[];let service=createAuthService({origin,secret,dbPath,sendEmail:async m=>sent.push(m)});
+ let service;t.after(()=>service?.close());
+ const d=temp(t),dbPath=join(d,'auth.sqlite'),sent=[];service=createAuthService({origin,secret,dbPath,sendEmail:async m=>sent.push(m)});
  const client=accountClient(d,{fetcher:(...args)=>handler(service)(...args)});
  assert.equal((await client({action:'accountStatus'})).account,null);
  assert.equal((await client({action:'accountConfig',origin})).configured,true);
@@ -36,7 +37,7 @@ test('email browser login, code verification, renderer never sees secrets, sessi
  const result=await client({action:'accountPoll'});assert.equal(result.status,'authenticated');assert.equal(result.account.email,'andrew@example.test');assert.equal(result.token,undefined);
  const local=JSON.parse(readFileSync(join(d,'.account-session'),'utf8'));if(process.platform!=='win32')assert.equal(statSync(join(d,'.account-session')).mode&0o777,0o600);
  // Restart both desktop client and cloud service; identity/session is persistent.
- service.close();service=createAuthService({origin,secret,dbPath,sendEmail:async m=>sent.push(m)});t.after(()=>service.close());
+ service.close();service=createAuthService({origin,secret,dbPath,sendEmail:async m=>sent.push(m)});
  const reopened=accountClient(d,{fetcher:handler(service)});assert.equal((await reopened({action:'accountStatus'})).account.id,result.account.id);
  await assert.rejects(reopened({action:'accountConfig',origin:'https://example.test'}),/退出/);
  assert.equal((await reopened({action:'accountSignOut'})).revoked,true);

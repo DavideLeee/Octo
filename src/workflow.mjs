@@ -42,7 +42,7 @@ export function checkedArtifacts(raw,files){
  if(!Array.isArray(raw))return out;
  for(const f of raw.slice(0,40)){
   if(!f||typeof f.file!=='string')continue;
-  const matches=available.filter(x=>x===f.file||x.endsWith('/'+f.file));
+  const matches=available.filter(x=>x===f.file||x.endsWith('/'+f.file)||x.endsWith('\\'+f.file));
   if(matches.length!==1||out.some(x=>x.path===matches[0]))continue;
   out.push({path:matches[0],title:clip(f.title,100),purpose:clip(f.purpose,500),evidence:clip(f.evidence,500),primary:f.primary===true});
  }

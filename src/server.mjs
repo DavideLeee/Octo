@@ -26,6 +26,7 @@ export function api(dir, options = {}) {
   engine.keepAwake=runtime.keepAwake;
   const accounts=accountClient(dir,options.accountOptions);
   const allowedAgents = options.catalog || catalog();
+  const findAgentModel = options.agentModel || (options.catalog ? (agentId => { const entry = allowedAgents.find(x => x.id === agentId && x.ready); if (!entry) throw Error("没有找到可用的本地 Agent，请检查安装或更换主 Agent。"); return { agent: agentId, model: entry.name || agentId, base: "agent:" + agentId, source: "agent" }; }) : agentModel);
   if(options.runAgent) engine.runAgent=options.runAgent;
   const conversations = new Map();
   const rooms = new Map(),
@@ -193,7 +194,7 @@ export function api(dir, options = {}) {
     }
     if(a.action==="new" && a.draft && id && !a.roles) a.roles=roles({chat:{agent:id},retries:runtime.retries,preference:runtime.preference},id,allowedAgents);
     const active =
-      id && (["new", "changeAgent", "resume","start","restart","roles"].includes(a.action)||a.action==="projectSettings"&&a.roles) ? agentModel(id) : model;
+      id && (["new", "changeAgent", "resume","start","restart","roles"].includes(a.action)||a.action==="projectSettings"&&a.roles) ? findAgentModel(id) : model;
     if (
       !id &&
       choice === "magpie" &&
@@ -359,7 +360,7 @@ export function api(dir, options = {}) {
     execute:async(id,c)=>{
       if(c.action==="import"){
         if(!c.folder||!c.agent)throw Error("请选择目标 Mac 的工作文件夹和本地 Agent");
-        const model=agentModel(c.agent),r=roles(null,c.agent,allowedAgents);
+        const model=findAgentModel(c.agent),r=roles(null,c.agent,allowedAgents);
         const p=engine.create({title:c.snapshot.title,goal:c.snapshot.goal,folder:c.folder,roles:r,draft:true},model);
         p.chat=c.snapshot.chat||[];p.chatSequence=Math.max(0,...p.chat.map(m=>Number(m.seq)||0));
         p.instructions=[...(c.snapshot.requirements||[]),"从另一台 Mac 交接：请核对原有聊天及计划，工作文件不会自动迁移；根据目标机已提供的材料重新规划、重新验收。"+(c.snapshot.done?" 原主机总结："+c.snapshot.done:"")];
