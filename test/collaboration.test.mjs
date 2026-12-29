@@ -72,7 +72,7 @@ test('three accounts, two independent project hosts, private invites, full histo
  const local=a.d({action:'get',id:host.id}).project;assert.equal(local.chat.filter(m=>m.text==='Shanghai question').length,1);assert.ok(local.chat.some(m=>m.text.includes('主机真实回答')));
  const seen=(await b.d({action:'collabGet',project:shared.id})).project;assert.ok(seen.snapshot.chat.some(m=>m.text==='Shanghai question'));assert.ok(seen.snapshot.chat.some(m=>m.text.includes('主机真实回答')));
  assert.equal((await b.d({action:'collabReceipts',project:shared.id})).receipts[0].status,'done');
- await b.d({action:'collabCommand',project:shared.id,commandAction:'start',text:'Mobile start requirement'});await a.d({action:'collabSync'});await wait(600);await a.d({action:'collabSync'});
+ await b.d({action:'collabCommand',project:shared.id,commandAction:'start',text:'Mobile start requirement'});await a.d({action:'collabSync'});for(let i=0;i<60&&a.d({action:'get',id:host.id}).project.state==='running';i++)await wait(50);await a.d({action:'collabSync'});
  {const q=a.d({action:'get',id:host.id}).project;assert.equal(q.state,'done',JSON.stringify(q.events.slice(-5)));}
  assert.ok(calls.some(x=>x.includes('你是 Octo 唯一项目负责人')&&x.includes('Phone question')&&x.includes('Shanghai question')&&x.includes('Mobile start requirement')));
  const details=(await a.d({action:'collabGet',project:shared.id})).project,target=details.devices.find(d=>d.account===b.account);assert.ok(target.online);
