@@ -1063,3 +1063,15 @@ test("project menu targets the requested project, safely exports and restores",t
   a({action:"projectTrash",restore:second.id});assert.equal(a({action:"get",id:second.id}).project.title,"Renamed");
   assert.throws(()=>a({action:"projectTrash",restore:"../x"}));
 });
+
+test("public update channel validates signed-in-independent release metadata and fails honestly",async()=>{
+ const {onlineVersionInfo,versionStatus}=await import("../src/version.mjs");
+ const local=versionStatus("0.9.3","0.9.3","0.9.3");
+ const release=tag=>({tag_name:"v"+tag,draft:false,prerelease:false,assets:[{name:"Octo-"+tag+"-macos-arm64.zip"},{name:"Octo-"+tag+"-macos-arm64.zip.sha256"}]});
+ for(const [tag,status] of [["0.9.4","available"],["0.9.3","current"],["0.9.2","development"]]){
+  const r=await onlineVersionInfo({local,fetcher:async(url,opts)=>{assert.equal(url,"https://api.github.com/repos/DavideLeee/Octo/releases/latest");assert.equal(opts.redirect,"error");return Response.json(release(tag))}});
+  assert.equal(r.status,status);assert.equal(r.online,true);
+ }
+ const unavailable=await onlineVersionInfo({local,fetcher:async()=>Response.json({tag_name:"v99.9.9",assets:[]})});
+ assert.equal(unavailable.online,false);assert.match(unavailable.message,/无法连接 GitHub/);
+});

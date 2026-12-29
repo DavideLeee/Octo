@@ -14,7 +14,8 @@ const safeAccount=a=>{
  if(!a||typeof a.id!=='string'||typeof a.email!=='string'||typeof a.name!=='string'||!['email','google'].includes(a.provider))throw Error('账户服务返回的信息无效。');
  return {id:a.id.slice(0,200),email:a.email.slice(0,254),name:a.name.slice(0,80),provider:a.provider};
 };
-export function accountClient(dir,{fetcher=fetch,initialOrigin=process.env.OCTO_ACCOUNT_ORIGIN||'',now=Date.now}={}){
+export const DEFAULT_ACCOUNT_ORIGIN='https://auth.octodesk.cn';
+export function accountClient(dir,{fetcher=fetch,initialOrigin=process.env.OCTO_ACCOUNT_ORIGIN??DEFAULT_ACCOUNT_ORIGIN,now=Date.now}={}){
  const configPath=join(dir,'.account-config'),sessionPath=join(dir,'.account-session');
  let origin='',pending=null,session=null;
  try{const url=readJSON(configPath)?.origin??initialOrigin;if(url)origin=validOrigin(url);}catch{}

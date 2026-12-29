@@ -2,7 +2,7 @@
 
 依据 ../why_octo.md。One Creator. Thousandfold Output.
 
-当前版本 0.9.2。已开始实现新版蓝图。勾选项区分代码实现与实测范围。
+当前版本 0.9.3。已开始实现新版蓝图。勾选项区分代码实现与实测范围。
 
 ## 第一阶段 · 项目与桌面
 - [x] 三栏桌面界面，项目搜索、创建、置顶、免打扰字段
@@ -98,3 +98,11 @@
 - [x] 模拟 Harness 并行/验收/文件/持久化回归测试和桌面与移动交互联调。
 - [ ] 实际长周期真实 Harness 项目（需用户模型额度与真实研究目标）；云端配置与异地生产联调。
 - [ ] 当前执行环境禁止 Chrome 进程启动，实际浏览器视觉截图回归需在正常 Mac 环境复验。
+
+## 0.9.3 · Cloud readiness
+
+- Verified public DNS, trusted HTTPS and actual Google mobile browser sign-in.
+- Desktop pairing request reaches the deployed service; browser authorization still needs completion.
+- Public account service is the default, with user-selected self-hosted and offline options preserved.
+- Official public update check with honest offline fallback.
+- Release snapshot audit, existing-repository history preservation, no forced push or release replacement.

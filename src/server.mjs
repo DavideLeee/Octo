@@ -3,7 +3,7 @@ import {normalizeWorkflow} from "./workflow.mjs";
 import {deliverableView} from "./deliverables.mjs";
 import { collaboration } from "./collaboration.mjs";
 import { accountClient } from "./account.mjs";
-import { versionInfo } from "./version.mjs";
+import { versionInfo, onlineVersionInfo } from "./version.mjs";
 import { identitySnapshot, roleIdentity, beginInvocation, finishInvocation } from "./invocations.mjs";
 import { roles, snapshot } from "./super.mjs";
 import { tmpdir } from "node:os";
@@ -37,7 +37,8 @@ export function api(dir, options = {}) {
     if(a.id&&collab?.blocked(a.id)&&!["get","browserTranscript","projectMeta"].includes(a.action))throw Error("此项目的本地主机已冻结或转移，请从群聊中的当前主机操作。");
     if(a.action==="deleteProject"&&collab?.linkFor(a.id))throw Error("请先关闭群聊或保留交接后的原始项目记录。");
     if (typeof a.action==="string"&&a.action.startsWith("account"))return accounts(a);
-    if (a.action === "version" || a.action === "checkUpdate") return versionInfo(a.action === "checkUpdate");
+    if (a.action === "version") return versionInfo();
+    if (a.action === "checkUpdate") return onlineVersionInfo({fetcher:options.versionFetcher});
     if (a.action === "layout") {
       const path=join(dir,".layout");
       if(Object.hasOwn(a,"width")){

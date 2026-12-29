@@ -1,4 +1,4 @@
-# Octo 0.9.2 · Mac 开发预览
+# Octo 0.9.3 · Mac 开发预览
 
 **打开项目里的 Octo.app。** 当前为 Apple Silicon 本机开发版，使用已安装在 /usr/local/bin 或 /opt/homebrew/bin 的 Node.js 22.18 及以上版本。桌面窗口通过本机进程直接交换数据，仅手动开启群聊时监听所选局域网地址。无需安装 Orca。
 
@@ -202,3 +202,11 @@ npm run auth:dev
 - 桌面、移动 Done/Plan 共用渲染逻辑；移动端只能查看共享成果信息，不可直接访问主机文件路径。头像含 12 种莫兰迪色和 28 个线条图标，兼容已选颜色和个人上传照片。
 - 运行 `npm test` 检查流程图、真实并行调度、轮数、交付记录、安全路径和设置持久性；桌面与手机交互测试使用模拟 Harness，不需要消耗模型额度。生产部署的 OAuth / SMTP / 中继仍由运营者配置。
 
+
+## 0.9.3 · Hosted account service and public updates
+
+- Default account service: https://auth.octodesk.cn. A custom service or offline-only mode remains available in Settings. Google login has passed a real HTTPS mobile browser sign-in. OAuth audience restrictions still depend on Google Cloud configuration; email codes need an email delivery provider.
+- Mobile workbench: https://auth.octodesk.cn/mobile . Sign in with the same verified account on Mac and mobile, then explicitly enable cross-network group chat for the desired project.
+- General settings checks the official GitHub Releases endpoint. An unavailable GitHub connection is not reported as up to date. The release link opens GitHub without automatic installation.
+- The Apple Silicon macOS package is ad-hoc signed but not Apple notarized; Node.js 22.18+ and the chosen Agent are required.
+- Deployment preserves the existing account database and server credentials. Never commit credentials or local data.

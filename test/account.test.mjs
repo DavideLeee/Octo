@@ -113,3 +113,37 @@ test('production and desktop refuse insecure configuration; missing credentials 
  assert.equal((await form(s,'/login/google',b,{id:start.id})).status,503);
  const c=accountClient(temp(t));await assert.rejects(c({action:'accountConfig',origin:'http://example.test'}),/HTTPS/);
 });
+
+
+test('browser login keeps same-origin form Origin while rejecting forged POST origins',async t=>{
+ const origin='https://auth.example.test';
+ const s=createAuthService({origin,secret,googleClientId:'client-test',googleClientSecret:'secret-test'});t.after(()=>s.close());
+ const open=await s.handle(new Request(origin+'/mobile'));
+ assert.equal(open.headers.get('referrer-policy'),'same-origin');
+ for(const badOrigin of [undefined,'null','https://other.example.test']){
+  const response=await s.handle(new Request(origin+'/mobile/start',{method:'POST',headers:badOrigin===undefined?{}:{origin:badOrigin}}));
+  assert.equal(response.status,403);
+ }
+ const start=await s.handle(new Request(origin+'/mobile/start',{method:'POST',headers:{origin}}));
+ assert.equal(start.status,303);
+ const login=await s.handle(new Request(origin+start.headers.get('location')));
+ assert.equal(login.headers.get('referrer-policy'),'same-origin');
+ assert.match(await login.text(),/Continue with Google/);
+ const forbidden=await s.handle(new Request(origin+'/login/google',{method:'POST',headers:{origin:'null'}}));
+ assert.equal(forbidden.status,403);
+});
+
+test('official account service defaults to public HTTPS, explicit self-hosted and offline config remains durable',async t=>{
+ const d=temp(t),c=accountClient(d);
+ assert.equal((await c({action:'accountStatus'})).origin,'https://auth.octodesk.cn');
+ await c({action:'accountConfig',origin:'https://self-host.example.test'});
+ assert.equal((await accountClient(d)({action:'accountStatus'})).origin,'https://self-host.example.test');
+ await c({action:'accountConfig',origin:''});
+ assert.equal((await accountClient(d)({action:'accountStatus'})).configured,false);
+});
+
+test('public landing and privacy page are available without authentication or secrets',async t=>{
+ const s=createAuthService({origin,secret});t.after(()=>s.close());
+ const home=await s.handle(new Request(origin+'/'));assert.equal(home.status,200);assert.match(await home.text(),/Privacy information/);
+ const privacy=await s.handle(new Request(origin+'/privacy'));assert.equal(privacy.status,200);const page=await privacy.text();assert.match(page,/not end-to-end encrypted/);assert.match(page,/does not automatically delete/);assert.ok(!page.includes(secret));
+});

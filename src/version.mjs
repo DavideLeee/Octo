@@ -31,3 +31,22 @@ export function versionStatus(running,sourceVersion,builtVersion){
 export function versionInfo(check=false){
   return check?versionStatus(current,readVersion(source),readVersion(installed)):{current};
 }
+
+const releasePage='https://github.com/DavideLeee/Octo/releases';
+export async function onlineVersionInfo({fetcher=fetch,local=versionInfo(true)}={}){
+  try{
+    const response=await fetcher('https://api.github.com/repos/DavideLeee/Octo/releases/latest',{
+      headers:{Accept:'application/vnd.github+json','User-Agent':'Octo-desktop'},redirect:'error',signal:AbortSignal.timeout(5000)
+    });
+    if(!response.ok)throw Error('release lookup failed');
+    const release=await response.json(),match=/^v(\d+\.\d+\.\d+)$/.exec(release.tag_name||'');
+    if(!match||release.draft||release.prerelease||!Array.isArray(release.assets))throw Error('invalid release');
+    const latest=match[1],file='Octo-'+latest+'-macos-arm64.zip';
+    if(!release.assets.some(a=>a.name===file)||!release.assets.some(a=>a.name===file+'.sha256'))throw Error('missing package');
+    const message=compare(latest,local.current)>0?'发现公开新版 '+latest+'。请从 GitHub 下载并安装。':
+      compare(local.current,latest)>0?'当前为开发版 '+local.current+'，最新公开版 '+latest+'。':'已是最新公开版本（'+latest+'）。';
+    return {...local,online:true,publicLatest:latest,releasePage,status:local.current==='未知'?'unknown':compare(latest,local.current)>0?'available':compare(local.current,latest)>0?'development':'current',message};
+  }catch{
+    return {...local,online:false,releasePage,message:local.message.replace('尚未配置在线更新渠道，无法判断公开发布版本。','暂时无法连接 GitHub，不能确认最新公开版本。')};
+  }
+}

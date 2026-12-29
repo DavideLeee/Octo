@@ -22,3 +22,6 @@ dist/
 outbox.jsonl
 
 .runtime-preferences*
+
+# Google OAuth credentials
+client_secret_*.json

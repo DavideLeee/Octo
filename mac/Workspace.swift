@@ -74,6 +74,8 @@ final class Workspace: NSObject, WKScriptMessageHandlerWithReply {
             window.appearance=NSAppearance(named:theme=="light" ? .aqua : .darkAqua)
             window.backgroundColor=NSColor(calibratedWhite:theme=="light" ? 0.96 : 0.13,alpha:1)
             reply(true,nil)
+        case "openReleases":
+            reply(NSWorkspace.shared.open(URL(string:"https://github.com/DavideLeee/Octo/releases")!),nil)
         case "openAuth":
             guard let raw=params["url"],let url=URL(string:raw),
                   let parts=URLComponents(url:url,resolvingAgainstBaseURL:false),

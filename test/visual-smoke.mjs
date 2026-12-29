@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {api} from '../src/server.mjs';
 const {chromium}=await import(process.env.OCTO_PLAYWRIGHT_MODULE?pathToFileURL(process.env.OCTO_PLAYWRIGHT_MODULE).href:'playwright');
 const root=fs.mkdtempSync('/tmp/octo-visual-');
-const dispatch=api(root,{runAgent:async()=>({text:'已了解。我建议先确定研究问题，再制定可检验的计划。',reportedModel:'mock-model'})});
+const dispatch=api(root,{versionFetcher:async()=>{throw Error("offline test")},runAgent:async()=>({text:'已了解。我建议先确定研究问题，再制定可检验的计划。',reportedModel:'mock-model'})});
 const projects=['金融科技硕士论文','量化研究工作台','公司行业研究','个人知识库','周报自动整理','应用开发','数据分析'].map((title,i)=>{
   const row=dispatch({action:'new',title,goal:i?'制定下一阶段工作计划':'研究数字金融对商业银行经营效率的影响。',agent:'codex',draft:true,folder:root}).project;
   if(i===0)dispatch({action:'chat',id:row.id,text:'我希望研究能够充分考虑数据可靠性和实证结果。',ask:false});
@@ -42,7 +42,7 @@ try{
   await page.locator('#projectDivider').dblclick();await page.waitForFunction(()=>document.querySelector('aside').getBoundingClientRect().width===256);
   assert.equal(dispatch({action:'layout'}).width,null);
   await page.locator('[data-do=userMenu]').click();await page.locator('[data-do=preferencesPage]').click();
-  await page.locator('#aboutVersion').waitFor();await page.getByText('版本 0.9.2').waitFor();
+  await page.locator('#aboutVersion').waitFor();await page.getByText('版本 0.9.3').waitFor();
   await page.locator('[data-do=checkUpdate]').click();await page.getByText(/已是本地开发目录最新版本/).waitFor();
   await page.screenshot({path:'/tmp/octo-about-086.png'});
   await page.locator('.settingsNav [data-do=projects]').click();

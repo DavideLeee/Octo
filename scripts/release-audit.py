@@ -17,7 +17,7 @@ patterns={
 "private key":r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----",
 "GitHub credential":r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,})",
 "API token":r"\bsk-(?:proj-)?[A-Za-z0-9_-]{24,}",
-"Google/Slack credential":r"\b(?:AIza[A-Za-z0-9_-]{35}|xox[baprs]-[A-Za-z0-9-]{15,})",
+"Google/Slack credential":r"\b(?:AIza[A-Za-z0-9_-]{35}|GOCSPX-[A-Za-z0-9_-]{15,}|xox[baprs]-[A-Za-z0-9-]{15,})",
 "personal absolute path":r"/Users/(?:davide|andrew)/",
 "personal email":r"[\w.+-]+@(?:gmail\.com|qq\.com|icloud\.com|outlook\.com)",
 "AWS credentials":r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b",
