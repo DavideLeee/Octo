@@ -18,16 +18,17 @@
         </svg>
         <span>Octo</span>
       </a>
-      <nav class="nav" aria-label="Primary">
+      <nav class="nav-links" aria-label="Primary">
         <a href="/"><span class="zh">首页</span><span class="en">Home</span></a>
         <a href="/docs"><span class="zh">文档</span><span class="en">Docs</span></a>
         <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机端</span><span class="en">Mobile</span></a>
         <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a>
-        <div class="nav-tools">
-          <button type="button" class="icon-btn" data-toggle-lang aria-label="Switch language">EN</button>
-          <button type="button" class="icon-btn" data-toggle-theme aria-label="Toggle theme">☾</button>
-        </div>
       </nav>
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" data-toggle-lang aria-label="Switch language">EN</button>
+        <button type="button" class="icon-btn" data-toggle-theme aria-label="Toggle theme">☾</button>
+        <a class="nav-cta" href="/#download"><span class="zh">下载 Octo</span><span class="en">Download</span></a>
+      </div>
     </div>
   </header>
 
@@ -60,14 +61,25 @@
   </main>
 
   <footer>
-    <div class="wrap foot-inner">
-      <span>Octo · One Creator. Thousandfold Output.</span>
-      <div class="foot-links">
+    <div class="wrap foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/"><span>Octo</span></a>
+        <p>One Creator. Thousandfold Output.</p>
+      </div>
+      <div class="foot-col">
+        <h4><span class="zh">产品</span><span class="en">Product</span></h4>
         <a href="/"><span class="zh">首页</span><span class="en">Home</span></a>
-        <a href="/docs"><span class="zh">使用文档</span><span class="en">Docs</span></a>
-        <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机工作台</span><span class="en">Mobile</span></a>
+        <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机远程工作台</span><span class="en">Mobile Remote</span></a>
+      </div>
+      <div class="foot-col">
+        <h4><span class="zh">开源与下载</span><span class="en">Downloads</span></h4>
+        <a href="https://github.com/DavideLeee/Octo/releases" target="_blank" rel="noopener">Releases</a>
         <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://auth.octodesk.cn/privacy"><span class="zh">账户服务隐私页</span><span class="en">Auth Privacy</span></a>
+      </div>
+      <div class="foot-col">
+        <h4><span class="zh">文档与隐私</span><span class="en">Resources</span></h4>
+        <a href="/docs"><span class="zh">使用文档</span><span class="en">Docs</span></a>
+        <a href="/privacy"><span class="zh">隐私政策</span><span class="en">Privacy</span></a>
       </div>
     </div>
   </footer>

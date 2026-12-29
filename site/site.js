@@ -4,9 +4,7 @@
   if (savedTheme === "dark" || savedTheme === "light") root.dataset.theme = savedTheme;
 
   const savedLang = localStorage.getItem("octo-site-lang");
-  const initialLang = savedLang === "en" || savedLang === "zh"
-    ? savedLang
-    : (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "zh";
+  const initialLang = savedLang === "en" || savedLang === "zh" ? savedLang : "zh";
   root.dataset.lang = initialLang;
   root.lang = initialLang === "en" ? "en" : "zh-CN";
 
@@ -17,7 +15,7 @@
     if (themeBtn) {
       const dark = root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
       themeBtn.textContent = dark ? "☀" : "☾";
-      themeBtn.title = dark ? "Light / 浅色" : "Dark / 深色";
+      themeBtn.title = dark ? "浅色模式 / Light" : "深色模式 / Dark";
     }
     if (langBtn) {
       langBtn.textContent = root.dataset.lang === "en" ? "中文" : "EN";
@@ -42,22 +40,28 @@
 
   syncButtons();
 
-  // Interactive Done / Chat / Plan preview tabs on home page
+  // Interactive Done / Chat / Plan preview tabs + clickable project rows
   const tabs = document.querySelectorAll("[data-preview-tab]");
   const panes = document.querySelectorAll("[data-preview-pane]");
-  tabs.forEach((btn) => {
+  const setTab = (key) => {
+    tabs.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.previewTab === key)));
+    panes.forEach((p) => { p.hidden = p.dataset.previewPane !== key; });
+  };
+  tabs.forEach((btn) => btn.addEventListener("click", () => setTab(btn.dataset.previewTab)));
+
+  const projBtns = document.querySelectorAll("[data-proj-pick]");
+  projBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const key = btn.dataset.previewTab;
-      tabs.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
-      panes.forEach((p) => { p.hidden = p.dataset.previewPane !== key; });
+      projBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      setTab(btn.dataset.projPick);
     });
   });
 
-  // Progressive enhancement: quietly check latest official release tag from GitHub without blocking page paint
-  const dlMac = document.querySelector("[data-download-mac]");
-  const dlWin = document.querySelector("[data-download-win]");
+  // Check latest GitHub release assets without blocking render
+  const dlMac = document.querySelectorAll("[data-download-mac]");
+  const dlWin = document.querySelectorAll("[data-download-win]");
   const verNodes = document.querySelectorAll("[data-latest-version]");
-  if (dlMac || dlWin) {
+  if (dlMac.length || dlWin.length) {
     fetch("https://api.github.com/repos/DavideLeee/Octo/releases/latest", {
       headers: { Accept: "application/vnd.github+json" },
     })
@@ -69,8 +73,8 @@
         const ver = m[1];
         const macAsset = (rel.assets || []).find((a) => a.name === `Octo-${ver}-macos-arm64.zip`);
         const winAsset = (rel.assets || []).find((a) => a.name === `Octo-${ver}-windows.zip`);
-        if (macAsset?.browser_download_url && dlMac) dlMac.setAttribute("href", macAsset.browser_download_url);
-        if (winAsset?.browser_download_url && dlWin) dlWin.setAttribute("href", winAsset.browser_download_url);
+        if (macAsset?.browser_download_url) dlMac.forEach((a) => a.setAttribute("href", macAsset.browser_download_url));
+        if (winAsset?.browser_download_url) dlWin.forEach((a) => a.setAttribute("href", winAsset.browser_download_url));
         if (macAsset || winAsset) verNodes.forEach((n) => { n.textContent = "v" + ver; });
       })
       .catch(() => {});

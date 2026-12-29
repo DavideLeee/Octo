@@ -49,7 +49,7 @@ PY
     latest_tag="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
     test -n "$latest_tag" || { echo "Could not locate previous release tag on remote."; exit 1; }
     previous="$(git rev-parse "${latest_tag}^{commit}")"
-    test "$(git rev-parse HEAD)" = "$previous" || { echo "Remote main changed since $latest_tag. Inspect before publishing."; exit 1; }
+    git merge-base --is-ancestor "$previous" HEAD || { echo "Remote main is missing tag $latest_tag. Inspect before publishing."; exit 1; }
     echo "Base release verified: $latest_tag ($previous)"
     git diff --cached --stat
     git -c user.name=DavideLeee -c user.email=DavideLeee@users.noreply.github.com commit -m "Octo v$VERSION"
