@@ -83,7 +83,7 @@ try{
  assert.match($('#saveStatus').textContent,/有未保存/);
  // Clicking outside with unsaved changes pops up the unsaved confirmation dialog.
  $('#modal').dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:-1,clientY:10}));await wait(100);
- assert.ok($('.unsavedOverlay'));assert.equal($('#modal').open,true);
+ assert.ok($('#unsavedModal')?.open&&$('.unsavedCard'));assert.equal($('#modal').open,true);
  $('[data-do=unsavedSave]').click();await wait(300);
  assert.equal($('#modal').open,false);assert.ok(requests.some(r=>r.action==='projectSettings'&&r.mute&&r.chatStyle?.length===2));assert.equal($('[data-do=voice]'),null);
  for(const action of ['remote','skills','settings','members'])assert.equal($('#rail [data-do='+action+']'),null);

@@ -828,7 +828,7 @@ test("Super Agent · 多项目排队，暂停队列不会偷跑",async t=>{
   assert.equal(a.state,"running");assert.equal(b.state,"queued");assert.equal(c.state,"queued");
   act(e,b,"pause");
   release({text:'{"decision":"wait","reason":"缺材料"}'});
-  await sleep(30);
+  for(let i=0;i<40&&(b.state!=="paused"||c.state!=="running");i++)await sleep(15);
   assert.equal(b.state,"paused");
   assert.equal(c.state,"running");
   assert.equal(runs,2);

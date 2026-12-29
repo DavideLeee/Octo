@@ -1634,14 +1634,34 @@ function fail(e) {
     $("#invalid").hidden = false;
   } else toast(e.message || String(e));
 }
+function getUnsavedModal(){
+  let el=$("#unsavedModal");
+  if(!el){
+    el=document.createElement("dialog");
+    el.id="unsavedModal";
+    el.className="unsavedModal";
+    el.setAttribute("role","alertdialog");
+    el.setAttribute("aria-modal","true");
+    document.body.append(el);
+  }
+  if(!el.dataset.bound){
+    el.dataset.bound="1";
+    el.addEventListener("cancel",e=>{e.preventDefault();closeUnsavedModal();});
+  }
+  return el;
+}
+function closeUnsavedModal(){
+  const el=$("#unsavedModal");
+  if(!el)return;
+  if(el.open)el.close();
+  el.innerHTML="";
+}
 function askDiscardDrawer(){
-  if(!modal.open||$(".unsavedOverlay"))return;
-  const box=document.createElement("div");
-  box.className="unsavedOverlay";
-  box.setAttribute("role","alertdialog");
-  box.setAttribute("aria-modal","true");
-  box.innerHTML='<div class="unsavedCard"><h3>'+esc(t("还有未保存的修改"))+'</h3><p class="muted">'+esc(t("你修改了项目设置，是否保存后再关闭？"))+'</p><div class="row unsavedActions">'+btn("unsavedKeep",t("继续编辑"),"flat")+btn("unsavedDiscard",t("不保存"))+btn("unsavedSave",t("保存"),"primary")+'</div></div>';
-  modal.append(box);
+  if(!modal.open)return;
+  const el=getUnsavedModal();
+  if(el.open)return;
+  el.innerHTML='<div class="unsavedCard"><h3>'+esc(t("还有未保存的修改"))+'</h3><p class="muted">'+esc(t("你修改了项目设置，是否保存后再关闭？"))+'</p><div class="row unsavedActions">'+btn("unsavedKeep",t("继续编辑"),"flat")+btn("unsavedDiscard",t("不保存"))+btn("unsavedSave",t("保存"),"primary")+'</div></div>';
+  el.showModal();
 }
 async function closeDrawer(){
   if(drawerDirty?.()){askDiscardDrawer();return;}
@@ -1649,10 +1669,10 @@ async function closeDrawer(){
 }
 Object.assign(actions,{
   drawerCancel:()=>closeDrawer(),
-  unsavedKeep:()=>{$(".unsavedOverlay")?.remove();},
-  unsavedDiscard:()=>{drawerDirty=null;modal.close();},
+  unsavedKeep:()=>{closeUnsavedModal();},
+  unsavedDiscard:()=>{drawerDirty=null;closeUnsavedModal();modal.close();},
   unsavedSave:async()=>{
-    $(".unsavedOverlay")?.remove();
+    closeUnsavedModal();
     if(submit)await submit();
   },
 });
@@ -1661,6 +1681,13 @@ modal.addEventListener("cancel",e=>{
   e.preventDefault();closeDrawer().catch(fail);
 });
 document.addEventListener("click", async (e) => {
+  const um=$("#unsavedModal");
+  if(um?.open&&e.target===um){
+    const rect=um.getBoundingClientRect();
+    if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom){
+      e.preventDefault();closeUnsavedModal();return;
+    }
+  }
   if(drawerSave&&e.target===modal){
     const rect=modal.getBoundingClientRect();
     if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom){
@@ -1701,6 +1728,7 @@ modal.addEventListener("submit", async (e) => {
   }
 });
 modal.addEventListener("close", () => {
+  closeUnsavedModal();
   if(!modal.open){if(signInWait&&$("#accountWait")){signInWait.active=false;signInWait=null;api({action:"accountCancel"}).catch(()=>{});}resetDrawer();modal.innerHTML = "";}
 });
 document.addEventListener("change", (e) => {
