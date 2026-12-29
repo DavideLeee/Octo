@@ -1,0 +1,24 @@
+.data/
+*.app/
+.DS_Store
+*.log
+node_modules/
+
+.env
+.env.*
+!.env.example
+
+# Local data and distribution
+dist/
+*.dmg
+*.zip
+*.sqlite*
+*.db
+*.pem
+*.p12
+*.key
+.account-*
+.relay-state*
+outbox.jsonl
+
+.runtime-preferences*

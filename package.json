@@ -1,0 +1,17 @@
+{
+  "name": "octo-desktop",
+  "version": "0.9.2",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "auth": "node auth/service.mjs",
+    "auth:dev": "node auth/service.mjs --dev",
+    "test:auth-http": "node test/account-http.mjs",
+    "test": "node --test test/*.test.mjs",
+    "mac": "bash mac/build.sh"
+  }
+}

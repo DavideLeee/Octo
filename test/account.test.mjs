@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,readFileSync,statSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {generateKeyPairSync,sign} from 'node:crypto';
+import {createAuthService,authOptions} from '../auth/service.mjs';
+import {accountClient} from '../src/account.mjs';
+const origin='http://127.0.0.1:8787',secret='test-only-very-long-secret-1234567890';
+const temp=t=>{const d=mkdtempSync(join(tmpdir(),'octo-auth-test-'));t.after(()=>rmSync(d,{recursive:true,force:true}));return d;};
+const handler=s=>(url,init)=>s.handle(new Request(url,init),'test');
+async function browser(s,start){
+ const r=await s.handle(new Request(start.url));assert.equal(r.status,200);
+ const html=await r.text(),cookie=r.headers.get('set-cookie').split(';')[0],csrf=html.match(/name="csrf" value="([^"]+)"/)?.[1]||cookie.slice('octo_browser='.length);
+ assert.match(html,new RegExp(start.code));return {cookie,csrf,html};
+}
+const form=(s,path,b,fields)=>s.handle(new Request(origin+path,{method:'POST',headers:{origin,cookie:b.cookie,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...fields,csrf:b.csrf})}));
+const json=(s,path,data,headers={})=>s.handle(new Request(origin+path,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(data)}));
+test('email browser login, code verification, renderer never sees secrets, session restoration and server revoke',async t=>{
+ const d=temp(t),dbPath=join(d,'auth.sqlite'),sent=[];let service=createAuthService({origin,secret,dbPath,sendEmail:async m=>sent.push(m)});
+ const client=accountClient(d,{fetcher:(...args)=>handler(service)(...args)});
+ assert.equal((await client({action:'accountStatus'})).account,null);
+ assert.equal((await client({action:'accountConfig',origin})).configured,true);
+ const start=await client({action:'accountStart'});assert.equal(start.poll,undefined);assert.equal(start.token,undefined);assert.equal(start.methods.google,false);
+ const b=await browser(service,start);assert.match(b.html,/Google · Not configured/);
+ const id=new URL(start.url).searchParams.get('session');
+ const foreign=await form(service,'/login/email',{...b,csrf:'wrong'},{id,email:'andrew@example.test'});assert.equal(foreign.status,403);
+ assert.equal((await client({action:'accountPoll'})).status,'pending');
+ assert.equal((await form(service,'/login/email',b,{id,email:'andrew@example.test'})).status,200);assert.equal(sent.length,1);
+ assert.match(sent[0].code,/^\d{8}$/);
+ assert.equal((await form(service,'/login/email',b,{id,email:'andrew@example.test'})).status,429);
+ const incorrect=sent[0].code==='11111111'?'22222222':'11111111';
+ assert.match(await (await form(service,'/login/verify',b,{id,code:incorrect})).text(),/Incorrect code/);
+ assert.equal((await client({action:'accountPoll'})).status,'pending');
+ assert.match(await (await form(service,'/login/verify',b,{id,code:sent[0].code})).text(),/Signed in/);
+ const result=await client({action:'accountPoll'});assert.equal(result.status,'authenticated');assert.equal(result.account.email,'andrew@example.test');assert.equal(result.token,undefined);
+ const local=JSON.parse(readFileSync(join(d,'.account-session'),'utf8'));assert.equal(statSync(join(d,'.account-session')).mode&0o777,0o600);
+ // Restart both desktop client and cloud service; identity/session is persistent.
+ service.close();service=createAuthService({origin,secret,dbPath,sendEmail:async m=>sent.push(m)});t.after(()=>service.close());
+ const reopened=accountClient(d,{fetcher:handler(service)});assert.equal((await reopened({action:'accountStatus'})).account.id,result.account.id);
+ await assert.rejects(reopened({action:'accountConfig',origin:'https://example.test'}),/退出/);
+ assert.equal((await reopened({action:'accountSignOut'})).revoked,true);
+ assert.equal((await reopened({action:'accountStatus'})).account,null);
+ assert.equal((await service.handle(new Request(origin+'/v1/me',{headers:{Authorization:'Bearer '+local.token}}))).status,401);
+});
+test('device flow rejects wrong secret, expired/replayed code and cancelled login',async t=>{
+ let clock=Date.now();const sent=[];
+ const s=createAuthService({origin,secret,now:()=>clock,sendEmail:async m=>sent.push(m)});t.after(()=>s.close());
+ const start=await (await json(s,'/v1/desktop/start',{})).json(),b=await browser(s,start);
+ assert.equal((await json(s,'/v1/desktop/poll',{id:start.id,poll:'wrong'})).status,403);
+ assert.equal((await form(s,'/login/email',b,{id:start.id,email:'test@example.test'})).status,200);
+ clock+=5*60000+1;assert.equal((await form(s,'/login/verify',b,{id:start.id,code:sent[0].code})).status,410);
+ clock+=5*60000;assert.equal((await json(s,'/v1/desktop/poll',{id:start.id,poll:start.poll})).status,410);
+ const next=await (await json(s,'/v1/desktop/start',{})).json();
+ assert.equal((await json(s,'/v1/desktop/cancel',{id:next.id,poll:next.poll})).status,200);
+ assert.equal((await json(s,'/v1/desktop/poll',{id:next.id,poll:next.poll})).status,410);
+});
+test('Google OAuth callback verifies state, browser, PKCE, nonce and signed identity; callback cannot replay',async t=>{
+ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const key={...publicKey.export({format:'jwk'}),kid:'test-key',alg:'RS256'};
+ let nonce='',verifierChallenge='',badSignature=false;
+ const s=createAuthService({origin,secret,googleClientId:'client-test',googleClientSecret:'secret-test',relayEnabled:true,
+  fetch:async(url,opts)=>{
+   if(url.includes('/token')){
+    assert.equal(opts.body.get('client_secret'),'secret-test');assert.equal(opts.body.get('redirect_uri'),origin+'/oauth/google/callback');
+    const {createHash}=await import('node:crypto');assert.equal(createHash('sha256').update(opts.body.get('code_verifier')).digest('base64url'),verifierChallenge);
+    const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+    const h=enc({alg:'RS256',kid:key.kid}),p=enc({iss:'https://accounts.google.com',aud:'client-test',exp:Math.floor(Date.now()/1000)+600,nonce,sub:'google-subject',email:'andrew@example.test',email_verified:true,name:'Andrew'});
+    const sig=badSignature?Buffer.alloc(256):sign('RSA-SHA256',Buffer.from(h+'.'+p),privateKey);
+    return Response.json({id_token:h+'.'+p+'.'+sig.toString('base64url')});
+   }
+   assert.match(url,/\/certs$/);return Response.json({keys:[key]});
+  }});t.after(()=>s.close());
+ async function google(){
+  const start=await(await json(s,'/v1/desktop/start',{})).json(),b=await browser(s,start);
+  assert.equal(start.methods.google,true);
+  const r=await form(s,'/login/google',b,{id:start.id});assert.equal(r.status,303);
+  const u=new URL(r.headers.get('location'));assert.equal(u.hostname,'accounts.google.com');assert.equal(u.searchParams.get('code_challenge_method'),'S256');
+  nonce=u.searchParams.get('nonce');verifierChallenge=u.searchParams.get('code_challenge');
+  const callback=origin+'/oauth/google/callback?code=code-test&state='+u.searchParams.get('state');
+  return {start,b,callback};
+ }
+ const a=await google();
+ assert.equal((await s.handle(new Request(origin+'/oauth/google/callback?state=wrong&code=x',{headers:{cookie:a.b.cookie}}))).status,403);
+ assert.equal((await s.handle(new Request(a.callback))).status,403);
+ assert.equal((await s.handle(new Request(a.callback,{headers:{cookie:a.b.cookie}}))).status,200);
+ assert.equal((await s.handle(new Request(a.callback,{headers:{cookie:a.b.cookie}}))).status,403);
+ const login=await(await json(s,'/v1/desktop/poll',{id:a.start.id,poll:a.start.poll})).json();
+ assert.equal(login.account.provider,'google');assert.equal(login.account.name,'Andrew');
+ assert.equal((await json(s,'/v1/desktop/poll',{id:a.start.id,poll:a.start.poll})).status,410);
+ badSignature=true;const b=await google();
+ assert.equal((await s.handle(new Request(b.callback,{headers:{cookie:b.b.cookie}}))).status,401);
+ assert.equal((await(await json(s,'/v1/desktop/poll',{id:b.start.id,poll:b.start.poll})).json()).status,'pending');
+ // The identical verified Google identity logs into the separate HttpOnly mobile session.
+ badSignature=false;
+ const startMobile=await s.handle(new Request(origin+'/mobile/start',{method:'POST',headers:{origin}}));assert.equal(startMobile.status,303);
+ const pageMobile=await s.handle(new Request(origin+startMobile.headers.get('location'))),htmlMobile=await pageMobile.text(),cookieMobile=pageMobile.headers.get('set-cookie').split(';')[0],csrfMobile=htmlMobile.match(/name="csrf" value="([^"]+)"/)[1],idMobile=new URL(origin+startMobile.headers.get('location')).searchParams.get('session');
+ const authMobile=await form(s,'/login/google',{cookie:cookieMobile,csrf:csrfMobile},{id:idMobile});assert.equal(authMobile.status,303);
+ const uMobile=new URL(authMobile.headers.get('location'));nonce=uMobile.searchParams.get('nonce');verifierChallenge=uMobile.searchParams.get('code_challenge');
+ const cbMobile=await s.handle(new Request(origin+'/oauth/google/callback?code=code-test&state='+uMobile.searchParams.get('state'),{headers:{cookie:cookieMobile}}));assert.equal(cbMobile.status,303);assert.equal(cbMobile.headers.get('location'),'/mobile');assert.match(cbMobile.headers.get('set-cookie'),/HttpOnly/);
+ const mobileSession=cbMobile.headers.get('set-cookie').split(';')[0];
+ const mobileList=await json(s,'/v1/mobile/list',{}, {origin,cookie:mobileSession});assert.equal(mobileList.status,200);assert.equal((await mobileList.json()).account.id,login.account.id);
+
+});
+test('production and desktop refuse insecure configuration; missing credentials are not fake enabled',async t=>{
+ assert.throws(()=>authOptions({OCTO_AUTH_ORIGIN:'http://127.0.0.1:8787'}),/HTTPS/);
+ assert.throws(()=>authOptions({OCTO_AUTH_DEV:'1',OCTO_AUTH_ORIGIN:'https://auth.example.test'}),/loopback/);
+ assert.throws(()=>createAuthService({origin,secret:'short'}),/32/);
+ const s=createAuthService({origin,secret});t.after(()=>s.close());
+ const start=await(await json(s,'/v1/desktop/start',{})).json();
+ assert.deepEqual(start.methods,{email:false,google:false});const b=await browser(s,start);
+ assert.equal((await form(s,'/login/email',b,{id:start.id,email:'a@b.test'})).status,503);
+ assert.equal((await form(s,'/login/google',b,{id:start.id})).status,503);
+ const c=accountClient(temp(t));await assert.rejects(c({action:'accountConfig',origin:'http://example.test'}),/HTTPS/);
+});

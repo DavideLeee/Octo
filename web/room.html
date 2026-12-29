@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Octo · 项目群聊</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.6 system-ui;margin:auto;max-width:760px;height:100dvh;display:flex;flex-direction:column;padding:16px;color:#29273d;background:#faf9fd}header,form{padding:12px;background:white;border-radius:14px}main{flex:1;overflow:auto;padding:12px}article{background:white;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}b{color:#614dc7}small{display:block;color:#746f85}input,textarea,button{font:inherit;border:1px solid #dedbea;border-radius:9px;padding:8px}textarea{width:100%;margin:8px 0}button{cursor:pointer;background:#6753cd;color:white;margin-right:8px}button:first-of-type{background:white;color:#544292}#state{float:right}
+</style>
+<header><small id="state">连接中</small><b id="title">Octo</b><div id="progress"></div></header>
+<main></main><form><input maxlength="24" required placeholder="你的显示名称" id="name"><textarea required maxlength="1000" rows="3" placeholder="发给同事，或交给 Octo 调整计划"></textarea><button>发到群里</button><button value="direct">交给 Octo</button><small>显示名称由成员自行填写。交给 Octo 的内容会进入项目和模型请求。</small></form>
+<script>
+const $=s=>document.querySelector(s),key=location.hash.slice(1)
+let version='',busy=false
+async function sync(body){
+ if(busy)return
+ busy=true
+ try{
+ const res=await fetch('/room',{method:body?'POST':'GET',headers:{'X-Room':key,'X-Version':version},body:body&&JSON.stringify(body)})
+ if(!res.ok)throw Error()
+ const v=await res.json()
+ $('#state').textContent='已连接'
+ if(body)$('textarea').value=''
+ if(!v)return
+ version=String(v.rev)
+ $('#title').textContent='Octo  /  '+v.title
+ $('#progress').textContent=v.progress
+ const main=$('main'),bottom=main.scrollHeight-main.scrollTop-main.clientHeight<50
+ main.replaceChildren()
+ for(const m of v.messages){
+ const el=document.createElement('article'),by=document.createElement('small')
+ by.textContent=m.by+' · '+new Date(m.time).toLocaleTimeString()+(m.direct?'  → Octo':'')
+ el.append(by,document.createTextNode(m.text));main.append(el)
+ }
+ if(bottom||body)main.scrollTop=main.scrollHeight
+ }catch{$('#state').textContent=body?'未发送，请重试':'连接中断或邀请已关闭'}finally{busy=false}
+}
+$('form').onsubmit=async e=>{e.preventDefault();if(busy)return;await sync({name:$('#name').value,text:$('textarea').value,direct:e.submitter?.value==='direct'})}
+sync();setInterval(()=>sync(),900)
+</script></html>

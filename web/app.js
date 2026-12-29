@@ -1,0 +1,1605 @@
+import {doneMarkup} from "./deliverable-view.js";
+import {workflowMarkup} from "./workflow-view.js";
+import { sample, metrics, amount, money, conflict } from "./report.js";
+const $ = (s) => document.querySelector(s);
+const esc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+const native = window.webkit?.messageHandlers?.octo;
+const token = location.hash.slice(1);
+let serial = 0,
+  dead = false;
+const pending = new Map();
+window.octoReceive = (s) => {
+  const bytes = Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const { nonce, data } = JSON.parse(new TextDecoder().decode(bytes));
+  pending.get(nonce)?.(data);
+  pending.delete(nonce);
+};
+window.octoStopped = () => {
+  dead = true;
+  for (const finish of pending.values()) finish({ error: "本机服务已退出，请重新打开 Octo" });
+  pending.clear();
+  toast("本机服务已退出，请重新打开 Octo");
+};
+async function api(data) {
+  if (dead) throw Error("本机服务已退出");
+  const result = native
+    ? await new Promise((resolve, reject) => {
+        const nonce = ++serial;
+        pending.set(nonce, (v) => {
+          clearTimeout(t);
+          resolve(v);
+        });
+        const t = setTimeout(() => {
+          pending.delete(nonce);
+          reject(Error("本机响应超时，请重试"));
+        }, 10000);
+        native.postMessage(JSON.stringify({ nonce, data }));
+      })
+    : await (
+        await fetch("/api", {
+          method: "POST",
+          headers: { "X-Octo": token },
+          body: JSON.stringify(data),
+        })
+      ).json();
+  if (result.error) throw Error(result.error);
+  return result;
+}
+const mark = '<svg class="octoMark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M12 34V25C12 0 52 0 52 25V34Q52 42 59 41Q58 57 43 46Q43 50 48 54Q37 63 32 49Q27 63 16 54Q21 50 21 46Q6 57 5 41Q12 42 12 34Z" fill="currentColor"/><path d="M19 24Q22 15 31 15" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/><g class="octoEyes" fill="#303030"><ellipse cx="25" cy="31" rx="3.1" ry="4.4"/><ellipse cx="39" cy="31" rx="3.1" ry="4.4"/></g></svg>';
+const icon = (d) =>
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+  d +
+  '"/></svg>';
+const monitorIcon=icon("M3 4h18v13H3zM8 21h8m-4-4v4");
+const pinIcon=icon("M16 3l5 5-3 1-4 4v4l-2 2-3-6-6-3 2-2h4l4-4zM9 15l-6 6");
+const paper = icon("M5 3h10l4 4v14H5z M9 11h6M9 15h4M14 3v5h5");
+const file = icon("M9 13l6-6a3 3 0 0 1 4 4L10 20a5 5 0 0 1-7-7L14 2");
+const gear = icon(
+  "M3 7h7m4 0h7M3 17h3m4 0h11M14 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+);
+const chart = icon("M4 3v17h17M9 15v-4m5 4V5m5 10V9");
+const find = icon("M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0");
+const btn = (action, label, cls = "") => {
+  const tooltip = {
+    toggle: "切换侧边栏",
+    rename: "重命名",
+    options: "检索与费用选项",
+    clearfolder: "移除位置",
+    settings: "模型设置",
+  }[action];
+  return (
+    '<button class="' +
+    cls +
+    '" data-do="' +
+    action +
+    '" ' +
+    (tooltip ? 'title="' + tooltip + '"' : "") +
+    ">" +
+    label +
+    "</button>"
+  );
+};
+const label = {
+  draft:"未启动",pausing:"正在暂停",ended:"已终止",queued:"排队中",
+  paused: "已暂停",
+  done: "已完成",
+  running: "运行中",
+  waiting: "等待确认",
+  error: "需处理",
+};
+const mode = (m) => (m === "auto" ? "连续推进" : "逐步确认");
+const tag = {
+  sources: "本地摘录",
+  deep: "逐段精读",
+  suggest: "检索建议",
+  agent: "本地主 Agent",
+  checkpoint: "目标检查",
+  computer: "操作建议",
+  perform: "电脑操作",
+  plan: "计划",
+  write: "主 AI",
+  review: "独立复核",
+  report: "本地技能",
+  find: "临时查找",
+  papers: "临时检索",
+};
+let p = null,
+  list = [],
+  config = null,
+  busy = false,
+  timer;
+let attach = {};
+const modal = $("#modal"),
+  page = $("#page");
+$("#brand").innerHTML = mark + "Octo";
+function toast(text) {
+  clearTimeout(timer);
+  $("#toast").textContent = text;
+  $("#toast").hidden = false;
+  timer = setTimeout(() => ($("#toast").hidden = true), 4200);
+}
+const desk = window.webkit?.messageHandlers?.desk;
+let folder = "",
+  gateway = null,
+  choice = "local",
+  direct = null,
+  tab = "chat";
+const folderIcon = icon("M2 7V5a1 1 0 0 1 1-1h6l2 2h10a1 1 0 0 1 1 1v12H2zM2 10h20");
+const menuIcon = icon("M3 5h18v14H3zM9 5v14");
+const arrow = icon("M5 12h14m-6-6 6 6-6 6");
+const logIcon = icon("M4 6h16M4 12h16M4 18h10");
+const pencil = icon("M4 16 16 4l4 4L8 20H4zM13 7l4 4");
+const eye = icon("M3 12Q12-1 21 12Q12 25 3 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0");
+const plus = icon("M5 12h14M12 5v14");
+const mascot = `<svg class="mascot" viewBox="0 0 184 104" aria-hidden="true">
+<defs><linearGradient id="body" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#9986f6"/><stop offset="1" stop-color="#6344c7"/></linearGradient></defs>
+<ellipse cx="97" cy="94" rx="71" ry="6" fill="#ebe5fc"/>
+<g fill="none" stroke="#8068db" stroke-linecap="round" stroke-width="11">
+<path d="M75 76Q37 91 35 65Q34 54 43 58M118 69C154 81 140 43 162 49"/>
+</g><path d="M55 70C45 6 122-4 133 47Q136 64 133 72L57 80Z" fill="url(#body)"/>
+<path d="M68 39 Q72 28 87 26" fill="none" stroke="#bcabff" stroke-width="4" stroke-linecap="round"/>
+<g fill="#271e55"><ellipse cx="75" cy="52" rx="4" ry="5.7"/><ellipse cx="103" cy="50" rx="4" ry="5.7"/></g>
+<path d="M85 56q4 5 8-1" fill="none" stroke="#332361" stroke-width="2" stroke-linecap="round"/>
+<g stroke-linejoin="round"><path d="M32 64L90 71L143 59L137 87L89 98L41 90Z" fill="#372769" stroke="#372769" stroke-width="4"/>
+<path d="M32 61Q64 56 90 69Q118 55 142 56L136 83L90 95L42 86Z" fill="#f9f8ff" stroke="#c1b7e4" stroke-width="1.4"/>
+<path d="M90 70V94M49 68l25 4M53 74l19 3M106 71l21-5M105 77l23-6" stroke="#cec5ef" stroke-width="2.2" stroke-linecap="round"/></g>
+<path d="M50 80q8-20 14-4M132 79q-4-22-14-8" fill="none" stroke="#765bd7" stroke-width="10" stroke-linecap="round"/>
+<g fill="none" stroke="#aa96f1" stroke-width="3" stroke-linecap="round"><path d="M33 32l8 5M47 22l4 8M149 22l8-9M154 33l11-3"/></g></svg>`;
+const leaf = (path) => path.split("/").filter(Boolean).at(-1) || "/";
+const modelLabel = () =>
+  choice === "magpie" ? "Magpie · " + (gateway?.model || "待连接") : config?.model || "本地模式";
+const settingsLabel = () =>
+  '<span class="modeldot ' +
+  (config ? "done" : "") +
+  '"></span><span>' +
+  esc(modelLabel()) +
+  "</span>⌄";
+const top = (title, extra = "") =>
+  "<header>" +
+  btn("toggle", menuIcon, "flat iconbtn") +
+  '<span class="crumb">工作台</span><span class="sep">/</span><b>' +
+  esc(title) +
+  "</b>" +
+  extra +
+  "</header>";
+$("#railBrand").innerHTML = mark;
+$("#brand").innerHTML = "Octo";
+$("#new").innerHTML = plus;
+$("#search").oninput = () => sidebar();
+// Resize only the project column; leave the row height and toolbar intact.
+const divider=$("#projectDivider"), projectColumn=document.querySelector("aside");
+let preferredWidth=null, resizeStart=null, widthChanged=false;
+function defaultWidth(){return window.innerWidth<=900?210:256;}
+function widthLimit(){return Math.max(170,Math.min(520,window.innerWidth-(window.innerWidth<=900?48:52)-330));}
+function setColumnWidth(width){
+  preferredWidth=width===null?null:Math.round(Math.max(170,Math.min(width,520)));
+  const applied=Math.min(preferredWidth??defaultWidth(),widthLimit());
+  document.body.style.setProperty("--project-list-width",applied+"px");
+  divider.setAttribute("aria-valuemin","170");
+  divider.setAttribute("aria-valuemax",String(widthLimit()));
+  divider.setAttribute("aria-valuenow",String(applied));
+}
+function saveColumnWidth(){widthChanged=true;api({action:"layout",width:preferredWidth}).catch(fail);}
+setColumnWidth(null);
+api({action:"layout"}).then(r=>{if(!widthChanged&&!resizeStart)setColumnWidth(r.width??null);}).catch(()=>{});
+divider.addEventListener("pointerdown",e=>{
+  if(e.button!==0)return;
+  e.preventDefault();
+  resizeStart={id:e.pointerId,x:e.clientX,width:projectColumn.getBoundingClientRect().width||Math.min(preferredWidth??defaultWidth(),widthLimit())};
+  document.body.classList.add("resizingColumns");
+  divider.setPointerCapture?.(e.pointerId);
+});
+window.addEventListener("pointermove",e=>{
+  if(!resizeStart||resizeStart.id!==e.pointerId)return;
+  setColumnWidth(Math.min(widthLimit(),resizeStart.width+e.clientX-resizeStart.x));
+});
+function endResize(e){if(!resizeStart||resizeStart.id!==e.pointerId)return;resizeStart=null;document.body.classList.remove("resizingColumns");saveColumnWidth();}
+window.addEventListener("pointerup",endResize);
+window.addEventListener("pointercancel",endResize);
+divider.addEventListener("lostpointercapture",endResize);
+divider.addEventListener("dblclick",()=>{setColumnWidth(null);saveColumnWidth();});
+divider.addEventListener("keydown",e=>{
+  if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+  e.preventDefault();
+  const current=Number(divider.getAttribute("aria-valuenow"));
+  setColumnWidth(e.key==="Home"?null:e.key==="End"?widthLimit():Math.min(widthLimit(),current+(e.key==="ArrowRight"?12:-12)));
+  saveColumnWidth();
+});
+window.addEventListener("resize",()=>setColumnWidth(preferredWidth));
+const avatarColors={teal:"#789589",blue:"#8196ae",violet:"#998da9",rose:"#b18d98",amber:"#b29a7d",slate:"#92949b",moss:"#929975",sand:"#c0ad92",peach:"#c29b8b",indigo:"#777e9b",mint:"#9eafa5",graphite:"#88837e"};
+const avatarIcons={folder:folderIcon,book:icon("M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 2-4-4-9-2zM12 7v14"),chart,code:icon("M8 6 2 12l6 6m8-12 6 6-6 6M14 4l-4 16"),globe:icon("M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2q7 10 0 20-7-10 0-20"),spark:icon("M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"),briefcase:icon("M3 7h18v14H3zM8 7V3h8v4M3 12h18M10 12v3h4v-3"),atom:icon("M12 5a7 7 0 1 0 0 14 7 7 0 1 0 0-14ZM5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 12h.1")};
+const avatarNames={folder:"文件夹",book:"书籍",chart:"数据",code:"代码",globe:"地球",spark:"灵感",briefcase:"工作",atom:"科研"};
+Object.assign(avatarIcons,{document:icon("M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"),graduation:icon("M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"),flask:icon("M9 3h6M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M7 16h10"),calculator:icon("M5 3h14v18H5zM8 7h8M8 11h1m6 0h1M8 15h1m6 0h1M8 18h1m6 0h1"),bank:icon("M2 8l10-5 10 5zM5 9v9m5-9v9m4-9v9m5-9v9M2 21h20"),calendar:icon("M3 5h18v16H3zM7 2v6M17 2v6M3 10h18"),checklist:icon("M5 3h14v18H5zM8 8l1 1 2-2m2 1h3M8 14l1 1 2-2m2 1h3"),terminal:icon("M3 4h18v16H3zM6 8l4 4-4 4m6 0h5"),chip:icon("M6 6h12v12H6zM9 2v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M9 18v4m6-4v4M9 9h6v6H9z"),pen:icon("M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3"),compass:icon("M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM16 8l-2 6-6 2 2-6z"),lightbulb:icon("M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0l-1 3H9z"),network:icon("M9 3h6v6H9zM3 15h6v6H3zm12 0h6v6h-6zM12 9v3H6v3m6-3h6v3"),shield:icon("M12 3l8 3v6q0 5-8 9-8-4-8-9V6zM8 12l3 3 5-6"),database:icon("M4 6q8-6 16 0v12q-8 6-16 0zM4 6q8 6 16 0M4 12q8 6 16 0"),leaf:icon("M4 20Q2 4 20 3q2 18-13 15M4 20l12-12"),music:icon("M9 18V5l12-2v13M9 18a3 3 0 1 1-3-3q2 0 3 3M21 16a3 3 0 1 1-3-3q2 0 3 3"),camera:icon("M3 7h5l2-3h4l2 3h5v13H3zM12 10a4 4 0 1 0 0 8 4 4 0 1 0 0-8"),heart:icon("M12 20L4 12Q0 5 7 4q3 0 5 3 2-3 5-3 7 1 3 8z"),flag:icon("M5 22V3q5-3 14 1v10q-9-4-14-1")});
+Object.assign(avatarNames,{"document": "文档", "graduation": "毕业", "flask": "实验", "calculator": "计算", "bank": "金融", "calendar": "日历", "checklist": "清单", "terminal": "终端", "chip": "芯片", "pen": "写作", "compass": "探索", "lightbulb": "创意", "network": "网络", "shield": "安全", "database": "数据库", "leaf": "自然", "music": "音乐", "camera": "摄影", "heart": "心愿", "flag": "目标"});
+function avatarFor(project){
+  const palette=Object.keys(avatarColors),index=[...String(project.id||"")].reduce((a,c)=>a+c.charCodeAt(0),0)%palette.length;
+  return {color:palette[index],icon:"folder",photo:"",...project.avatar};
+}
+function avatarMarkup(a){
+  const bg=avatarColors[a.color]||avatarColors.teal;
+  const photo=typeof a.photo==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(a.photo)?'<img alt="" src="'+esc(a.photo)+'">':(avatarIcons[a.icon]||avatarIcons.folder);
+  return '<span class="projectAvatar" style="--avatar:'+bg+'">'+photo+'</span>';
+}
+async function avatarPhoto(file){
+  if(!file||file.size>20*1024*1024||!file.type.startsWith("image/"))throw Error("请选择 20 MB 以内的图片");
+  const url=URL.createObjectURL(file);
+  try{
+    const bitmap=new Image();
+    await new Promise((resolve,reject)=>{bitmap.onload=resolve;bitmap.onerror=()=>reject(Error("无法读取图片，请尝试 JPG 或 PNG"));bitmap.src=url;});
+    const n=Math.min(bitmap.naturalWidth,bitmap.naturalHeight);
+    if(!n)throw Error("图片无效");
+    const canvas=document.createElement("canvas");canvas.width=144;canvas.height=144;
+    const ctx=canvas.getContext("2d");ctx.fillStyle="#30353a";ctx.fillRect(0,0,144,144);
+    ctx.drawImage(bitmap,(bitmap.naturalWidth-n)/2,(bitmap.naturalHeight-n)/2,n,n,0,0,144,144);
+    let result=canvas.toDataURL("image/jpeg",.82);
+    if(result.length>48000)result=canvas.toDataURL("image/jpeg",.6);
+    if(result.length>48000)throw Error("头像图片太大");
+    return result;
+  }finally{URL.revokeObjectURL(url);}
+}
+let railView="projects",chosenAgent="",returnProjectId=null,returnTab="chat",homeNodes=null;
+const chatDrafts=new Map(),probeStates=new Map();
+let runtimePrefs={maxProjects:3,helperParallelism:2,callLimit:60,days:0,mode:"auto",retries:3,preference:"质量",keepAwake:true,sendKey:"enter",defaultAgent:"",defaultModel:"",defaultFolder:""};
+const runtimeReady=api({action:"runtimePreferences"}).then(r=>{runtimePrefs=r.preferences;}).catch(()=>{});
+let prefs={language:"zh",theme:"dark",font:100,name:""},settingsTab="general";
+const dictionary=Object.fromEntries([
+["项目","Projects"],["测试本地 Agent","Local Agents"],["项目成员","Members"],["搜索项目","Search projects"],["搜索 Agent","Search agents"],["新建项目","New project"],["我的项目","Projects"],["本地 Agent","Local agents"],["用户","Account"],["设置","Settings"],["返回应用","Back to Octo"],["通用","General"],["外观","Appearance"],["版本","Version"],["检查更新","Check for updates"],["检查本地是否有更新。","Check for local updates."],["语言","Language"],["字体大小","Font size"],["主题","Theme"],["深色","Dark"],["浅色","Light"],["小","Small"],["标准","Default"],["大","Large"],["特大","Extra large"],["本地用户","Local user"],["个人资料","Profile"],["退出本地身份","Sign out locally"],["创建本地身份","Create local profile"],["姓名","Name"],["在线账号尚未接入。此身份仅保存在本机。","Online accounts are not connected. This profile is stored locally."],["共享对话","Share chat"],["在浏览器中打开","Open in browser"],["置顶","Pin"],["取消置顶","Unpin"],["重命名","Rename"],["标为未读","Mark as unread"],["标为已读","Mark as read"],["删除项目","Delete project"],["最近删除","Recently deleted"],["恢复","Restore"],["没有已删除项目","No deleted projects"],["取消","Cancel"],["确认","Confirm"],["关闭","Close"],["未启动","Not started"],["正在暂停","Pausing"],["已终止","Ended"],["排队中","Queued"],["已暂停","Paused"],["已完成","Completed"],["运行中","Running"],["等待确认","Awaiting confirmation"],["需处理","Needs attention"],["项目详情","Project details"],["项目名称","Project name"],["工作位置","Workspace"],["邀请同事","Invite colleagues"],["免打扰","Mute"],["推进方式","Run mode"],["连续推进","Autonomous"],["逐步确认","Step by step"],["Agent 配置","Agent configuration"],["Sub Agents · 帮手","Sub Agents · Helpers"],["调度偏好","Dispatch preference"],["最大尝试次数","Maximum attempts"],["默认模型","Default model"],["跟随默认模型","Use default model"],["仅本地记录","Local records only"],["搜索模型","Search models"],["选择资料","Select files"],["检测 Agent","Detect agents"],["增加调用额度","Increase call limit"],["当前配置与最近调用记录","Configuration and recent calls"],["已保存","Saved"],["发送","Send"],["消息","Message"],["项目指令","Project commands"],["与 Octo 对话，或输入 / 使用项目指令","Chat with Octo or type / for commands"],["Shift ↵ 换行","Shift ↵ New line"],["你","You"],["启动","Start"],["暂停","Pause"],["继续","Resume"],["确认下一步","Continue"],["已经完成","Completed"],["接下来","Next steps"],["阶段计划","Plan stages"],["执行记录","Execution history"],["文件","Files"],["详细执行记录","Detailed activity"],["验收标准","Acceptance criteria"],["刷新","Refresh"],["连接测试","Connection test"],["运行连接测试","Run test"],["尚未测试","Not tested"],["已发现模型","Detected models"],["开启群聊","Enable group chat"],["关闭群聊","Close group chat"],["邀请链接","Invite link"],["复制链接","Copy link"],["成员","Members"],["主持人","Owner"],["群聊已开启","Group chat enabled"],["群聊尚未开启","Group chat not enabled"],["未找到相关项目","No matching projects"],["新建后，项目会保存在这里","Your projects will appear here"],["创建项目","Create project"],["主 Agent","Core Agent"],["材料","Files"],["推进模式","Run mode"],["本项目模型请求次数上限","Project model call limit"],["从示例开始","Start from an example"],["重命名项目","Rename project"],["颜色","Color"],["图标","Icon"],["上传图片","Upload image"],["质量","Quality"],["速度","Speed"],["成本","Cost"],["未读","Unread"],["本地模式","Local mode"]
+]);
+Object.assign(dictionary,{"请选择 Agent":"Choose an agent","跟随默认":"Use default","设置项目头像":"Set project avatar","尚未选择项目文件夹":"No workspace selected","减少尝试次数":"Decrease attempts","增加尝试次数":"Increase attempts","保存中…":"Saving…","旧版 API 连接":"Legacy API connection","同事请求":"Colleague requests","纳入要求":"Add to requirements","忽略":"Dismiss","跳过":"Skip","检索词":"Search terms","打印 / PDF":"Print / PDF","等待 Core 更新计划说明。":"Waiting for Core to update the plan.","项目已完成，没有待执行的计划。":"Project completed. No remaining plan.","告诉 Octo 你想完成什么。准备好后输入 /start。":"Tell Octo what you want to achieve. Type /start when ready.","正在检查更新…":"Checking for updates…","项目操作":"Project actions","调整项目列表宽度":"Resize project list","持续工作期限":"Work duration","普通项目":"Standard project","最多 24 小时":"Up to 24 hours","最多 3 天":"Up to 3 days","最多 7 天":"Up to 7 days","在说明文件中查找（空格分隔）":"Search notes (space-separated)","公开论文检索词（可选）":"Paper search terms (optional)","选择项目文件夹":"Choose workspace folder","项目文件夹":"Workspace folder","选择文件夹":"Choose folder","项目材料":"Project materials","自动保存的成果":"Auto-saved deliverables","未检测到本地 Agent。":"No local agent detected.","请先选择一个项目。":"Select a project first.","未找到 Agent":"No matching agents"});
+Object.assign(dictionary,{"给项目起个名字":"Name your project","项目文件夹":"Project folder","配置原生 API":"Configure native API","选择文件夹":"Choose folder"});
+Object.assign(dictionary,{"开启群聊":"Enable group chat","同一可信局域网内可通过链接加入。连接未加密，不共享旧聊天及项目文件。":"Anyone with the link on a trusted local network can join. Unencrypted; earlier chats and project files are not shared.","局域网地址":"Local network address","未检测到可用的局域网地址。":"No local network address available.","名单来自发言记录，并非实时在线状态。":"Members shown have sent messages; this is not an online-status list.","正在开启":"Starting…","分享中":"Sharing","无法开启，请检查本地网络权限":"Could not start. Check local network permissions.","成员":"Members","曾发言":"Has chatted","主持人":"Host","邀请链接":"Invite link","复制链接":"Copy link"});
+Object.assign(dictionary,{"登录":"Sign in","退出登录":"Sign out","未登录":"Not signed in","账户服务":"Account service","配置账户服务":"Configure account service","账户服务地址":"Account service URL","尚未配置":"Not configured","在浏览器中登录":"Sign in in browser","再次打开浏览器":"Open browser again","等待浏览器授权…":"Waiting for browser authorization…","在浏览器中核对授权码":"Match this code in your browser","登录已完成":"Signed in","登录已过期，请重试。":"Sign-in expired. Try again.","账户服务暂时不可用，显示上次验证的账户。":"Offline · last verified account","本机已退出，远程会话暂未撤销。":"Signed out locally; remote session was not revoked.","本地项目无需登录即可使用。":"Local projects remain available without an account.","电子邮箱":"Email","登录方式":"Sign-in method","配置服务后即可使用浏览器授权登录。":"Configure the account service to sign in through your browser.","授权服务不可用，请检查配置。":"Account service unavailable. Check configuration."});
+Object.assign(dictionary,{"跨网络群聊":"Group chat","局域网群聊":"LAN chat","加入项目":"Join project","拒绝邀请":"Decline invitation","共享项目":"Shared project","主机":"Host","主机在线":"Host online","主机离线，消息将等待主机上线":"Host offline · commands will wait","邀请同事邮箱":"Invite by Octo email","邀请":"Invite","交接主机":"Transfer host","取消交接":"Cancel transfer","接管项目":"Accept host transfer","等待同事确认接管":"Waiting for the destination host","待接受":"Invited","移除":"Remove","关闭群聊":"Disable group chat","请先登录 Octo 账户":"Sign in to Octo first"});
+Object.assign(dictionary,{"手机远程控制":"Mobile remote","字体预览":"Font preview","恢复默认字号":"Reset font size","复制链接":"Copy link","打开手机工作台":"Open mobile workspace"});
+const t=v=>prefs.language==="en"?(dictionary[v]||v):v;
+const originalText=new WeakMap(),originalAttrs=new WeakMap();
+const userDataSelector=".bubbleText,.projectTitle b,.listText b,.listText small,.projectGoal,article,.senderIdentity,.summaryMeta,.coreNarrative,.utilityProfile h2,.testResult,.identityRow,.path,#aboutStatus,.activityStrip span,.utilityRow,.planNode,.task b,.artifact span,.userMenuProfile b,[data-user-text]";
+function translateUI(){
+  document.documentElement.lang=prefs.language==="en"?"en":"zh-CN";
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  let n;while(n=walker.nextNode()){
+    const parent=n.parentElement;if(!parent||parent.closest(userDataSelector+",script,style,textarea"))continue;
+    const raw=n.nodeValue,old=originalText.get(n),source=old&&raw===old.rendered?old.source:raw,v=source.trim();
+    if(!dictionary[v]&&!old)continue;
+    if(parent.tagName==="OPTION"&&!parent.hasAttribute("value"))parent.setAttribute("value",source.trim());
+    const result=source.replace(v,t(v));originalText.set(n,{source,rendered:result});if(result!==raw)n.nodeValue=result;
+  }
+  for(const el of document.querySelectorAll("[placeholder],[aria-label],[title]")){
+    if(el.matches("#list button[data-do=open]"))continue;
+    const saved=originalAttrs.get(el)||{};
+    for(const key of ["placeholder","aria-label","title"]){
+      if(!el.hasAttribute(key))continue;
+      const raw=el.getAttribute(key),old=saved[key],source=old&&raw===old.rendered?old.source:raw;
+      if(!dictionary[source]&&!old)continue;
+      const rendered=t(source);saved[key]={source,rendered};if(rendered!==raw)el.setAttribute(key,rendered);
+    }originalAttrs.set(el,saved);
+  }
+}
+let translationQueued=false;
+new MutationObserver(()=>{if(translationQueued)return;translationQueued=true;queueMicrotask(()=>{translationQueued=false;translateUI();});}).observe(document.body,{subtree:true,childList:true,characterData:true});
+const accountButton=$('[data-do="userMenu"]');
+const guestAvatar=accountButton.innerHTML;
+let accountState={configured:false,origin:"",account:null},signInWait=null;
+let relayState={configured:false,online:false,projects:[]},localProjects=[];
+const sharedRows=()=>relayState.projects.filter(x=>!x.isHost||!x.localId).map(x=>({id:x.id,title:x.title,updated:x.updated,state:x.snapshot?.state||"draft",preview:x.accepted?(x.snapshot?.chat?.at(-1)?.text||"共享项目"):"收到群聊邀请",remote:true,sharing:true}));
+function mergeProjects(){list=[...localProjects,...sharedRows()].sort((a,b)=>Number(!!b.pin)-Number(!!a.pin)||(b.updated||0)-(a.updated||0));}
+function cacheRelay(r){if(r){relayState=r;mergeProjects();}}
+function relayProject(id){return relayState.projects.find(x=>x.id===id);}
+const remoteHistory=new Map();
+function remoteShape(x){const s=x.snapshot||{},chat=[...new Map([...(remoteHistory.get(x.id)||[]),...(s.chat||[])].map(m=>[m.seq,m])).values()].sort((a,b)=>a.seq-b.seq);return {id:x.id,title:x.title,remote:true,collaboration:x,rev:x.version,goal:s.goal||"",state:s.state||"draft",chat,workflow:s.workflow||null,workflowProgress:s.workflowProgress||[],deliverables:s.deliverables||null,steps:["done","ended"].includes(s.state)?[]:[{title:"远程项目",kind:"core"}],cursor:0,events:[],superPlan:s.plan||[],coreSummary:s.done?{text:s.done,time:x.updated}:null,corePlanSummary:s.future?{text:s.future,time:x.updated}:null,chatting:!!s.chatting,hostFrozen:!!x.target};}
+
+function accountInitial(){return Array.from((accountState.account?.name||accountState.account?.email||"").trim())[0]?.toUpperCase()||"";}
+function renderAccount(){
+  accountButton.innerHTML=accountState.account?'<span class="accountInitial">'+esc(accountInitial())+'</span>':guestAvatar;
+  accountButton.classList.toggle("hasProfile",!!accountState.account);
+  accountButton.setAttribute("title",accountState.account?.name||t("用户"));
+}
+function applyPrefs(){
+  renderAccount();
+  document.documentElement.dataset.theme=prefs.theme;
+  document.documentElement.style.setProperty("--font-scale",String(prefs.font/100));
+  if(desk)Promise.resolve(desk.postMessage({action:"theme",theme:prefs.theme})).catch(()=>{});
+  translateUI();
+}
+async function savePrefs(patch){const r=await api({action:"preferencesUI",patch});prefs=r.preferences;applyPrefs();}
+api({action:"preferencesUI"}).then(r=>{prefs=r.preferences;applyPrefs();}).catch(()=>{});
+api({action:"accountStatus"}).then(r=>{accountState=r;renderAccount();}).catch(()=>{});
+async function openAccountBrowser(url){
+  if(desk){if(!await desk.postMessage({action:"openAuth",url}))throw Error("无法打开浏览器");}
+  else {window.open(url,"_blank","noopener,noreferrer");}
+}
+function accountConfigDialog(){
+  hideMenu();dialog('<h2>账户服务</h2><p class="muted">配置服务后即可使用浏览器授权登录。</p><label for="accountOrigin">账户服务地址</label><input id="accountOrigin" type="url" placeholder="https://auth.example.com" value="'+esc(accountState.origin||"")+'"><p class="muted">HTTPS · 本机测试可使用 http://127.0.0.1:8787</p>');
+  submit=async()=>{accountState=await api({action:"accountConfig",origin:$("#accountOrigin").value.trim()});renderAccount();if(railView==="preferences")await renderPreferences();};
+}
+async function startAccountSignIn(){
+  hideMenu();
+  if(!accountState.configured){accountConfigDialog();return;}
+  const result=await api({action:"accountStart"});
+  const wait={url:result.url,active:true};signInWait=wait;
+  dialog('<div id="accountWait" class="accountWait"><h2>在浏览器中登录</h2><p class="muted">在浏览器中核对授权码</p><div class="accountPair" data-user-text>'+esc(result.code)+'</div><p id="accountWaitStatus" class="muted" role="status">等待浏览器授权…</p><button type="button" data-do="reopenSignIn">再次打开浏览器</button><button type="button" class="flat" data-do="cancelSignIn">取消</button></div>');
+  $("#form>.row:last-child")?.remove();submit=()=>{};
+  try{await openAccountBrowser(wait.url);}catch(e){$("#accountWaitStatus").textContent=e.message;}
+  while(signInWait===wait&&wait.active&&modal.open&&$("#accountWait")){
+    await new Promise(r=>setTimeout(r,1200));
+    if(signInWait!==wait||!wait.active||!modal.open)break;
+    try{
+      const r=await api({action:"accountPoll"});
+      if(signInWait!==wait||!wait.active)break;
+      if(r.status==="authenticated"){
+        accountState=r;signInWait=null;renderAccount();modal.close();toast(t("登录已完成"));if(railView==="preferences")await renderPreferences();return;
+      }
+      if(r.status==="expired"||r.status==="cancelled"){
+        signInWait=null;$("#accountWaitStatus").textContent=t("登录已过期，请重试。");$('[data-do=reopenSignIn]').disabled=true;return;
+      }
+      $("#accountWaitStatus").textContent=t("等待浏览器授权…");
+    }catch(e){if($("#accountWaitStatus"))$("#accountWaitStatus").textContent=e.message;}
+  }
+}
+async function cancelAccountSignIn(){
+  if(signInWait){signInWait.active=false;signInWait=null;await api({action:"accountCancel"});}
+  if(modal.open&&$("#accountWait"))modal.close();
+}
+async function signOutAccount(){
+  hideMenu();const r=await api({action:"accountSignOut"});accountState=r;renderAccount();remoteHistory.clear();relayState={configured:false,online:false,projects:[]};mergeProjects();if(p?.remote)home();else sidebar();
+  if(!r.revoked)toast(t("本机已退出，远程会话暂未撤销。"));
+  if(railView==="preferences")await renderPreferences();
+}
+function accountProfile(){
+  hideMenu();const a=accountState.account;if(!a)return startAccountSignIn();
+  dialog('<div class="accountProfile"><span class="localAvatar">'+esc(accountInitial())+'</span><h2 data-user-text>'+esc(a.name)+'</h2><p class="muted" data-user-text>'+esc(a.email)+'</p><div class="settingRow"><span>登录方式</span><span>'+esc(a.provider==="google"?"Google":t("电子邮箱"))+'</span></div>'+(!accountState.online?'<p class="muted">'+esc(t("账户服务暂时不可用，显示上次验证的账户。"))+'</p>':"")+'</div>');
+  $("#form>.row:last-child").innerHTML='<button type="button" data-do="close">关闭</button>';submit=()=>{};
+}
+const pop=$("#contextMenu");
+function hideMenu(){pop.hidden=true;pop.innerHTML="";}
+function showMenu(html,x,y,up=false){
+  pop.innerHTML=html;pop.hidden=false;pop.style.left="0px";pop.style.top="0px";
+  const box=pop.getBoundingClientRect();
+  pop.style.left=Math.max(6,Math.min(x,window.innerWidth-box.width-8))+"px";
+  pop.style.top=Math.max(6,Math.min(up?y-box.height:y,window.innerHeight-box.height-8))+"px";
+  pop.querySelector("button")?.focus({preventScroll:true});
+}
+const menuItem=(action,title,id="",symbol="",danger=false)=>'<button type="button" role="menuitem" class="'+(danger?"danger":"")+'" data-do="'+action+'" data-id="'+esc(id)+'"><span class="menuSymbol">'+symbol+'</span><span>'+esc(t(title))+'</span></button>';
+function projectMenu(id,x,y){
+  const row=list.find(v=>v.id===id);if(!row)return;
+  if(row.remote){showMenu(menuItem("shareProject","共享项目",id,"↗"),x,y);return;}
+  showMenu(menuItem("shareProject","共享对话",id,"↗")+menuItem("browserProject","在浏览器中打开",id,"↗")+'<hr>'+menuItem("pinProject",row.pin?"取消置顶":"置顶",id,pinIcon)+menuItem("renameProject","重命名",id,pencil)+menuItem("unreadProject",row.unread?"标为已读":"标为未读",id,"●")+'<hr>'+menuItem("removeProject","删除项目",id,"×",true),x,y);
+}
+document.addEventListener("contextmenu",e=>{const b=e.target.closest('#list [data-do="open"]');if(b&&railView==="projects"){e.preventDefault();projectMenu(b.dataset.id,e.clientX,e.clientY);}});
+document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('[data-do="userMenu"],[data-do="projectMenu"]'))hideMenu();});
+document.addEventListener("keydown",e=>{
+  if(!pop.hidden&&e.key==="Escape"){e.preventDefault();hideMenu();return;}
+  if(!pop.hidden&&["ArrowDown","ArrowUp"].includes(e.key)){e.preventDefault();const b=[...pop.querySelectorAll("button")],i=b.indexOf(document.activeElement);b[(i+(e.key==="ArrowDown"?1:-1)+b.length)%b.length]?.focus();return;}
+  if((e.key==="ContextMenu"||(e.shiftKey&&e.key==="F10"))&&document.activeElement?.matches('#list [data-do="open"]')){e.preventDefault();const b=document.activeElement,r=b.getBoundingClientRect();projectMenu(b.dataset.id,r.right-16,r.top+12);}
+  if((e.metaKey||e.ctrlKey)&&e.key===","){e.preventDefault();navigate("preferences").catch(fail);}
+});
+function userMenu(){
+  if(!pop.hidden&&pop.querySelector(".userMenuProfile")){hideMenu();return;}
+  const r=accountButton.getBoundingClientRect(),a=accountState.account;
+  showMenu('<div class="userMenuProfile"><div class="localAvatar">'+esc(a?accountInitial():"●")+'</div><div><b>'+esc(a?.name||t("未登录"))+'</b><small data-user-text>'+esc(a?(a.email+(accountState.online===false?" · Offline":"")):t("本地项目无需登录即可使用。"))+'</small></div></div>'+
+    (a?menuItem("accountProfile","个人资料","","○"):menuItem("signInAccount","登录","","↗"))+menuItem("preferencesPage","设置","",gear)+(a?menuItem("signOutAccount","退出登录","","↪"):""),r.right+6,r.bottom,true);
+}
+async function refreshProjectList(){while(busy)await new Promise(r=>setTimeout(r,20));await send({action:"get",id:p?.id??null});}
+async function metaProject(id,patch){await api({action:"projectMeta",id,...patch});await refreshProjectList();}
+async function preferencesPage(){hideMenu();await navigate("preferences");}
+const settingsLabels={general:"通用",appearance:"外观",agents:"Agent",execution:"运行与资源",workspace:"工作区",collaboration:"协作"};
+const settingsEnglish={general:"General",appearance:"Appearance",agents:"Agents",execution:"Execution",workspace:"Workspace",collaboration:"Collaboration"};
+const settingsName=k=>prefs.language==="en"?settingsEnglish[k]:settingsLabels[k];
+function settingsSidebar(){
+  $(".listHead").hidden=true;$("#list").innerHTML='<div class="settingsNav"><button data-do="projects">← '+esc(t("返回应用"))+'</button>'+Object.keys(settingsLabels).map(k=>'<button data-do="settingsTab" data-id="'+k+'" class="'+(settingsTab===k?"active":"")+'">'+esc(settingsName(k))+'</button>').join("")+'</div>';
+}
+async function renderPreferences(){
+  sidebar();
+  if(!["general","appearance"].includes(settingsTab)){await renderRuntimeSettings();return;}
+  page.innerHTML='<header class="utilityHeader"><b>'+esc(t("设置"))+' / '+esc(t(settingsTab==="general"?"通用":"外观"))+'</b>'+btn("projects","×","flat iconbtn")+'</header><div class="utilityPage preferencesPage"><h2>'+esc(t(settingsTab==="general"?"通用":"外观"))+'</h2>'+(settingsTab==="general"?
+   '<section class="prefsGroup"><div class="prefsRow"><div><b>'+esc(t("账户服务"))+'</b><p class="muted" data-user-text>'+esc(accountState.origin||t("尚未配置"))+'</p></div><button data-do="accountConfigDialog">'+esc(t("配置账户服务"))+'</button></div></section>'+
+  '<section class="prefsGroup"><div class="prefsRow"><div class="settingsOcto">'+mark+'<div><b>Octo</b><p id="aboutVersion" class="muted">…</p></div></div><button data-do="checkUpdate">'+esc(t("检查更新"))+'</button></div><p id="aboutStatus" class="muted">'+esc(t("检查本地是否有更新。"))+'</p></section><section class="prefsGroup"><h3>'+esc(t("最近删除"))+'</h3><div id="trashList"></div></section>':
+  '<section class="prefsGroup"><div class="prefsRow"><label for="prefLang">'+esc(t("语言"))+'</label><select id="prefLang"><option value="zh">简体中文</option><option value="en">English</option></select></div><div class="prefsRow"><label for="prefFont">'+esc(t("字体大小"))+'</label><select id="prefFont">'+Array.from({length:17},(_,i)=>75+i*5).map(v=>'<option value="'+v+'">'+v+'%'+(v===100?" · "+esc(t("标准")):"")+'</option>').join("")+'</select></div><div class="fontPreview"><div class="row"><small>'+esc(t("字体预览"))+'</small><button data-do="resetFont" class="flat">'+esc(t("恢复默认字号"))+'</button></div><p>One Creator. Thousandfold Output.</p><p>一人创造，千倍产出。</p></div><div class="prefsRow"><span>'+esc(t("主题"))+'</span><div class="themeChoices">'+["dark","light"].map(k=>'<button data-do="setTheme" data-id="'+k+'" aria-pressed="'+String(prefs.theme===k)+'" class="'+(prefs.theme===k?"selected":"")+'"><i class="themeSample '+k+'"></i>'+esc(t(k==="dark"?"深色":"浅色"))+'</button>').join("")+'</div></div></section>')+'</div>';
+  if(settingsTab==="appearance"){
+    $("#prefLang").value=prefs.language;$("#prefFont").value=String(prefs.font);
+    $("#prefLang").onchange=async()=>{try{await savePrefs({language:$("#prefLang").value});await renderPreferences();}catch(e){fail(e);}};
+    $("#prefFont").onchange=async()=>{try{await savePrefs({font:Number($("#prefFont").value)});}catch(e){fail(e);}};
+  }else{
+    const version=$("#aboutVersion"),trash=$("#trashList"),[v,r]=await Promise.all([api({action:"version"}),api({action:"projectTrash"})]);
+    if(version.isConnected)version.textContent=t("版本")+" "+v.current;
+    if(trash.isConnected)trash.innerHTML=r.items.map(x=>'<div class="prefsRow"><span data-user-text>'+esc(x.title)+'</span><button data-do="restoreProject" data-id="'+esc(x.id)+'">'+esc(t("恢复"))+'</button></div>').join("")||'<p class="muted">'+esc(t("没有已删除项目"))+'</p>';
+  }
+}
+async function renderRuntimeSettings(){
+  const en=prefs.language==="en",L=(zh,enText)=>en?enText:zh,cat=settingsTab;
+  const response=await api({action:"runtimePreferences"});if(railView!=="preferences"||settingsTab!==cat)return;runtimePrefs=response.preferences;
+  const row=(key,name,desc,options)=>'<div class="prefsRow runtimeRow"><div><b>'+esc(name)+'</b><p class="muted">'+esc(desc)+'</p></div><select data-runtime="'+key+'">'+options.map(([v,l])=>'<option value="'+esc(v)+'" '+(String(runtimePrefs[key])===String(v)?'selected':'')+'>'+esc(l)+'</option>').join("")+'</select></div>';
+  const nums=(values)=>values.map(v=>[v,String(v)]);
+  let body="";
+  if(cat==="agents")body=row("defaultAgent",L("默认主 Agent","Default Core Agent"),L("新项目默认使用；每个项目仍可单独配置。","Used for new projects; each project can override it."),[["",L("自动选择本机 Agent","Auto-select local Agent")],...agents.filter(a=>a.ready).map(a=>[a.id,a.name]) ])+row("defaultModel",L("默认主模型","Default Core model"),L("仅显示已选 Harness 发现的模型。","Models discovered by the selected Harness."),[["",L("跟随 Harness 默认设置","Harness default")],...(agents.find(a=>a.id===runtimePrefs.defaultAgent)?.models||[]).map(m=>[m,m])])+row("preference",L("调度偏好","Dispatch preference"),L("Dispatcher 选择帮手时的优先目标。","Dispatcher's priority when choosing helpers."),[["质量",L("质量","Quality")],["速度",L("速度","Speed")],["成本",L("成本","Cost")]])+row("retries",L("最大返工次数","Maximum attempts"),L("同一任务的默认尝试上限。","Default attempts per assignment."),nums([1,2,3,4,5]))+'<div class="prefsRow"><b>'+L("本机 Harness","Local harnesses")+'</b>'+btn("diagnose",L("检测与模型列表","Diagnostics"))+'</div>';
+  if(cat==="execution")body=row("maxProjects",L("同时运行项目","Concurrent projects"),L("超过上限的项目进入等待队列。","Extra projects wait in the queue."),nums([1,2,3,4,5,6,8,10]))+row("helperParallelism",L("项目内并行帮手","Parallel helpers per project"),L("新项目中独立任务的并行上限。","Maximum independent tasks in new projects."),nums([1,2,3,4]))+row("mode",L("默认推进方式","Default execution mode"),L("新项目自动推进或每步确认。","New projects run autonomously or step by step."),[["auto",L("自主推进","Autonomous")],["step",L("逐步确认","Step by step")]])+row("callLimit",L("默认调用预算","Default call budget"),L("防止无限调用；项目内可扩大预算。","Prevents unbounded calls; can be increased per project."),nums([10,20,30,60,100,200,500,1000,2500,5000]))+row("days",L("默认最长运行时间","Default run duration"),L("新项目运行期限。","Time limit for new projects."),[[0,L("不设期限","No time limit")],[1,L("1 天","1 day")],[3,L("3 天","3 days")],[7,L("7 天","7 days")]])+row("keepAwake",L("长时间执行保持唤醒","Keep Mac awake"),L("有期限的长期运行期间防止空闲睡眠。","Prevents idle sleep during time-limited runs."),[["true",L("开启","On")],["false",L("关闭","Off")]])+row("sendKey",L("发送快捷键","Send shortcut"),L("聊天输入框的发送方式。","How to send chat messages."),[["enter","Enter"],["mod-enter","⌘ / Ctrl + Enter"]]);
+  if(cat==="workspace")body='<div class="prefsRow"><div><b>'+L("默认项目文件夹","Default project folder")+'</b><p class="muted" data-user-text>'+esc(runtimePrefs.defaultFolder||L("每次新建时选择","Choose each time"))+'</p></div><div class="row">'+btn("runtimeFolder",L("选择","Choose"))+btn("clearRuntimeFolder",L("清除","Clear"),"flat")+'</div></div><p class="prefsNote">'+L("每个项目仍会创建独立的工作目录，原始文件不会被自动读入。","Each project gets its own workspace; existing files are not imported automatically.")+'</p>';
+  if(cat==="collaboration")body='<div class="prefsRow"><div><b>'+L("账户与连接","Account and connection")+'</b><p class="muted" data-user-text>'+esc(accountState.origin||L("尚未配置服务","Service not configured"))+'</p></div>'+btn("accountConfigDialog",L("配置服务","Configure"))+'</div><p class="prefsNote">'+L("邀请成员、主机选择和群聊开关均位于具体项目的详情中。默认不共享新项目。","Invitations, host selection, and group chat are managed per project. New projects are private by default.")+'</p>';
+  page.innerHTML='<header class="utilityHeader"><b>'+esc(t("设置"))+' / '+esc(settingsName(cat))+'</b>'+btn("projects","×","flat iconbtn")+'</header><div class="utilityPage preferencesPage"><h2>'+esc(settingsName(cat))+'</h2><section class="prefsGroup">'+body+'</section></div>';
+  page.querySelectorAll("[data-runtime]").forEach(el=>el.onchange=async()=>{try{let v=el.value,k=el.dataset.runtime;if(["maxProjects","helperParallelism","callLimit","days","retries"].includes(k))v=Number(v);if(k==="keepAwake")v=v==="true";const r=await api({action:"runtimePreferences",patch:{[k]:v}});runtimePrefs=r.preferences;if(k==="defaultAgent")await renderRuntimeSettings();}catch(e){fail(e);await renderRuntimeSettings();}});
+}
+function sidebar() {
+  if(railView==="preferences"){settingsSidebar();return;}
+  $(".listHead").hidden=false;
+  const isAgents=railView==="diagnose";
+  document.querySelectorAll("#rail button[data-do]").forEach(b=>{b.classList.toggle("railActive",b.dataset.do===railView);b.setAttribute("aria-pressed",String(b.dataset.do===railView));});
+  $("#search").placeholder=isAgents?"搜索 Agent":"搜索项目";
+  $("#search").setAttribute("aria-label",$("#search").placeholder);
+  $("#new").hidden=railView!=="projects";
+  $("#list").setAttribute("aria-label",isAgents?"本地 Agent":"我的项目");
+  const needle = $("#search").value.trim().toLowerCase();
+  if(isAgents){
+    $("#list").innerHTML=agents.filter(a=>a.name.toLowerCase().includes(needle)).map(a=>'<button data-do="selectAgent" data-id="'+esc(a.id)+'" class="'+(chosenAgent===a.id?"active":"")+'"><span class="agentAvatar">'+monitorIcon+'</span><span class="listText"><b>'+esc(a.name)+'</b><small>'+esc(a.ready?"已检测到 · "+(a.models?.length||0)+" 个已发现模型":a.reason||"未检测到")+'</small></span><i class="dot '+(a.ready?"done":"draft")+'"></i></button>').join("")||'<p class="muted">未找到 Agent</p>';
+    return;
+  }
+  $("#list").innerHTML =
+    list
+      .filter((x) => x.title.toLowerCase().includes(needle))
+      .map(
+        (x) =>
+          `<button data-do="open" data-id="${x.id}" title="${esc(x.title)}" class="${p?.id === x.id ? "active" : ""}">${avatarMarkup(avatarFor(x))}<div class="listText"><b>${esc(x.title)}</b><small>${esc(railView==="members"?(x.sharing?"群聊已开启":"尚未开启群聊"):x.preview||label[x.state]||"")}</small></div><div class="listMeta"><small>${x.updated?new Date(x.updated).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}):""}</small><span class="listFlags">${x.unread?'<i class="unreadDot" title="Unread"></i>':""}${x.pin?'<span class="pinMarker" title="置顶">'+pinIcon+'</span>':""}${x.mute?'<span title="免打扰">⊘</span>':""}<i class="dot ${x.state}" title="${label[x.state]}"></i></span></div><span class="projectMore" data-do="projectMenu" data-id="${x.id}" title="More">···</span></button>`,
+      )
+      .join("") ||
+    '<p class="muted">' + (needle ? "未找到相关项目" : "新建后，项目会保存在这里") + "</p>";
+}
+let agents = [];
+function picker(selected = "") {
+  return (
+    '<div class="agentLine"><label for="agent">主 Agent</label><select id="agent"><option value="">Octo 原生 · ' +
+    esc(config?.model || "本地模式") +
+    "</option>" +
+    agents
+      .map(
+        (a) =>
+          '<option value="' +
+          a.id +
+          '" ' +
+          (a.ready ? "" : "disabled ") +
+          (selected === a.id ? "selected" : "") +
+          ">" +
+          esc(a.name + (a.ready ? "" : " · " + (a.reason || "未检测到"))) +
+          "</option>",
+      )
+      .join("") +
+    "</select></div>"
+  );
+}
+let newRoles=null;
+function defaultNewRoles(agent){
+  if(!agent)return null;
+  const role={agent,model:agent===runtimePrefs.defaultAgent&&agents.find(a=>a.id===agent)?.models?.includes(runtimePrefs.defaultModel)?runtimePrefs.defaultModel:""};
+  return {core:{...role},dispatcher:{...role},chat:{...role},helpers:[{...role}],preference:runtimePrefs.preference,retries:runtimePrefs.retries};
+}
+function updateNewAgentSummary(){
+  const target=$("#newAgentSummary"),agent=$("#agent")?.value;
+  if(!target)return;
+  if(newRoles?.core.agent!==agent)newRoles=defaultNewRoles(agent);
+  const core=newRoles?.core;
+  target.textContent=core?(agents.find(x=>x.id===core.agent)?.name||core.agent)+(core.model?" · "+core.model:""):"Octo";
+}
+function agentView() {
+  const on=!!$("#agent")?.value;
+  $(".entry")?.classList.toggle("delegated",on);
+  if(on)deep=false;
+  updateNewAgentSummary();
+  folderLine();
+}
+function selectNewAgents(){
+  const ready=agents.filter(a=>a.ready);
+  const current=newRoles?.core.agent===$("#agent").value?newRoles:defaultNewRoles($("#agent").value);
+  const listOptions=(selected,allowEmpty=false)=> (allowEmpty?'<option value="">'+esc(t("仅本地记录"))+'</option>':"")+ready.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===selected?"selected":"")+'>'+esc(a.name)+'</option>').join("");
+  const roleRow=(k,label)=>'<div class="newRoleRow"><span>'+esc(label)+'</span><div><select id="new-role-'+k+'" aria-label="'+esc(label)+'">'+listOptions(current?.[k]?.agent||"",k==="chat")+(k==="core"?'<option value="">Octo · '+esc(t("本地模式"))+'</option>':"")+'</select><select id="new-model-'+k+'" aria-label="'+esc(label)+' model"></select></div></div>';
+  dialog('<div class="newAgentDialog"><h2>'+esc(t("Agent 配置"))+'</h2>'+roleRow("core","Core Agent")+roleRow("dispatcher","Dispatcher Agent")+roleRow("chat","Chat Agent")+'<div class="newRoleHelpers"><h3>Sub Agents</h3>'+ready.map(a=>'<label class="newHelper"><input type="checkbox" data-new-helper="'+esc(a.id)+'" '+(current?.helpers.some(h=>h.agent===a.id)?"checked":"")+'><span>'+esc(a.name)+'</span><select data-new-helper-model="'+esc(a.id)+'" aria-label="'+esc(a.name)+' model"></select></label>').join("")+'</div><div class="newNativeActions" hidden>'+btn("settings",esc(t("配置原生 API")),"flat")+'</div><div class="newAgentFooter">'+btn("diagnose",esc(t("测试本地 Agent")),"flat")+'</div></div>');
+  const createOptions=(id,selected="")=>'<option value="">'+esc(t("跟随默认模型"))+'</option>'+(ready.find(a=>a.id===id)?.models||[]).map(m=>'<option value="'+esc(m)+'" '+(m===selected?"selected":"")+'>'+esc(m)+'</option>').join("");
+  for(const k of ["core","dispatcher","chat"]){
+    const select=$("#new-role-"+k),model=$("#new-model-"+k);
+    select.value=current?.[k]?.agent||"";
+    if(k==="dispatcher"&&!select.value)select.value=ready[0]?.id||"";
+    model.innerHTML=createOptions(select.value,current?.[k]?.model);model.disabled=!select.value;
+    select.onchange=()=>{
+      model.innerHTML=createOptions(select.value);model.disabled=!select.value;
+      if(k==="core"){
+        if(select.value){
+          for(const other of ["dispatcher","chat"]){
+            const r=$("#new-role-"+other),m=$("#new-model-"+other);
+            if(!r.value||r.value===current?.core.agent){r.value=select.value;m.innerHTML=createOptions(r.value);m.disabled=false;}
+          }
+          if(!modal.querySelector("[data-new-helper]:checked")){
+            const checked=[...modal.querySelectorAll("[data-new-helper]")].find(x=>x.dataset.newHelper===select.value);if(checked)checked.checked=true;
+          }
+        }
+        enableRoles();
+      }
+    };
+  }
+  for(const m of modal.querySelectorAll("[data-new-helper-model]"))m.innerHTML=createOptions(m.dataset.newHelperModel,current?.helpers.find(h=>h.agent===m.dataset.newHelperModel)?.model);
+  function enableRoles(){
+    const local=!$("#new-role-core").value;
+    for(const k of ["dispatcher","chat"]){$("#new-role-"+k).disabled=local;$("#new-model-"+k).disabled=local||!$("#new-role-"+k).value;}
+    modal.querySelector(".newRoleHelpers").hidden=local;
+    modal.querySelector(".newNativeActions").hidden=!local;
+  }
+  enableRoles();
+  submit=()=>{
+    const core={agent:$("#new-role-core").value,model:$("#new-model-core").value};
+    if(!core.agent){$("#agent").value="";newRoles=null;agentView();return;}
+    const role=k=>({agent:$("#new-role-"+k).value,model:$("#new-model-"+k).value});
+    const helpers=[...modal.querySelectorAll("[data-new-helper]:checked")].map(el=>({agent:el.dataset.newHelper,model:[...modal.querySelectorAll("[data-new-helper-model]")].find(m=>m.dataset.newHelperModel===el.dataset.newHelper).value}));
+    if(!helpers.length)throw Error(prefs.language==="en"?"Choose at least one Sub Agent.":"请选择至少一位 Sub Agent。");
+    const dispatch=role("dispatcher"),chat=role("chat");
+    newRoles={core,dispatcher:dispatch.agent?dispatch:core,chat:chat.agent?chat:null,helpers,preference:runtimePrefs.preference,retries:runtimePrefs.retries};
+    $("#agent").value=core.agent;agentView();
+  };
+}
+let addresses = [];
+let deep = false;
+let sources = [];
+async function pickSources() {
+  if (p?.state === "running") throw Error("请先暂停项目再更换材料");
+  const root = p?.workspace?.root || folder;
+  const previous = p?.sources || sources;
+  const data = await api({ action: "discover", folder: root });
+  if ((p?.workspace?.root || folder) !== root) return;
+  const entries = data.files;
+  dialog(`<h2>从项目文件夹选材料</h2>
+ <p class="muted">只读取勾选的文件。连接模型后，文件名和摘录会发给所选服务。需要先核对摘录时，请用逐步确认。</p>
+ <input id="filterSources" type="search" placeholder="搜索文件名或相对路径">
+ <div class="sourceList">${entries.map((f, i) => `<label><input type="checkbox" value="${i}" ${f.oversize ? "disabled" : previous.some((x) => x.name === f.name) ? "checked" : ""}><span>${esc(f.name)}</span><small>${f.oversize ? "过大" : Math.ceil(f.size / 1024) + " KB"}</small></label>`).join("") || "<p>未找到可用材料，请换一个目录。</p>"}</div>
+ <div class="bar"><small id="selectionCount"></small><button type="button" id="unselect">清空选择</button></div>
+ <label for="terms">优先查找的词（空格分隔）</label><input maxlength="140" id="terms" placeholder="如 数字金融 样本 回归" value="${esc(p?.keywords || $("#keywords")?.value || "")}">
+ ${(p ? p.model && !p.agent : config && !$("#agent")?.value) ? `<label class="readOption"><input id="deepRead" type="checkbox" ${(p ? p.deep : deep) ? "checked" : ""}>逐段精读</label><small>确认段数后，将所选正文分段发给模型，每段一次，最多 40 段。默认只发摘录。</small>` : ""}
+ <p class="muted">扫描最多 3 层子目录，列出前 300 份。PDF ≤ 24 MB，TXT、MD、CSV ≤ 1 MB。每份最多摘录 4 行。周报计算请另用「材料」添加 CSV。</p>`);
+  const selected = () =>
+    [...document.querySelectorAll(".sourceList input:checked")].map(
+      (el) => entries[Number(el.value)],
+    );
+  const count = () => ($("#selectionCount").textContent = "已选 " + selected().length + " / 12 份");
+  $(".sourceList").onchange = count;
+  $("#unselect").onclick = () => {
+    document.querySelectorAll(".sourceList input").forEach((el) => (el.checked = false));
+    count();
+  };
+  $("#filterSources").oninput = (e) =>
+    document
+      .querySelectorAll(".sourceList label")
+      .forEach(
+        (el) => (el.hidden = !el.textContent.toLowerCase().includes(e.target.value.toLowerCase())),
+      );
+  count();
+  submit = async () => {
+    const chosen = selected(),
+      keywords = $("#terms").value.trim();
+    if (chosen.length > 12) throw Error("一次最多选择 12 份");
+    const full = !!($("#deepRead")?.checked && chosen.length);
+    if (p) {
+      await send({ action: "sources", sources: chosen, keywords, deep: full });
+      actions.tab("plan");
+    } else {
+      deep = full;
+      sources = chosen;
+      $("#keywords").value = keywords;
+      folderLine();
+    }
+  };
+}
+
+function folderLine() {
+  const el=$("#location");if(!el)return;
+  const label=folder?leaf(folder):"选择文件夹",detail=folder?esc(folder):"";
+  el.innerHTML='<button class="newConfigRow" data-do="choose" title="'+esc(folder||"选择文件夹")+'"><span class="newRowIcon">'+folderIcon+'</span><span class="newRowLabel">'+esc("项目文件夹")+(detail?'<small data-user-text>'+detail+'</small>':'')+'</span><span class="newRowValue">'+esc(label)+'</span><span class="newChevron">›</span></button>';
+}
+function home() {
+  railView="projects";homeNodes=null;newRoles=null;
+  deep=false;sources=[];p=null;delete page.dataset.project;attach={};folder=runtimePrefs.defaultFolder||"";tab="chat";
+  sidebar();
+  page.innerHTML='<div class="newHome"><div class="newShell"><h1 class="newSlogan">One Creator.<span>Thousandfold Output.</span></h1><div class="entry newEntry"><div class="newName"><label for="titleNew">'+esc("项目名称")+'</label><input id="titleNew" maxlength="60" placeholder="'+esc("给项目起个名字")+'" aria-label="'+esc("项目名称")+'"></div><div class="newConfig"><button class="newConfigRow" data-do="newAgents"><span class="newRowIcon">'+gear+'</span><span class="newRowLabel">'+esc("Agent 配置")+'</span><span id="newAgentSummary" class="newRowValue"></span><span class="newChevron">›</span></button><div id="location"></div></div><div class="newSubmit"><button data-do="create" class="primary" title="⌘ Enter">'+esc("创建项目")+arrow+'</button></div></div></div></div><div hidden id="newCompat">'+picker()+'<textarea id="goal" maxlength="4000"></textarea><div id="attachments"></div><input type="file" id="files" accept=".txt,.md,.csv" multiple><select id="mode"><option value="auto">auto</option><option value="step">step</option></select><input id="query"><input id="keywords"><input id="limit" value="60"><input id="days" value="0"><input id="macApp"><input type="checkbox" id="adaptive"><input type="checkbox" id="suggest"><input type="checkbox" id="autoCalculator"></div>';
+  const available=agents.find(a=>a.id===runtimePrefs.defaultAgent&&a.ready)||agents.find(a=>a.id==="codex"&&a.ready)||agents.find(a=>a.ready);
+  if(available)$("#agent").value=available.id;$("#mode").value=runtimePrefs.mode;$("#limit").value=runtimePrefs.callLimit;$("#days").value=runtimePrefs.days;
+  $("#agent").onchange=agentView;
+  agentView();
+}
+function chooseFolder() {
+  dialog(`<h2>项目文件夹</h2><p class="muted">选择已有文件夹或粘贴完整路径。Octo 会在这里新建一个独立目录，自动保存文稿与表格。原有文件不会被自动读取。</p>
+ <label for="dir">本地位置</label><input id="dir" placeholder="粘贴路径，如 ~/Documents" value="${esc(folder || p?.workspace?.root || "")}">
+ ${desk ? '<div class="keys"><button type="button" id="browse">浏览文件夹…</button><button type="button" id="desktop">桌面</button><button type="button" id="docs">文稿</button></div>' : ""}
+ ${p?.workspace ? '<p class="muted">旧位置的文件仍会保留。</p>' : ""}`);
+  if (desk) {
+    $("#browse").onclick = async () => {
+      try {
+        const path = await desk.postMessage({ action: "folder" });
+        if (path) $("#dir").value = path;
+      } catch (e) {
+        fail(e);
+      }
+    };
+    $("#desktop").onclick = () => ($("#dir").value = "~/Desktop");
+    $("#docs").onclick = () => ($("#dir").value = "~/Documents");
+  }
+  submit = async () => {
+    let path = $("#dir").value.trim();
+    if (desk) path = await desk.postMessage({ action: "validate", path });
+    if (!path.startsWith("/")) throw Error("请填写有效的本地绝对路径");
+    if (p) await send({ action: "folder", folder: path });
+    else {
+      if (folder !== path) {
+        deep = false;
+        sources = [];
+      }
+      folder = path;
+      folderLine();
+    }
+  };
+}
+function files() {
+  $("#attachments").innerHTML = Object.keys(attach)
+    .map(
+      (k) =>
+        '<button style="margin-top:8px" data-do="remove" data-id="' +
+        k +
+        '">' +
+        esc(attach[k].name.slice(0, 40)) +
+        "　×</button>",
+    )
+    .join(" ");
+}
+async function loadFiles(list) {
+  for (const f of list) {
+    if (!/\.(txt|md|csv)$/i.test(f.name) || f.size > 160000)
+      throw Error("支持 160 KB 以内的 CSV、TXT、Markdown 文件");
+    const text = await f.text();
+    if (!text.trim() || text.includes("�")) throw Error("文件为空或编码不匹配，请保存为 UTF-8");
+    attach[/\.csv$/i.test(f.name) ? "csv" : "notes"] = { name: f.name, text };
+  }
+  files();
+}
+function dialog(content) {
+  resetDrawer();
+  modal.classList.remove("drawer");
+  modal.innerHTML =
+    '<form id="form">' +
+    content +
+    '<p class="warn" id="invalid" hidden></p><div class="row"><button type="button" data-do="close" class="flat">取消</button><button class="primary">确认</button></div></form>';
+  if(!modal.open) modal.showModal();
+}
+let submit, drawerSave=null, drawerTimer;
+function resetDrawer(){clearTimeout(drawerTimer);drawerSave=null;}
+async function about(){
+  dialog('<div class="aboutBrand">'+mark+'<h2>Octo</h2><p id="aboutVersion" class="muted">正在读取版本…</p></div><p id="aboutStatus" class="aboutStatus" role="status">检查本地是否有更新。</p><div class="aboutActions"><button type="button" data-do="checkUpdate">检查更新</button></div>');
+  $("#form>.row:last-child").innerHTML='<button type="button" data-do="close">关闭</button>';
+  submit=()=>{};
+  const target=$("#aboutVersion"), result=await api({action:"version"});
+  if(target.isConnected)target.textContent="版本 "+result.current;
+}
+async function checkUpdate(){
+  const button=$('[data-do="checkUpdate"]'), status=$("#aboutStatus");
+  if(!button||!status)return;
+  button.disabled=true;status.textContent="正在检查更新…";
+  try{const result=await api({action:"checkUpdate"});if(status.isConnected)status.textContent=prefs.language==="en"?({ "local-current":"You have the latest local development version ("+result.current+").",restart:"A newer local build is available: "+result.latest+". Reopen Octo.",build:"A newer local source version is available: "+result.latest+". Build it first.","no-channel":"Current version: "+result.current+".",unknown:"Unable to read the current version."}[result.status]||result.message)+" No online update channel is configured.":result.message;}
+  catch(err){if(status.isConnected)status.textContent="检查失败："+err.message;}
+  finally{button.disabled=false;}
+}
+function settings() {
+  let selected = choice === "magpie" ? "magpie" : "direct";
+  const lastDirect = direct || list.find((x) => x.base === "https://api.deepseek.com" && x.model);
+  dialog(`<h2>旧版原生模式 · API 连接</h2><p class="muted">仅用于 Octo 原生模式或连接 API。项目的 Core、Dispatcher、Chat 和帮手使用的 Agent 与模型，请在项目右上角 ··· 内设置。</p>
+ <div class="tabs"><button type="button" id="directTab">直接连接</button><button type="button" id="magTab">Magpie</button><button type="button" id="localTab">本地模式</button></div>
+ <div id="directPane">
+ <label>服务地址</label><input id="base" value="${esc(lastDirect?.base || "https://api.deepseek.com")}">
+ <label>模型名称</label><input id="model" value="${esc(lastDirect?.model || "")}" placeholder="服务商提供的模型名称">
+ <label>API Key</label><input id="key" type="password" autocomplete="off" placeholder="${direct ? "相同地址留空保留当前密钥" : "输入密钥，本地服务可留空"}">
+ ${desk ? `<label class="tick"><input id="remember" type="checkbox"> 将本次输入的 DeepSeek 密钥存入 Mac 钥匙串</label><div class="keys"><button type="button" data-do="restore">使用已保存的 DeepSeek</button><button type="button" class="flat" data-do="forget">清除已保存密钥</button></div>` : ""}
+ <p class="muted">支持兼容 OpenAI 对话格式的服务。默认只保存在本次运行的内存中。</p>
+ </div>
+ <div id="magPane" hidden><h3>使用 Magpie 中的 Octo 设置</h3><div id="gateInfo"></div>
+ <button type="button" id="refreshGateway">重新读取</button>
+ <p class="muted">在 Magpie 的 Agent 页面找到 Octo，选择模型或模型组。这里仅读取 Octo 专属配置，不会复制 DeepSeek 密钥。</p></div>
+ <div id="localPane" hidden><h3>仅使用本地工具和模板</h3><p>可以进行周报计算、材料查找和论文筹备练习。不会请求大模型。</p></div>
+ <p class="muted">设置适用于新项目。已有项目暂停后可单独切换。</p>`);
+  const info = () => {
+    $("#gateInfo").innerHTML = gateway
+      ? '<p class="note">已读取 · ' + esc(gateway.model) + "<br>" + esc(gateway.base) + "</p>"
+      : '<p class="warn">未读到 Octo 的接入配置，请先在 Magpie 中打开 Octo 开关并选择模型。</p>';
+  };
+  function pick(k) {
+    selected = k;
+    for (const name of ["direct", "mag", "local"]) {
+      $("#" + name + "Tab").classList.toggle("on", k === name);
+      $("#" + name + "Pane").hidden = k !== name;
+    }
+    $("#invalid").hidden = true;
+  }
+  $("#directTab").onclick = () => pick("direct");
+  $("#localTab").onclick = () => pick("local");
+  $("#magTab").onclick = () => pick("mag");
+  $("#refreshGateway").onclick = async () => {
+    try {
+      gateway = (await api({ action: "get" })).gateway;
+      info();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  info();
+  pick(selected === "magpie" ? "mag" : selected);
+  submit = () => {
+    if (selected === "local") return send({ action: "config" });
+    if (selected === "mag") return send({ action: "config", source: "magpie" });
+    if (!$("#model").value.trim()) throw Error("请输入模型名称");
+    const base = $("#base").value.trim();
+    if (
+      !$("#key").value.trim() &&
+      new URL(base).hostname === "api.deepseek.com" &&
+      direct?.base !== base.replace(/\/+$/, "")
+    )
+      throw Error("请输入 DeepSeek 密钥或使用钥匙串恢复");
+    return send({
+      action: "config",
+      base,
+      model: $("#model").value.trim(),
+      key: $("#key").value,
+      remember: !!$("#remember")?.checked,
+      reuse: true,
+    });
+  };
+}
+function board(b) {
+  const { a, b: current, summary, diff, groups } = metrics(b.rows);
+  const max = Math.max(...groups.flatMap((g) => [Math.abs(g.a), Math.abs(g.b)]), 1);
+  const bar = (v, c) =>
+    '<div class="track"><i style="background:' +
+    c +
+    ";width:" +
+    (Math.abs(v) / max) * 75 +
+    '%"></i>' +
+    amount(v) +
+    "</div>";
+  return `<section class="result"><div class="bar"><h2>${esc(b.title)}</h2><div class="row noprint">${btn("edit", "修改周报")}${p.canUndo ? btn("undo", "撤销") : ""}</div></div>
+ <p>${summary}</p><div class="row"><small>浅灰 · 上周　彩色 · 本周　单位元</small></div>
+ ${groups.map((g) => '<div class="plot">' + esc(g.key) + bar(g.a, "#c9c7db") + bar(g.b, b.color) + "</div>").join("")}
+ <details open><summary>金额明细 <small class="noprint">点击金额可修改</small></summary><table><thead><tr><th>周次</th><th>行业</th><th>金额（元）</th></tr></thead><tbody>${b.rows.map((r, i) => "<tr><td>" + esc(r.week) + "</td><td>" + esc(r.sector) + '</td><td><button data-do="cell" data-id="' + i + '">' + amount(r.cents) + "</button></td></tr>").join("")}</tbody></table></details>
+ ${b.note ? "<p>" + esc(b.note) + "</p>" : ""}${conflict(b.note, diff) ? '<p class="warn">手写结论与金额方向可能冲突，原文已保留。请核对。</p>' : ""}
+ </section>`;
+}
+function prose(text) {
+  const bold = (t) =>
+    esc(t)
+      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  const lines = text.split("\n");
+  let block = "";
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\|.+\|\s*$/.test(line) && /^\|[ :|-]+\|\s*$/.test(lines[i + 1] || "")) {
+      const tr = (v, k) =>
+        "<tr>" +
+        v
+          .trim()
+          .slice(1, -1)
+          .split("|")
+          .map((s) => "<" + k + ">" + bold(s.trim()) + "</" + k + ">")
+          .join("") +
+        "</tr>";
+      block += '<div class="tablewrap"><table>' + tr(line, "th");
+      i++;
+      while (/^\|.+\|\s*$/.test(lines[i + 1] || "")) block += tr(lines[++i], "td");
+      block += "</table></div>";
+    } else if (/^#{1,5} /.test(line)) block += "<h3>" + bold(line.replace(/^#+ /, "")) + "</h3>";
+    else if (/^[-*] /.test(line)) block += '<div class="li">' + bold(line.slice(2)) + "</div>";
+    else block += line ? "<div>" + bold(line) + "</div>" : '<div class="space"></div>';
+  }
+  return "<article>" + block + "</article>";
+}
+function workspacePane() {
+  const w = p.workspace;
+  return `<section class="storage"><div class="bar"><h3>${folderIcon} 项目文件夹</h3>${btn("choose", w ? "更改位置" : "选择文件夹")}</div>
+ ${
+   w
+     ? `<p class="path">${esc(w.folder)}</p>${w.error ? '<p class="warn">' + esc(w.error) + "</p>" : ""}
+ ${desk ? btn("reveal", "在访达中打开 " + arrow, "flat link") : ""}
+ <div class="examples">项目材料</div><div class="inputs">${(p.sources || []).map((f) => '<div class="fileitem">' + paper + esc(f.name) + "</div>").join("")}</div>${btn("pickSources", "从文件夹选材料", "selectSources")}
+ ${p.outputs?.length ? '<div class="examples">工作目录中的其他文件和文件夹</div>' + p.outputs.map((name) => '<div class="fileitem">' + paper + esc(name) + "</div>").join("") : ""}
+ <div class="examples">自动保存的成果</div>${Object.values(w.files)
+   .map((f) => '<div class="fileitem">' + paper + esc(f.name) + "</div>")
+   .join("")}`
+     : "<p>当前进度保存在 Octo 中。选择一个文件夹后，将同步已有成果。</p>"
+ }
+ <p class="muted">项目记录仍会保存在本机。更换位置不会删除旧目录。外部 Agent 还可以按其自身权限访问工作文件。</p></section>`;
+}
+const slashCommands=[
+  {name:"/start",desc:"启动项目 · 采用当前立项讨论"},
+  {name:"/stop",desc:"暂停项目 · 保存当前进度"},
+  {name:"/restart",desc:"恢复项目 · 把最新聊天讨论交给 Core"},
+  {name:"/steer",desc:"插入新指令 · 不打断当前工作，下一步调整方向"},
+  {name:"/end",desc:"终止项目 · 保留记录和成果"}
+];
+let commandIndex=0,commandDismissed=false;
+function slashContext(field) {
+  if(!field)return null;
+  const before=field.value.slice(0,field.selectionStart??field.value.length);
+  const match=before.match(/(?:^|\s)(\/[a-z]*)$/i);
+  if(!match)return null;
+  const suggestions=slashCommands.filter(c=>c.name.startsWith(match[1].toLowerCase()));
+  return suggestions.length?{start:before.length-match[1].length,end:before.length,suggestions}:null;
+}
+function refreshComposer(reset=false) {
+  const field=$("#update"),menu=$("#commands");
+  if(!field||!menu)return;
+  field.style.height="auto";field.style.height=Math.min(180,Math.max(34,field.scrollHeight))+"px";
+  const sendButton=$('[data-do="chatSend"]');
+  if(sendButton)sendButton.disabled=!field.value.trim();
+  if(reset){commandIndex=0;commandDismissed=false;}
+  const match=commandDismissed?null:slashContext(field);
+  menu.hidden=!match;
+  field.setAttribute("aria-expanded",String(!!match));
+  if(!match){field.removeAttribute("aria-activedescendant");return;}
+  commandIndex=Math.max(0,Math.min(commandIndex,match.suggestions.length-1));
+  menu.innerHTML=match.suggestions.map((c,i)=>'<button type="button" role="option" id="slash-option-'+i+'" aria-selected="'+(i===commandIndex)+'" data-do="slashPick" data-id="'+c.name+'" class="commandOption '+(i===commandIndex?"active":"")+'"><strong>'+c.name+'</strong><span>'+esc(c.desc)+'</span></button>').join("");
+  field.setAttribute("aria-activedescendant","slash-option-"+commandIndex);
+}
+function pickCommand(name) {
+  const f=$("#update"),m=slashContext(f);
+  if(!m)return;
+  const suffix=name==="/steer"?" ":"";
+  f.value=f.value.slice(0,m.start)+name+suffix+f.value.slice(m.end);
+  f.focus();f.setSelectionRange(m.start+name.length+suffix.length,m.start+name.length+suffix.length);
+  commandDismissed=true;refreshComposer();
+}
+function invocationLabel(row) {
+  if(!row)return "";
+  const model=row.reportedModel?row.reportedModel+" · 已报告":row.requested?row.requested+" · 指定":row.configured?row.configured+" · 配置":row.agent==="local"?"无模型":"默认模型未报告";
+  return [row.agentName||row.agent,row.role,model].filter(Boolean).join(" / ");
+}
+function callRecords(p) {
+  const ids=p.identity||{};
+  const configRows=(ids.configured||[]).map(r=>'<div class="identityRow">'+esc(invocationLabel(r))+'</div>').join("");
+  const calls=(ids.recent||[]).slice().reverse().map(r=>'<div class="identityRow"><b>'+esc(r.role+" · "+r.step)+'</b><small>'+esc(invocationLabel(r))+' · '+esc(({running:"进行中",success:"已返回",failed:"失败",stopped:"已停止"})[r.status]||r.status)+'</small></div>').join("");
+  return '<details class="identityDetails"><summary>当前配置与最近调用记录</summary>'+configRows+'<h3>实际调用</h3>'+(calls||'<p class="muted">本项目旧记录未保存模型调用身份。不能从现在的设置推断过去使用了哪个模型。</p>')+'<p class="muted">若使用 Magpie 路由或 Agent 默认配置，实际提供商模型以运行时报告为准。</p></details>';
+}
+function elapsedText(ms){
+  const seconds=Math.max(0,Math.floor(ms/1000));
+  const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60),rest=seconds%60;
+  return (hours?hours+"h ":"")+(hours||minutes?minutes+"m ":"")+rest+"s";
+}
+function activityMarkup(activity, key, opened, pending=false){
+  if(!activity||!Number.isFinite(activity.started))return "";
+  const events=Array.isArray(activity.events)?activity.events:[];
+  const duration=elapsedText((pending?Date.now():activity.finished??activity.started)-activity.started);
+  const title=prefs.language==="en"?(pending?"Working":activity.status==="failed"?"Request failed":activity.mode==="local"?"Local reply":"Elapsed time"):(pending?"正在处理":activity.status==="failed"?"请求失败":activity.mode==="local"?"本地回复":"处理耗时");
+  const timed=pending?'<span data-elapsed-start="'+activity.started+'">'+duration+'</span>':duration;
+  const latest=pending&&events.length?'<small class="activityLatest"> · '+esc(events.at(-1).text)+'</small>':"";
+  const items=events.map(e=>'<li><small>'+esc(elapsedText(e.time-activity.started))+'</small><span>'+esc(e.text)+(e.count>1?' · '+e.count+' 次':'')+'</span></li>').join("");
+  return '<details class="chatActivity" data-chat-activity="'+esc(key)+'" '+(opened.has(String(key))?"open":"")+'><summary>'+(pending?'<i class="activityPulse"></i>':'')+esc(title)+' '+timed+latest+'<span class="activityChevron">⌄</span></summary><div class="activityDetail">'+(items?'<ul>'+items+'</ul>':'<p class="muted">'+(activity.mode==="local"?"从本地项目记录生成回复。":pending?"等待 Agent 返回可显示的进度。":"此 Agent 没有提供可显示的分步进度。")+'</p>')+'<p class="activityNote">实际请求耗时（含等待与工具执行），不代表模型内部思考时间。</p></div></details>';
+}
+function messageMarkup(m,i,opened){
+  const mine=m.account?m.account===accountState.account?.id:!p?.remote&&m.by==="主持人",ai=m.by==="Octo";
+  let activity=m.activity;
+  if(!activity&&ai&&Number.isFinite(m.invocation?.time)&&Number.isFinite(m.invocation?.finished))
+    activity={started:m.invocation.time,finished:m.invocation.finished,mode:"model",status:m.invocation.status,events:[]};
+  const key=activity?.id??m.seq??i;
+  const name=mine?"你":m.by;
+  const identity=m.invocation?'<small class="senderIdentity">'+esc(invocationLabel(m.invocation))+'</small>':"";
+  return '<div class="message '+(mine?"mine":ai?"aiReply":"peerReply")+'"><div class="sender">'+esc(name)+identity+'</div>'+(ai?activityMarkup(activity,key,opened):"")+'<div class="bubbleText">'+(mine||!ai?'<div class="userText">'+esc(m.text)+'</div>':prose(m.text))+'</div></div>';
+}
+function updateElapsedClocks(){
+  document.querySelectorAll("[data-elapsed-start]").forEach(el=>el.textContent=elapsedText(Date.now()-Number(el.dataset.elapsedStart)));
+}
+setInterval(updateElapsedClocks,250);
+function project() {
+  if(p.remote&&!p.collaboration.accepted){
+    page.dataset.project=p.id;page.innerHTML='<div class="newHome"><div class="newShell"><h1 class="newSlogan">'+esc(p.title)+'</h1><p class="muted">你收到了一个共享项目邀请。</p><div class="row">'+btn("acceptCloudInvite","加入项目","primary")+btn("declineCloudInvite","拒绝邀请")+'</div></div></div>';return;
+  }
+  const same=page.dataset.project===p.id;
+  const old=$("#feed"), prevInput=$("#update");
+  if(!same) tab="chat";
+  const scroll=same?$(".panel")?.scrollTop||0:0;
+  const panelOpen=same?[...page.querySelectorAll(".panel details")].map(d=>d.open):[];const graphScroll=same?$(".flowViewport")?.scrollLeft||0:0;const previousTab=page.dataset.tab;page.dataset.tab=tab;
+  const input=same&&prevInput?prevInput.value:chatDrafts.get(p.id)||"";
+  if(same&&prevInput)chatDrafts.set(p.id,prevInput.value);
+  const focus=same&&document.activeElement===prevInput;
+  const caret=prevInput?.selectionStart??input.length,caretEnd=prevInput?.selectionEnd??caret;
+  if(!same){commandDismissed=false;commandIndex=0;}
+  const keepFeed=same&&old&&old.scrollHeight-old.clientHeight-old.scrollTop>40?old.scrollTop:null;
+  page.dataset.project=p.id;
+  const running=["running","pausing","queued"].includes(p.state);
+  const next=p.steps[p.cursor];
+  const messages=p.chat?.length?p.chat:p.goal?[{by:"主持人",text:p.goal,time:0}]:[];
+  const opened=new Set(same?[...page.querySelectorAll("[data-chat-activity][open]")].map(n=>n.dataset.chatActivity):[]);
+  const feed=messages.length?messages.map((m,i)=>messageMarkup(m,i,opened)).join(""):'<p class="muted chatEmpty">告诉 Octo 你想完成什么。准备好后输入 /start。</p>';
+  const pending=p.chatting?'<div class="message aiReply pendingReply"><div class="sender">Octo</div>'+(p.chatActivity?activityMarkup(p.chatActivity,p.chatActivity.id,opened,true):'<div class="thinking">Octo 正在回复…</div>')+'</div>':"";
+  const projectColor=avatarColors[avatarFor(p).color]||avatarColors.teal;
+  const statusText=label[p.state]||p.state;
+  const steps=p.steps.map((s,i)=>'<div class="task '+(i===p.cursor?"now":"")+'"><i>'+ (s.warning?"!":s.done?"✓":i+1)+'</i><b>'+esc(s.title)+'</b><small>'+ (s.warning?"需核对":s.done?"已完成":i===p.cursor?statusText:"待开始")+'</small></div>').join("");
+  const results=p.steps.map((s,i)=>s.done&&s.result&&!["plan","report"].includes(s.kind)?'<details data-step="'+i+'" '+(s.warning?"open":"")+'><summary><span>'+esc(s.title)+'</span><small>'+esc(s.stale?"待复核":tag[s.kind]||s.kind)+'</small></summary>'+prose(s.result)+(["write","topics","brief","next","outline"].includes(s.kind)?'<div class="row"><button data-do="editText" data-id="'+i+'">编辑</button>'+(s.history?.length?'<button data-do="undoText" data-id="'+i+'">撤销修改</button>':"")+'</div>':"")+'</details>':"").join("");
+  const hostDevice=p.collaboration?.devices?.find(d=>d.id===p.collaboration.host);const news=p.remote?(hostDevice?.online?"主机在线":"主机离线，消息将等待主机上线"):p.hostFrozen?"主机已冻结，等待交接":p.events.filter(e=>e.type!=="chat"&&e.type!=="user").at(-1)?.text||"等待启动";
+  const report=p.board?board(p.board):"";
+  const nav=[["results","Done"],["chat","Chat"],["plan","Plan"]].map(([k,v])=>'<button data-do="tab" data-id="'+k+'" class="pageTab '+(tab===k?"selected":"")+'"><i></i>'+v+'</button>').join("");
+  const controls=p.hostFrozen?"":p.state==="draft"?btn("start","启动","primary"):["running","queued"].includes(p.state)?btn("pause","暂停","flat"):p.state==="pausing"?'<small>正在停止…</small>':next&&p.state!=="ended"?btn("resume",p.state==="waiting"?"确认下一步":"继续","primary"):"";
+  page.innerHTML='<header class="projectHeader"><div class="projectTitle"><b>'+esc(p.title)+'</b><span class="pill"><i class="dot '+p.state+'"></i>'+statusText+'</span></div><div class="pageTabs">'+nav+'</div>'+btn("details"," ··· ","flat iconbtn")+'</header>'+
+    (tab==="chat"?'<div class="chatView" style="--project-color:'+projectColor+'"><div id="feed">'+(p.remote&&p.collaboration.historyCount>messages.length?'<div class="remoteHistory">'+btn("loadRemoteHistory","加载更早的聊天","flat")+'</div>':"")+feed+pending+'</div>'+
+    '<div class="activityStrip"><i class="dot '+p.state+'"></i><span>'+esc(news)+'</span>'+controls+'</div>'+
+    (!running&&next?.kind==="perform"?'<div class="opReview">'+esc(next.title)+btn("skipControl","跳过")+'</div>':"")+
+    (!running&&next?.kind==="papers"?'<label>检索词</label><input id="paperQuery" value="'+esc(next.terms||p.query)+'">':"")+
+    '<div class="chatCompose"><div id="commands" class="commandMenu" role="listbox" aria-label="项目指令" hidden></div><textarea id="update" maxlength="4000" aria-label="消息" aria-controls="commands" aria-expanded="false" placeholder="与 Octo 对话，或输入 / 使用项目指令" rows="1"></textarea><div class="composeTools"><div class="row"><input type="file" id="projectFiles" hidden multiple>'+(p.remote?"":btn("projectAttach",plus,"flat iconbtn"))+'<button type="button" class="flat slashButton" data-do="commandMenu" title="项目指令">/</button></div><div class="row"><small class="composeHint">'+(runtimePrefs.sendKey==="mod-enter"?"⌘ / Ctrl ↵ 发送":"Shift ↵ 换行")+'</small><button type="button" data-do="chatSend" class="sendCircle" aria-label="发送" title="发送 (Enter)" disabled>↑</button></div></div></div></div>':
+    '<div class="panel standalone"><h2>'+(tab==="results"?"已经完成":"接下来")+'</h2><p class="projectGoal">'+esc(p.goal)+'</p>'+
+    (tab==="results"?doneMarkup(p)+report+'<details class="workHistory"><summary>详细执行记录</summary>'+results+'</details>'+btn("print","打印 / PDF","flat"):
+    (p.corePlanSummary?'<section class="coreNarrative"><div class="summaryMeta">Core Agent · 最后更新 '+new Date(p.corePlanSummary.time).toLocaleString('zh-CN')+'</div>'+prose(p.corePlanSummary.text)+(p.corePlanSummary.stale?'<p class="muted">这是上一次计划，等待 Core 更新。</p>':"")+'</section>':p.roles?'<p class="muted">等待 Core 更新计划说明。</p>':'<p>'+esc(news)+'</p>')+(p.criteria?.length?'<h3>验收标准</h3><ul>'+p.criteria.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul>':"")+'<h3>执行路线</h3>'+workflowMarkup({...p,graphScale:prefs.font/100})+(p.superPlan?.length?'<details class="workHistory"><summary>执行记录</summary>'+steps+'</details>':""))+'</div>');
+  if($("#feed")) $("#feed").scrollTop=keepFeed??$("#feed").scrollHeight;
+  if($(".panel")) {if(previousTab===tab){page.querySelectorAll(".panel details").forEach((d,i)=>{if(panelOpen[i])d.open=true;});if($(".flowViewport"))$(".flowViewport").scrollLeft=graphScroll;$(".panel").scrollTop=scroll;}}
+  if($("#update")) {$("#update").value=input;if(focus){$("#update").focus();$("#update").setSelectionRange(caret,caretEnd);}refreshComposer();}
+}
+async function send(a) {
+  if (busy) throw Error("正在同步进度，请稍后再试");
+  busy = true;
+  try {
+    const remoteId=a.id??p?.id;
+    const remoteRow=relayProject(remoteId);
+    if(remoteRow&&(!remoteRow.isHost||!remoteRow.localId)){
+      if(a.action!=="get"){
+        if(!["chat","start","pause","restart","steer","end","resume"].includes(a.action))throw Error("请在主机上修改本地文件或 Agent 配置");
+        await api({action:"collabCommand",project:remoteId,commandAction:a.action,text:a.text});
+        toast("已发送至主机队列");if($("#update"))$("#update").value="";
+      }
+      const r=await api({action:"collabCached"});cacheRelay(r);
+      const next=relayProject(remoteId);
+      if(!next){home();toast("项目已关闭或你已被移除");return;}
+      const old=p;p=remoteShape(next);sidebar();
+      if(railView==="projects"&&(old?.id!==p.id||old?.rev!==p.rev||old?.chatting!==p.chatting||a.action!=="get"))project();
+      if(modal.open&&$("#cloudSettings"))renderCloudSettings();return;
+    }
+    const prev = p;
+    if(railView==="projects"&&p&&$("#update"))chatDrafts.set(p.id,$("#update").value);
+    const r = await api({ id: p?.id, rev: p?.rev, ...a });
+    if (a.action === "get" && !a.id && prev !== p) return;
+    agents = r.agents || [];
+    addresses = r.addresses || [];
+    localProjects = r.list;cacheRelay(r.collaboration||relayState);
+    config = r.config;
+    choice = r.choice;
+    direct = r.direct;
+    gateway = r.gateway;
+    p = r.project;
+    sidebar();
+    if(railView==="diagnose"||railView==="preferences")return;
+    if($("#groupSettings")&&modal.open)refreshGroupSettings();
+    if($("#cloudSettings")&&modal.open)renderCloudSettings();
+    if (!p) {
+      if (!$("#goal") || ["config", "restoreKey"].includes(a.action)) {
+        const savedAgent = $("#agent")?.value,
+          savedRoles = newRoles,
+          savedSources = sources,
+          savedDeep = deep,
+          savedSuggest = $("#suggest")?.checked,
+          savedAdaptive = $("#adaptive")?.checked,
+          savedDays = $("#days")?.value,
+          savedApp = $("#macApp")?.value,
+          savedFolder = folder,
+          title = $("#titleNew")?.value,
+          draft = $("#goal")?.value,
+          existing = attach,
+          values = ["mode", "keywords", "query", "limit"].map((k) => $("#" + k)?.value);
+        home();
+        if (draft !== undefined) {
+          $("#goal").value = draft;
+          attach = existing;
+          folder = savedFolder;
+          sources = savedSources;
+          $("#agent").value = savedAgent || "";
+          newRoles=savedRoles;
+          agentView();
+          deep = !!(config && savedDeep);
+          if ($("#suggest")) $("#suggest").checked = !!savedSuggest;
+          if ($("#adaptive")) $("#adaptive").checked = !!savedAdaptive;
+          if ($("#days")) $("#days").value = savedDays || "0";
+          if ($("#macApp")) $("#macApp").value = savedApp || "";
+          folderLine();
+          $("#titleNew").value = title;
+          files();
+          ["mode", "keywords", "query", "limit"].forEach((k, i) => ($("#" + k).value = values[i]));
+        }
+      }
+    } else if (a.action !== "get" || prev?.id !== p.id || prev?.rev !== p.rev || prev?.chatting !== p.chatting || JSON.stringify(prev?.chatActivity)!==JSON.stringify(p.chatActivity)) {
+      project();
+      if (["update","chat"].includes(a.action)&&$("#update")) $("#update").value = "";
+    }
+  } finally {
+    busy = false;
+  }
+}
+function rememberProjectView(){
+  if(railView!=="projects")return;
+  returnProjectId=p?.id||null;returnTab=tab;
+  if(p&&$("#update"))chatDrafts.set(p.id,$("#update").value);
+  if(!p&&$("#goal")){homeNodes=document.createDocumentFragment();while(page.firstChild)homeNodes.append(page.firstChild);}
+}
+async function navigate(view){
+  if(view===railView)return;
+  while(busy)await new Promise(resolve=>setTimeout(resolve,20));
+  if(modal.open){if(drawerSave)await drawerSave();modal.close();}
+  if(view==="projects"){
+    railView=view;$("#search").value="";delete page.dataset.project;
+    if(returnProjectId){
+      const id=returnProjectId;await send({action:"get",id});if(!$(".projectHeader"))project();tab=returnTab;project();
+    }else if(homeNodes){p=null;page.replaceChildren(homeNodes);homeNodes=null;sidebar();}
+    else home();
+    return;
+  }
+  rememberProjectView();
+  railView=view;$("#search").value="";delete page.dataset.project;
+  if(view==="preferences"){await renderPreferences();return;}
+  if(view==="diagnose"){
+    if(!agents.some(a=>a.id===chosenAgent))chosenAgent=agents.find(a=>a.ready)?.id||agents[0]?.id||"";
+    sidebar();diagnosePage();
+  }
+}
+function diagnosePage(){
+  const a=agents.find(x=>x.id===chosenAgent);
+  page.innerHTML='<header class="utilityHeader"><b>测试本地 Agent</b>'+btn("refreshAgents","刷新","flat")+'</header><div class="utilityPage diagnosePage">'+(a?'<div class="utilityProfile"><span class="agentAvatar">'+monitorIcon+'</span><div><h2>'+esc(a.name)+'</h2><p class="muted">'+esc(a.ready?"已检测到本地程序":a.reason||"未检测到程序")+'</p></div></div><section class="utilitySection"><h3>连接测试</h3><div class="testResult" id="probe-'+esc(a.id)+'" role="status">'+esc(probeStates.get(a.id)?.text||"尚未测试")+'</div><button class="primary" type="button" data-do="probe" data-id="'+esc(a.id)+'" '+(a.ready?"":"disabled")+'>运行连接测试</button><p class="muted">发送一个短问题，使用当前 Agent 的账号额度，不发送项目资料。</p></section><section class="utilitySection"><h3>已发现模型</h3>'+((a.models||[]).map(m=>'<div class="utilityRow">'+esc(m)+'</div>').join("")||'<p class="muted">未发现单独的模型列表，将使用 Harness 默认模型。</p>')+'</section>':'<p class="muted">未检测到本地 Agent。</p>')+'</div>';
+  if(a?.ready)actions.probe(a.id,false).catch(fail);
+}
+// Group chat belongs to the selected project, never to a separate navigation view.
+function refreshGroupSettings(){
+  const host=$("#groupSettings");
+  if(!host||!p||host.dataset.project!==p.id)return;
+  const names=[...new Set((p.chat||[]).filter(m=>m.by?.startsWith("成员 ")).map(m=>m.by.slice(3)))];
+  const requests=p.requests||[];
+  const signature=JSON.stringify([p.room,addresses,names,requests,p.state]);
+  if(host.dataset.signature===signature)return;
+  const previousAddress=$("#memberLan")?.value;
+  host.dataset.signature=signature;
+  const room=p.room,active=!!(room&&(room.url||room.status==="正在开启"));
+  const disabled=!active&&!addresses.length;
+  const choices=addresses.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+  host.innerHTML='<label class="settingRow switchRow"><span>局域网群聊</span><input class="switch" type="checkbox" id="enableGroupChat" role="switch" aria-label="局域网群聊" '+(active?"checked ":"")+(disabled?"disabled ":"")+'></label>'+
+    (!active?'<div class="groupDetails">'+(room?'<p class="warn groupNote" role="status">'+esc(room.status)+'</p>':"")+'<p class="muted groupNote">同一可信局域网内可通过链接加入。连接未加密，不共享旧聊天及项目文件。</p><div '+(addresses.length<=1?"hidden":"")+' class="groupNetwork"><label for="memberLan">局域网地址</label><select id="memberLan" aria-label="局域网地址">'+choices+'</select></div>'+(disabled?'<p class="muted groupNote">未检测到可用的局域网地址。</p>':"")+'</div>':
+    '<div class="groupDetails"><p class="muted groupNote" role="status">'+esc(room.status)+'</p>'+
+    (room.url?'<label for="memberUrl">邀请链接</label><div class="groupInvite"><input id="memberUrl" readonly data-user-text value="'+esc(room.url)+'">'+btn("copyRoom","复制链接","flat")+'</div>':"")+'</div>')+
+    ((active||names.length)?'<div class="groupDetails groupMembers"><h3>成员</h3><div class="groupMember"><span>'+esc(accountState.account?.name||t("你"))+'</span><small>主持人</small></div>'+names.map(n=>'<div class="groupMember"><span data-user-text>'+esc(n)+'</span><small>曾发言</small></div>').join("")+(names.length?'<p class="muted groupNote">名单来自发言记录，并非实时在线状态。</p>':"")+'</div>':"")+
+    (requests.length?'<div class="groupDetails groupRequests"><h3>同事请求</h3>'+requests.map((m,i)=>'<div class="groupRequest"><p data-user-text>'+esc(m.by+" · "+m.text)+'</p><div class="row"><button type="button" data-do="acceptRequest" data-id="'+i+'">纳入要求</button><button type="button" data-do="dismissRequest" data-id="'+i+'">忽略</button></div></div>').join("")+'</div>':"");
+  if($("#memberLan")&&addresses.includes(previousAddress))$("#memberLan").value=previousAddress;
+  const toggle=$("#enableGroupChat");
+  toggle.onchange=async()=>{
+    const id=p.id,on=toggle.checked,address=$("#memberLan")?.value;
+    toggle.disabled=true;
+    try{
+      if(drawerSave)await drawerSave();
+      while(busy)await new Promise(r=>setTimeout(r,20));
+      if(p?.id!==id)throw Error("项目已切换");
+      await send(on?{action:"share",id,address}:{action:"unshare",id});
+    }catch(e){host.dataset.signature="";refreshGroupSettings();fail(e);}
+    finally{if(toggle.isConnected)toggle.disabled=disabled;}
+  };
+  translateUI();
+}
+function renderCloudSettings(){
+ const box=$("#cloudSettings");if(!box||!p)return;
+ const c=p.collaboration||relayState.projects.find(x=>x.localId===p.id);
+ const previousEmail=$("#cloudEmail")?.value||"";
+ const previousHost=$("#cloudHost")?.value;
+ const signature=JSON.stringify([c,accountState.account?.id,relayState.online,p.hostFrozen]);
+ if(box.dataset.signature===signature)return;box.dataset.signature=signature;
+ if(!c){
+  box.innerHTML='<label class="settingRow switchRow"><span>跨网络群聊</span><input class="switch" role="switch" type="checkbox" id="enableCloudChat" '+(!accountState.account?"disabled":"")+'></label><p class="muted groupNote">'+esc(accountState.account?"开启后，受邀请的 Octo 账户可读取聊天并向本机发送项目指令。":"请先登录 Octo 账户")+'</p>';
+  $("#enableCloudChat").onchange=async()=>{try{if(drawerSave)await drawerSave();const r=await api({action:"collabEnable",local:p.id});p.collaboration=r.project;await updateCloud();}catch(e){box.dataset.signature="";renderCloudSettings();fail(e);}};
+  return;
+ }
+ const host=c.devices.find(d=>d.id===c.host);
+ const transferChoices=c.devices.filter(d=>d.id===c.host||d.online);
+ box.innerHTML='<label class="settingRow switchRow"><span>跨网络群聊</span><input class="switch" role="switch" type="checkbox" id="enableCloudChat" checked '+(c.isOwner&&!c.target?"":"disabled")+'></label>'+
+ '<div class="groupDetails"><div class="settingRow"><span>主机</span><select id="cloudHost" '+(c.isHost&&!c.target?"":"disabled")+'>'+transferChoices.map(d=>'<option value="'+esc(d.id)+'" '+(d.id===c.host?"selected":"")+'>'+esc(d.name+(d.online?"":" · Offline"))+'</option>').join("")+'</select></div>'+
+ '<p class="muted groupNote">'+esc(host?.online?"主机在线":"主机离线，消息将等待主机上线")+'</p>'+
+ (c.target||p.hostFrozen?'<p class="muted groupNote">等待同事确认接管</p>'+(c.isHost?btn("cancelCloudTransfer","取消交接"):c.target===c.localDevice?btn("claimCloudTransfer","接管项目","primary"):""):c.isHost?'<p class="muted groupNote">交接仅同步聊天和计划，需在新 Mac 选择本地文件夹及 Agent，原文件需手动迁移。</p><button type="button" data-do="offerCloudTransfer" id="offerCloudHost" disabled>交接主机</button>':"")+
+ (c.isOwner?'<div class="groupInvite"><input id="cloudEmail" type="email" placeholder="邀请同事邮箱"><button type="button" data-do="inviteCloud">邀请</button></div>':"")+
+ '<div class="groupMembers groupDetails">'+btn("cloudReceipts","查看指令记录","flat")+'<h3>成员</h3>'+c.members.map(m=>'<div class="groupMember"><span data-user-text>'+esc(m.name+" · "+m.email)+'</span><small>'+esc(m.id===c.owner?"主持人":m.accepted?"成员":"待接受")+'</small>'+(c.isOwner&&m.id!==c.owner&&m.id!==host?.account?'<button type="button" data-do="removeCloudMember" data-id="'+esc(m.id)+'">移除</button>':"")+'</div>').join("")+'</div></div>';
+ if($("#cloudEmail"))$("#cloudEmail").value=previousEmail;
+ if(previousHost&&transferChoices.some(d=>d.id===previousHost))$("#cloudHost").value=previousHost;
+ if($("#offerCloudHost")){const update=()=>$("#offerCloudHost").disabled=$("#cloudHost").value===c.host||!$("#cloudHost").value;$("#cloudHost").onchange=update;update();}
+ $("#enableCloudChat").onchange=async()=>{try{if(drawerSave)await drawerSave();await api({action:"collabDisable",project:c.id,local:p.remote?undefined:p.id});p.collaboration=null;await updateCloud();}catch(e){box.dataset.signature="";renderCloudSettings();fail(e);}};
+ translateUI();
+}
+async function updateCloud(){
+ const r=await api({action:"collabCached"});cacheRelay(r);
+ if(p?.remote){const row=relayProject(p.id);if(row)p=remoteShape(row);else{modal.close();home();return;}}
+ else if(p){const row=relayState.projects.find(x=>x.localId===p.id);p.collaboration=row||null;}
+ sidebar();if(modal.open&&$("#cloudSettings"))renderCloudSettings();if(!modal.open&&p)project();
+}
+function remoteDetails(){
+ dialog('<div class="drawerHeading"><h2>项目详情</h2></div><div id="cloudSettings" class="settingSection groupSettings"></div>');
+ modal.classList.add("drawer");modal.querySelector("#form>.row:last-child")?.remove();drawerSave=async()=>{};submit=drawerSave;renderCloudSettings();
+}
+async function cloudAction(action,data={}){
+ const c=p?.collaboration;if(!c)throw Error("请先开启跨网络群聊");
+ const r=await api({action,project:c.id,local:p.remote?undefined:p.id,...data});
+ if(r.project){relayState.projects=relayState.projects.filter(x=>x.id!==r.project.id);relayState.projects.unshift(r.project);p.collaboration=r.project;}
+ await updateCloud();return r;
+}
+async function mobileAccess(){
+  const configured=!!accountState.origin,url=configured?accountState.origin+"/mobile":"",local=url.startsWith("http:");
+  dialog('<div class="mobileConnect"><div class="mobileConnectIcon">'+icon("M6 5V3h12v18H6V5M10 18h4")+'</div><h2>'+esc(t("手机远程控制"))+'</h2><p class="muted">使用同一 Octo 账号，即可在手机查看项目、聊天并控制运行。项目仍由 Mac 执行。</p>'+(configured?(!local?'<div id="mobileQr" class="mobileQR" hidden></div>':'')+'<label for="mobileUrl">手机工作台地址</label><input id="mobileUrl" readonly value="'+esc(url)+'"><div class="row">'+btn("copyMobile","复制链接")+btn("openMobile","打开手机工作台","primary")+'</div><p class="muted">'+esc(local?"当前是本机测试地址，手机无法直接访问。正式使用需配置公开 HTTPS 账户服务。":"在手机浏览器打开链接并登录；在 Mac 项目详情开启跨网络群聊。可将网页添加到手机主屏幕。")+'</p>':'<p class="muted">请先配置账户服务的 HTTPS 地址。</p>'+btn("accountConfigDialog","配置账户服务","primary"))+'</div>');
+  modal.querySelector("#form>.row:last-child")?.remove();submit=async()=>{};
+  if(configured&&!local&&desk){const box=$("#mobileQr");try{const data=await desk.postMessage({action:"mobileQR",url});if(box?.isConnected&&typeof data==="string"&&/^[A-Za-z0-9+/=]+$/.test(data)){const img=document.createElement("img");img.src="data:image/png;base64,"+data;img.alt="手机工作台二维码";box.append(img);box.hidden=false;}}catch{}}
+}
+const actions = {
+  mobileAccess,
+  copyMobile:async()=>{const url=$("#mobileUrl")?.value;if(!url)return;const field=$("#mobileUrl");field.select();try{await navigator.clipboard.writeText(url);toast("已复制链接");}catch{if(document.execCommand("copy"))toast("已复制链接");else toast("链接已选中，按 ⌘C 复制");}},
+  openMobile:async()=>{const url=$("#mobileUrl")?.value;if(!url)return;if(desk){if(!await desk.postMessage({action:"openMobile",url}))throw Error("无法打开手机工作台");}else window.open(url,"_blank","noopener,noreferrer");},
+  resetFont:async()=>{await savePrefs({font:100});await renderPreferences();},
+  about, checkUpdate, userMenu, preferencesPage,
+  runtimeFolder:async()=>{let path=desk?await desk.postMessage({action:"folder"}):prompt("Absolute folder path");if(path){runtimePrefs=(await api({action:"runtimePreferences",patch:{defaultFolder:path}})).preferences;await renderRuntimeSettings();}},
+  clearRuntimeFolder:async()=>{runtimePrefs=(await api({action:"runtimePreferences",patch:{defaultFolder:""}})).preferences;await renderRuntimeSettings();},
+  settingsTab:async id=>{settingsTab=id;await renderPreferences();},
+  setTheme:async id=>{await savePrefs({theme:id});await renderPreferences();},
+  accountConfigDialog,
+  accountProfile,
+  loadRemoteHistory:async()=>{const id=p.id,before=p.chat[0]?.seq;const r=await api({action:"collabHistory",project:id,before});remoteHistory.set(id,[...(remoteHistory.get(id)||[]),...r.messages]);if(p?.id===id&&p.remote){p=remoteShape(p.collaboration);project();if($("#feed"))$("#feed").scrollTop=0;}},
+  cloudReceipts:async()=>{const r=await api({action:"collabReceipts",project:p.collaboration.id});dialog('<h2>指令记录</h2>'+((r.receipts||[]).map(x=>'<p>'+esc(x.action+" · "+x.status+" · "+(x.receipt||""))+'</p>').join("")||'<p class="muted">暂无指令</p>'));},
+  acceptCloudInvite:async()=>{await cloudAction("collabAccept");},
+  declineCloudInvite:async()=>{await api({action:"collabDecline",project:p.id});home();await updateCloud();},
+  inviteCloud:async()=>{const email=$("#cloudEmail").value.trim();if(!email)throw Error("请输入同事的 Octo 邮箱");await cloudAction("collabInvite",{email});if($("#cloudEmail"))$("#cloudEmail").value="";},
+  removeCloudMember:id=>cloudAction("collabRemove",{account:id}),
+  offerCloudTransfer:()=>cloudAction("collabOffer",{target:$("#cloudHost").value}),
+  cancelCloudTransfer:()=>cloudAction("collabCancelTransfer"),
+  claimCloudTransfer:async()=>{
+    const cloud=p.collaboration.id;
+    if(!desk)throw Error("请在 Mac 桌面应用中接管项目");
+    const folder=await desk.postMessage({action:"folder"});if(!folder)return;
+    dialog('<h2>接管项目</h2><p class="muted">原主机文件不会自动迁移。请选择本机 Agent，接管后从聊天和计划重新验收。</p>'+picker());
+    submit=async()=>{const agent=$("#agent").value;if(!agent)throw Error("请选择本机 Agent");const r=await api({action:"collabClaim",project:cloud,folder,agent});await updateCloud();await send({action:"get",id:r.local});};
+  },
+  signInAccount:startAccountSignIn,
+  signOutAccount,
+  reopenSignIn:()=>signInWait?openAccountBrowser(signInWait.url):undefined,
+  cancelSignIn:cancelAccountSignIn,
+  projectMenu:id=>{const b=[...document.querySelectorAll("#list .projectMore")].find(el=>el.dataset.id===id);if(b){const r=b.getBoundingClientRect();projectMenu(id,r.right,r.bottom);}},
+  shareProject:async id=>{hideMenu();if(railView!=="projects")await navigate("projects");await actions.open(id);actions.details();$("#groupSettings")?.scrollIntoView({block:"center"});},
+  browserProject:async id=>{hideMenu();const r=await api({action:"browserTranscript",id});if(desk){if(!await desk.postMessage({action:"openTranscript",path:r.path}))throw Error("无法打开浏览器");}else{const url=URL.createObjectURL(new Blob([r.html],{type:"text/html"}));window.open(url,"_blank","noopener");}},
+  pinProject:id=>{hideMenu();return metaProject(id,{pin:!list.find(x=>x.id===id)?.pin});},
+  unreadProject:id=>{hideMenu();return metaProject(id,{unread:!list.find(x=>x.id===id)?.unread});},
+  renameProject:id=>{hideMenu();dialog('<h2>'+esc(t("重命名项目"))+'</h2><input id="name" maxlength="60" required>');$("#name").value=list.find(x=>x.id===id)?.title||"";submit=()=>metaProject(id,{title:$("#name").value});},
+  removeProject:id=>{hideMenu();dialog('<h2>'+esc(t("删除项目"))+'</h2><p>'+esc(list.find(x=>x.id===id)?.title||"")+'</p><p class="muted">'+esc(prefs.language==="en"?"Moves the project record to Recently deleted. Workspace files will not be deleted.":"项目记录将移入最近删除，可在通用设置恢复。工作目录及成果文件不会删除。")+'</p>');submit=async()=>{await api({action:"deleteProject",id});if(p?.id===id){p=null;returnProjectId=null;await send({action:"get",id:null});}else await refreshProjectList();};},
+  restoreProject:async id=>{await api({action:"projectTrash",restore:id});await refreshProjectList();await renderPreferences();},
+
+  diagnose:()=>navigate("diagnose"),
+  selectAgent:id=>{chosenAgent=id;sidebar();diagnosePage();},
+  refreshAgents:async()=>{await send({action:"get"});diagnosePage();},
+  probe: async (id, start = true) => {
+    while(railView==="diagnose"&&chosenAgent===id){
+      const r=await api({action:"checkAgent",agent:id,start});probeStates.set(id,r);
+      if(railView!=="diagnose"||chosenAgent!==id)return;
+      const target=$("#probe-"+id);if(target)target.textContent=r.text==="未测试"?"尚未测试":r.text;
+      const b=page.querySelector('[data-do="probe"]');if(b)b.disabled=!!r.busy;
+      if(!r.busy)return;
+      start=false;await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+  },
+  home,
+  newAgents:selectNewAgents,
+  settings,
+  projects:()=>navigate("projects"),
+  copyRoom:async()=>{const field=$("#memberUrl");field.select();try{await navigator.clipboard.writeText(field.value);toast("已复制邀请链接");}catch{if(document.execCommand("copy"))toast("已复制邀请链接");else toast("链接已选中，按 ⌘C 复制");}},
+  fileReveal:path=>desk?desk.postMessage({action:"reveal",path}):toast(path),
+  projectAttach:()=>{if(!p.workspace)chooseFolder();else if(["running","queued","pausing"].includes(p.state))toast("请在暂停或完成后添加附件");else $("#projectFiles").click();},
+  start:()=>send({action:"start"}),
+  slashPick:name=>pickCommand(name),
+  commandMenu:()=>{
+    const f=$("#update");if(!f)return;
+    f.focus();const at=f.selectionStart??f.value.length;
+    const prefix=at>0&&!/\s/.test(f.value[at-1])?" /":"/";
+    f.setRangeText(prefix,at,at,"end");refreshComposer(true);
+  },
+  chatSend:async()=>{
+    const field=$("#update"),text=field.value.trim();
+    if(!text)return;
+    field.value="";commandDismissed=true;refreshComposer();
+    try{
+      if(text==="/start")await actions.start();
+      else if(text==="/stop")await send({action:"pause"});
+      else if(text==="/restart"||text.startsWith("/restart ")||/\s\/restart$/.test(text)){
+        const note=text==="/restart"?"":text.startsWith("/restart ")?text.slice(9).trim():text.replace(/\s\/restart$/,"").trim();
+        await send({action:"restart",text:note});
+      }
+      else if(text==="/end")await send({action:"end"});
+      else if(/^\/(steer|update)\s+\S/.test(text))await send({action:"steer",text:text.replace(/^\/(steer|update)\s+/,"")});
+      else if(/\s\/steer$/.test(text))await send({action:"steer",text:text.replace(/\s\/steer$/,"").trim()});
+      else if(text.startsWith("/"))throw Error("可用指令：/start /stop /restart /steer 新要求 /end");
+      else await send({action:"chat",text,ask:true});
+    }catch(e){if($("#update")){$("#update").value=text;refreshComposer();}throw e;}
+  },
+  details:()=>{
+    if(p.remote){remoteDetails();return;}
+    const options=(selected,empty="跟随默认")=>'<option value="">'+empty+'</option>'+agents.filter(a=>a.ready).map(a=>'<option value="'+esc(a.id)+'" '+(a.id===selected?"selected":"")+'>'+esc(a.name)+'</option>').join("");
+    const current=p.roles||{core:{agent:p.agent},dispatcher:{agent:p.agent},chat:null,helpers:p.agent?[{agent:p.agent}]:[]};
+    const role=(key,label,def)=>'<div class="roleSetting"><div class="settingRow"><span>'+label+'</span><button type="button" class="roleTrigger" data-role-trigger="'+key+'" aria-expanded="false"><span></span><i>⌄</i></button></div><select hidden id="role-'+key+'">'+options(def?.agent,key==="chat"?"仅本地记录":"请选择 Agent")+'</select><select hidden id="model-'+key+'"></select><div class="rolePicker" data-role-panel="'+key+'" hidden><input class="roleSearch" type="search" placeholder="搜索模型" aria-label="搜索模型"><div class="roleColumns"><div class="harnessList"></div><div class="modelList"></div></div></div></div>';
+    const checks=agents.filter(a=>a.ready).map(a=>'<label class="helperRow"><input type="checkbox" data-helper="'+esc(a.id)+'" '+(current.helpers?.some(h=>h.agent===a.id)?"checked":"")+'>'+esc(a.name)+'<select data-helper-model="'+esc(a.id)+'"><option value="">默认模型</option>'+(a.models||[]).map(m=>'<option '+(current.helpers?.some(h=>h.agent===a.id&&h.model===m)?"selected ":"")+'value="'+esc(m)+'">'+esc(m)+'</option>').join("")+'</select></label>').join("");
+    let selectedAvatar=avatarFor(p), photoPending=null;
+    const setting=(label,control)=>'<div class="settingRow"><span>'+label+'</span>'+control+'</div>';
+    const toggle=(id,label,on)=>'<label class="settingRow switchRow"><span>'+label+'</span><input class="switch" type="checkbox" role="switch" id="'+id+'" '+(on?"checked":"")+' aria-label="'+label+'"></label>';
+    dialog('<div class="drawerHeading"><h2>项目详情</h2><span id="saveStatus" role="status">已保存</span></div>'+
+      '<div class="projectProfile"><button type="button" id="editAvatar" aria-label="设置项目头像">'+avatarMarkup(selectedAvatar)+'</button><div class="profileName"><input id="projectName" maxlength="60" aria-label="项目名称" value="'+esc(p.title)+'"><small>项目名称</small></div>'+pencil+'</div>'+
+      '<div id="avatarEditor" class="avatarEditor" hidden><div class="avatarChoices"><span>颜色</span><div>'+Object.entries(avatarColors).map(([key,color])=>'<button type="button" class="colorChoice" data-avatar-color="'+key+'" style="--swatch:'+color+'" aria-label="'+key+'"></button>').join("")+'</div></div><div class="avatarChoices"><span>图标</span><div>'+Object.entries(avatarIcons).map(([key,svg])=>'<button type="button" data-avatar-icon="'+key+'" title="'+avatarNames[key]+'" aria-label="'+avatarNames[key]+'">'+svg+'</button>').join("")+'</div></div><input type="file" id="avatarFile" accept="image/*" hidden><button type="button" id="uploadAvatar">上传本地照片</button><button type="button" id="removePhoto" class="flat">使用图标</button></div>'+
+      '<p class="path compactPath">'+esc(p.workspace?.folder||"尚未选择项目文件夹")+'</p><div class="row profileActions">'+btn("choose","工作位置")+'</div>'+
+      '<section class="settingSection">'+toggle("pin","置顶",p.pin)+toggle("mute","免打扰",p.mute)+setting("推进方式",'<select id="runMode"><option value="auto">连续推进</option><option value="step" '+(p.mode==="step"?"selected":"")+'>逐步确认</option></select>')+'</section>'+
+      '<section id="cloudSettings" class="settingSection groupSettings"></section>'+
+      '<section id="groupSettings" class="settingSection groupSettings" data-project="'+esc(p.id)+'"></section>'+
+      '<h3 class="settingCaption">Agent 配置</h3><section class="settingSection">'+role("core","Core Agent",current.core)+role("dispatcher","Dispatcher Agent",current.dispatcher)+role("chat","Chat Agent",current.chat)+'</section>'+
+      '<h3 class="settingCaption">Sub Agents · 帮手</h3><section class="settingSection helperSection">'+checks+'</section>'+
+      '<section class="settingSection">'+setting("调度偏好",'<select id="preference">'+["质量","速度","成本"].map(k=>'<option '+(current.preference===k?"selected":"")+'>'+k+'</option>').join("")+'</select>')+setting("最大尝试次数",'<div class="retryStepper"><button type="button" data-retry-delta="-1" aria-label="减少尝试次数">−</button><input id="retries" type="number" min="1" max="5" value="'+(current.retries||3)+'" aria-label="最大尝试次数"><button type="button" data-retry-delta="1" aria-label="增加尝试次数">+</button></div>')+setting("并行帮手上限",'<select id="helperParallelism">'+[1,2,3,4].map(v=>'<option value="'+v+'" '+(v===(p.helperParallelism||2)?"selected":"")+'>'+v+'</option>').join("")+'</select>')+'</section>'+
+      '<p class="muted usageNote">已调用 '+p.calls+' / '+p.limit+' 次。模型来自本机配置；跟随默认模型时以 Harness 实际设置为准。</p><div class="row detailActions">'+btn("diagnose","检测 Agent")+btn("pickSources","选择资料")+btn("increase","增加调用额度")+(!p.agent?btn("settings","旧版 API 连接"):"")+'</div>'+callRecords(p));
+    modal.classList.add("drawer");
+    refreshGroupSettings();renderCloudSettings();
+    const locked=["running","pausing","queued"].includes(p.state);
+    for(const k of ["core","dispatcher","chat"]){
+      const select=$("#role-"+k),m=$("#model-"+k),trigger=modal.querySelector('[data-role-trigger="'+k+'"]'),panel=modal.querySelector('[data-role-panel="'+k+'"]'),search=panel.querySelector(".roleSearch");
+      const currentAgent=current[k]?.agent||"",currentModel=current[k]?.model||"";
+      if(currentAgent&&![...select.options].some(o=>o.value===currentAgent))select.add(new Option(currentAgent+"（未检测到）",currentAgent));
+      select.value=currentAgent;
+      const setModels=(agent,model)=>{
+        m.innerHTML='<option value="">跟随当前设置</option>'+(agents.find(a=>a.id===agent)?.models||[]).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+        if(model&&![...m.options].some(o=>o.value===model))m.add(new Option(model,model));
+        m.value=model;
+      };
+      setModels(currentAgent,currentModel);
+      const renderTrigger=()=>{const name=agents.find(a=>a.id===select.value)?.name||select.value|| (k==="chat"?"仅本地记录":"选择 Agent");trigger.querySelector("span").textContent=name+(select.value?" / "+(m.value||"默认"):"");trigger.title=trigger.querySelector("span").textContent;};
+      renderTrigger();
+      let preview=select.value;
+      const draw=()=>{
+        const available=agents.filter(a=>a.ready);
+        const choices=k==="chat"?[{id:"",name:"本地记录"},...available]:available;
+        panel.querySelector(".harnessList").innerHTML=choices.map(a=>'<button type="button" data-harness="'+esc(a.id)+'" class="'+(preview===a.id?"chosen":"")+'">'+esc(a.name)+'</button>').join("");
+        const models=preview?[{id:"",name:"跟随默认模型"},...(available.find(a=>a.id===preview)?.models||[]).map(x=>({id:x,name:x}))]:[{id:"",name:k==="chat"?"不调用模型":"请先选择 Harness"}];
+        const needle=search.value.trim().toLowerCase();
+        panel.querySelector(".modelList").innerHTML=models.filter(x=>x.name.toLowerCase().includes(needle)).map(x=>'<button type="button" data-model="'+esc(x.id)+'" '+(!preview&&k!=="chat"?"disabled":"")+' class="'+(preview===select.value&&x.id===m.value?"chosen":"")+'">'+esc(x.name)+'</button>').join("")||'<p class="muted">没有匹配的模型</p>';
+      };
+      const close=()=>{panel.hidden=true;trigger.setAttribute("aria-expanded","false");};
+      trigger.onclick=()=>{const open=panel.hidden;modal.querySelectorAll(".rolePicker").forEach(el=>el.hidden=true);modal.querySelectorAll(".roleTrigger").forEach(el=>el.setAttribute("aria-expanded","false"));if(open){preview=select.value|| (k==="chat"?"":agents.find(a=>a.ready)?.id||"");search.value="";draw();panel.querySelector(".modelList").scrollTop=0;panel.hidden=false;trigger.setAttribute("aria-expanded","true");}};
+      search.oninput=draw;
+      for(const column of panel.querySelectorAll(".harnessList,.modelList")){
+        column.addEventListener("wheel",e=>{
+          // WebKit may otherwise send trackpad scrolling to the modal itself.
+          e.preventDefault();e.stopPropagation();
+          const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?column.clientHeight:1);
+          column.scrollTop+=delta;
+        },{passive:false});
+      }
+      panel.onclick=e=>{
+        e.stopPropagation(); // draw() replaces clicked elements; never let the outside handler see a detached target.
+        const h=e.target.closest("[data-harness]"),model=e.target.closest("[data-model]");
+        if(h){preview=h.dataset.harness;search.value="";draw();panel.querySelector(".modelList").scrollTop=0;}
+        if(model&&!model.disabled){select.value=preview;setModels(preview,model.dataset.model);renderTrigger();close();m.dispatchEvent(new Event("change",{bubbles:true}));}
+      };
+      if(locked)trigger.disabled=true;
+    }
+    if(locked) for(const el of modal.querySelectorAll("[id^=role-],[id^=model-],[data-helper],[data-helper-model],#retries,#preference,[data-retry-delta]")) el.disabled=true;
+    modal.querySelector("#form").addEventListener("click",e=>{if(!e.composedPath().some(el=>el instanceof Element&&el.classList.contains("roleSetting"))){modal.querySelectorAll(".rolePicker").forEach(el=>el.hidden=true);modal.querySelectorAll(".roleTrigger").forEach(el=>el.setAttribute("aria-expanded","false"));}});
+    const refreshAvatar=()=>{
+      $("#editAvatar").innerHTML=avatarMarkup(selectedAvatar);
+      modal.querySelectorAll("[data-avatar-color]").forEach(el=>el.classList.toggle("chosen",el.dataset.avatarColor===selectedAvatar.color&&!selectedAvatar.photo));
+      modal.querySelectorAll("[data-avatar-icon]").forEach(el=>el.classList.toggle("chosen",el.dataset.avatarIcon===selectedAvatar.icon&&!selectedAvatar.photo));
+    };
+    $("#editAvatar").onclick=()=>{$("#avatarEditor").hidden=!$("#avatarEditor").hidden;};
+    $("#avatarEditor").onclick=e=>{
+      const color=e.target.closest("[data-avatar-color]"),symbol=e.target.closest("[data-avatar-icon]");
+      if(color||symbol||e.target.id==="removePhoto"){
+        selectedAvatar={...selectedAvatar,photo:"",...(color?{color:color.dataset.avatarColor}:{}),...(symbol?{icon:symbol.dataset.avatarIcon}:{})};
+        refreshAvatar();drawerSave?.().catch(fail);
+      }
+    };
+    $("#uploadAvatar").onclick=()=>$("#avatarFile").click();
+    $("#avatarFile").onchange=e=>{
+      const file=e.target.files[0];if(!file)return;
+      photoPending=avatarPhoto(file).then(photo=>{selectedAvatar={...selectedAvatar,photo};refreshAvatar();}).finally(()=>{photoPending=null;});
+      drawerSave?.().catch(fail);
+    };
+    refreshAvatar();
+    // The drawer saves changes independently of the rest of the UI.
+    modal.querySelector("#form > .row:last-child")?.remove();
+    const target=p.id;
+    const read=()=>{
+      const title=$("#projectName").value.trim(),pin=$("#pin").checked,mute=$("#mute").checked,mode=$("#runMode").value;
+      const get=k=>({agent:$("#role-"+k).value,model:$("#model-"+k).value});
+      const core=get("core"),dispatcher=get("dispatcher"),chat=get("chat");
+      const helpers=[...modal.querySelectorAll("[data-helper]:checked")].map(el=>({agent:el.dataset.helper,model:modal.querySelector('[data-helper-model="'+el.dataset.helper+'"]').value}));
+      return {title,pin,mute,mode,helperParallelism:Number($("#helperParallelism")?.value||2),avatar:{...selectedAvatar},roles:{core,dispatcher:dispatcher.agent?dispatcher:core,chat:chat.agent?chat:null,helpers,retries:Number($("#retries").value),preference:$("#preference").value}};
+    };
+    modal.querySelectorAll("[data-retry-delta]").forEach(b=>b.onclick=()=>{const field=$("#retries");field.value=Math.max(1,Math.min(5,(Number(field.value)||3)+Number(b.dataset.retryDelta)));field.dispatchEvent(new Event("change",{bubbles:true}));});
+    let saved=read(),inFlight=null;
+    const note=text=>{const status=$("#saveStatus");if(status)status.textContent=text;};
+    const flush=()=>{
+      clearTimeout(drawerTimer);
+      if(inFlight)return inFlight;
+      inFlight=(async()=>{
+        while(modal.classList.contains("drawer")&&p?.id===target){
+          if(photoPending)await photoPending;
+          const next=read(),patch={};
+          for(const k of ["title","pin","mute","mode","helperParallelism"])if(next[k]!==saved[k])patch[k]=next[k];
+          if(JSON.stringify(next.avatar)!==JSON.stringify(saved.avatar))patch.avatar=next.avatar;
+          if(!locked&&JSON.stringify(next.roles)!==JSON.stringify(saved.roles)){
+            if(!next.roles.core.agent)throw Error("请选择主 Agent");
+            if(!next.roles.helpers.length)throw Error("请至少选择一位临时帮手");
+            patch.roles=next.roles;patch.agent=next.roles.core.agent;
+          }
+          if(!Object.keys(patch).length){note("已保存");return;}
+          if(!next.title)throw Error("项目名称不能为空");
+          note("保存中…");
+          // Wait for a prior request (e.g. an in-flight status poll).
+          while(busy)await new Promise(resolve=>setTimeout(resolve,20));
+          if(p?.id!==target)throw Error("项目已切换");
+          await send({action:"projectSettings",...patch});
+          saved=next;
+          $("#invalid").hidden=true;
+        }
+      })().catch(e=>{note("未保存");throw e;}).finally(()=>{inFlight=null;});
+      return inFlight;
+    };
+    drawerSave=flush;
+    submit=flush;
+    const schedule=e=>{
+      if(!e.target.matches("#projectName,#pin,#mute,#runMode,[id^=role-],[id^=model-],[data-helper],[data-helper-model],#retries,#preference"))return;
+      note("待保存");clearTimeout(drawerTimer);
+      drawerTimer=setTimeout(()=>flush().catch(fail),e.target.id==="projectName"||e.target.id==="retries"?450:80);
+    };
+    $("#form").addEventListener("input",schedule);$("#form").addEventListener("change",schedule);
+
+  },
+  toggle: () => document.body.classList.toggle("compact"),
+  choose: async()=>{if(!p&&desk){const path=await desk.postMessage({action:"folder"});if(path){if(path!==folder){deep=false;sources=[];}folder=path;folderLine();}return;}chooseFolder();},
+  pickSources,
+  acceptRequest: (i) => send({ action: "reviewRequest", index: Number(i), accept: true }),
+  dismissRequest: (i) => send({ action: "reviewRequest", index: Number(i) }),
+  changeAgent: () => {
+    dialog(
+      "<h2>更换主 Agent</h2>" +
+        picker(p.agent) +
+        '<p>已完成的成果和当前文件夹会保留，未完成计划将重新安排。选同一个 Agent 可重建会话。继续推进时才会把目标和历史摘要交给它。</p><p class="warn">本地 Agent 使用自己的账号、模型和文件权限，交办轮数不等于费用上限。</p>',
+    );
+    submit = () => send({ action: "changeAgent", agent: $("#agent").value });
+  },
+  chat: async () => {
+    await send({ action: "chat", text: $("#update").value });
+    $("#update").value = "";
+  },
+  resume: () =>
+    send({
+      action: "resume",
+      approved: p.steps[p.cursor]?.kind === "perform",
+      query: $("#paperQuery")?.value,
+    }),
+  clearfolder: () => {
+    sources = [];
+    folder = "";
+    folderLine();
+  },
+  reveal: () => desk.postMessage({ action: "reveal", path: p.workspace.folder }),
+  tab: (id) => {tab=id;project();if($(".panel")) $(".panel").scrollTop=0;},
+  tabFolder: () => (p.workspace ? actions.details() : chooseFolder()),
+  rename: () => {
+    dialog('<h2>重命名项目</h2><input id="name" maxlength="60" required>');
+    $("#name").value = p.title;
+    submit = () => send({ action: "rename", title: $("#name").value });
+  },
+  editText: (id) => {
+    if (p.state === "running") throw Error("请先暂停再编辑");
+    dialog(
+      '<h2>编辑成果</h2><textarea id="bodyText" rows="16" maxlength="24000" required></textarea>',
+    );
+    $("#bodyText").value = p.steps[id].result;
+    submit = () => send({ action: "editText", index: Number(id), text: $("#bodyText").value });
+  },
+  undoText: (id) => send({ action: "undoText", index: Number(id) }),
+  restore: async () => {
+    await send({ action: "restoreKey" });
+    modal.close();
+    toast("已从钥匙串恢复 DeepSeek");
+  },
+  forget: async () => {
+    await desk.postMessage({ action: "forget" });
+    modal.close();
+    toast("已清除钥匙串中的保存项。本次连接仍有效。");
+  },
+  open: async (id) => {while(busy)await new Promise(resolve=>setTimeout(resolve,20));if(list.find(x=>x.id===id)?.unread)await api({action:"projectMeta",id,unread:false});await send({action:"get",id});},
+  close: () => modal.close(),
+  offline: async () => {
+    await send({ action: "config" });
+    modal.close();
+  },
+  attach: () => $("#files").click(),
+  remove: (k) => {
+    delete attach[k];
+    files();
+  },
+  options: () => ($(".options").hidden = !$(".options").hidden),
+  thesis: () => {
+    $("#goal").value =
+      "我要写一篇金融科技专业的硕士毕业论文，希望达到优秀论文的水平，并争取优秀毕业生。";
+    $("#goal").focus();
+  },
+  week: () => {
+    $("#goal").value = "按行业比较两周金额，画张图，写一段周报。";
+    attach = { csv: { name: "示例 · 行业周报.csv", text: sample } };
+    files();
+  },
+  check: () => {
+    actions.week();
+    $("#goal").value = "查找哪份说明更正了科技金额，保留原始数字，供我核对。";
+    attach.notes = {
+      name: "示例 · 口径说明.txt",
+      text: "周一：统计范围不变。\n周二：更正 · 本周科技金额应为 80 元。\n周三：消费行业与原表一致。",
+    };
+    files();
+  },
+  create: () =>
+    send({
+      action: "new",
+      draft:true,
+      agent: $("#agent").value,
+      roles:newRoles?.core.agent===$("#agent").value?newRoles:undefined,
+      deep: !$("#agent").value && deep,
+      autoCalculator: !!$("#autoCalculator")?.checked,
+      days: Number($("#days")?.value || 0),
+      app: $("#agent").value ? "" : $("#macApp")?.value || "",
+      adaptive: !!$("#adaptive")?.checked,
+      suggest: !$("#agent").value && !!$("#suggest")?.checked,
+      sources,
+      folder,
+      title: $("#titleNew").value,
+      goal: $("#goal").value,
+      csv: attach.csv?.text,
+      notes: attach.notes?.text,
+      mode: $("#mode").value,
+      query: $("#query").value,
+      keywords: $("#keywords").value,
+      limit: $("#limit").value,
+    }),
+  print: () => {
+    actions.tab("results");
+    document.querySelectorAll("details").forEach((el) => (el.open = true));
+    if (native) window.webkit.messageHandlers.printDocument.postMessage("print");
+    else window.print();
+  },
+  update: () => {
+    if (!$("#update").value.trim()) throw Error("请先输入补充要求");
+    return send({ action: "update", text: $("#update").value });
+  },
+  edit: () => {
+    if (p.state === "running") throw Error("请先暂停再编辑");
+    dialog(
+      '<h2>修改周报</h2><label>标题</label><input id="title" maxlength="80"><label>本周颜色</label><input type="color" id="color"><label>手写结论</label><textarea id="note" rows="4" maxlength="3000"></textarea>',
+    );
+    for (const k of ["note", "color", "title"]) $("#" + k).value = p.board[k];
+    submit = () =>
+      send({
+        action: "board",
+        note: $("#note").value,
+        title: $("#title").value,
+        color: $("#color").value,
+      });
+  },
+  cell: (i) => {
+    if (p.state === "running") throw Error("请先暂停再编辑");
+    const r = p.board.rows[i];
+    dialog(
+      "<h2>" +
+        esc(r.week + " · " + r.sector) +
+        '</h2><label>金额（元）</label><input id="value" value="' +
+        r.cents / 100 +
+        '"><p id="preview"></p><small>确认后，表格、图和自动摘要将更新，手写内容保留。原文件不变。</small>',
+    );
+    const preview = () => {
+      try {
+        const rows = structuredClone(p.board.rows);
+        rows[i].cents = money($("#value").value);
+        $("#preview").textContent = metrics(rows).summary;
+      } catch (e) {
+        $("#preview").textContent = e.message;
+      }
+    };
+    $("#value").oninput = preview;
+    preview();
+    submit = () => send({ action: "board", index: Number(i), value: $("#value").value });
+  },
+};
+function fail(e) {
+  if (modal.open && $("#invalid")) {
+    $("#invalid").textContent = e.message || String(e);
+    $("#invalid").hidden = false;
+  } else toast(e.message || String(e));
+}
+async function closeDrawer(){
+  if(drawerSave)await drawerSave();
+  modal.close();
+}
+modal.addEventListener("cancel",e=>{
+  if(!drawerSave)return;
+  e.preventDefault();closeDrawer().catch(fail);
+});
+document.addEventListener("click", async (e) => {
+  if(drawerSave&&e.target===modal){
+    const rect=modal.getBoundingClientRect();
+    if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom){
+      e.preventDefault();try{await closeDrawer();}catch(err){fail(err);}return;
+    }
+  }
+  const b = e.target.closest("[data-do]");
+  if (!b) return;
+  e.preventDefault();
+  const k = b.dataset.do;
+  try {
+    if(drawerSave&&modal.contains(b))await drawerSave();
+    await (actions[k] ? actions[k](b.dataset.id) : send({ action: k }));
+  } catch (e) {
+    fail(e);
+  }
+});
+modal.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await submit();
+    if(!drawerSave)modal.close();
+  } catch (err) {
+    fail(err);
+  }
+});
+modal.addEventListener("close", () => {
+  if(!modal.open){if(signInWait&&$("#accountWait")){signInWait.active=false;signInWait=null;api({action:"accountCancel"}).catch(()=>{});}resetDrawer();modal.innerHTML = "";}
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "files") loadFiles(e.target.files).catch(fail);
+  if(e.target.id==="projectFiles") (async()=>{
+    const target=p.id;
+    for(const f of [...e.target.files]){
+      if(f.size>(native?6*1024*1024:900000))throw Error("文件过大（桌面最大 6 MB）");
+      const bytes=new Uint8Array(await f.arrayBuffer());let raw="";
+      for(let i=0;i<bytes.length;i+=32768)raw+=String.fromCharCode(...bytes.subarray(i,i+32768));
+      if(p?.id!==target)throw Error("项目已切换，请重新添加");
+      await send({action:"attachFile",name:f.name,content:btoa(raw)});
+    }
+    toast("附件已保存到项目文件夹");
+  })().catch(fail);
+});
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  if ($("#goal")) loadFiles(e.dataTransfer.files).catch(fail);
+});
+document.addEventListener("input",e=>{if(e.target.id==="update")refreshComposer(true);});
+document.addEventListener("mousedown",e=>{if(e.target.closest('[data-do="slashPick"]'))e.preventDefault();});
+document.addEventListener("keydown", (e) => {
+  if(e.target.id==="update"&&!modal.open&&!e.isComposing&&e.keyCode!==229){
+    const menu=$("#commands"),open=menu&&!menu.hidden,match=open?slashContext(e.target):null;
+    if(match&&["ArrowDown","ArrowUp"].includes(e.key)){e.preventDefault();commandIndex=(commandIndex+(e.key==="ArrowDown"?1:-1)+match.suggestions.length)%match.suggestions.length;refreshComposer();return;}
+    if(match&&e.key==="Escape"){e.preventDefault();commandDismissed=true;refreshComposer();return;}
+    if(match&&(e.key==="Tab"||e.key==="Enter"&&!e.shiftKey&&!e.metaKey&&!e.ctrlKey)){e.preventDefault();pickCommand(match.suggestions[commandIndex].name);return;}
+    if(e.key==="Enter"&&!e.shiftKey&&(runtimePrefs.sendKey==="enter"||e.metaKey||e.ctrlKey)){e.preventDefault();actions.chatSend().catch(fail);return;}
+  }
+  if(e.isComposing||e.keyCode===229)return;
+  if (e.metaKey && e.key === "n" && !modal.open) {
+    e.preventDefault();
+    home();
+  }
+  if (e.key === "Enter" && !e.shiftKey && (e.metaKey || e.ctrlKey) && !modal.open && railView==="projects") {
+    e.preventDefault();
+    Promise.resolve()
+      .then(() => (p ? actions.chatSend() : actions.create()))
+      .catch(fail);
+  }
+});
+runtimeReady.then(()=>send({ action: "get" })).catch(fail);
+setInterval(async()=>{if(!accountState.account&&!relayState.projects.length)return;try{
+ const old=JSON.stringify(relayState.projects);cacheRelay(await api({action:"collabCached"}));
+ if(JSON.stringify(relayState.projects)!==old){
+  if(p?.remote&&!busy){
+   const row=relayProject(p.id);if(!row){if(modal.open)modal.close();home();return;}
+   const rev=p.rev;p=remoteShape(row);if(p.rev!==rev&&!modal.open)project();if($("#cloudSettings")&&modal.open)renderCloudSettings();
+  }else if(p&&!p.remote){const row=relayState.projects.find(x=>x.localId===p.id);p.collaboration=row||null;if($("#cloudSettings")&&modal.open)renderCloudSettings();}
+  sidebar();
+ }
+}catch{}},2400);
+setInterval(() => {
+  if (!busy && ((!modal.open && (p?.room || p?.chatting || (!p?.remote&&localProjects.some((x) => x.sharing||["running","pausing","queued"].includes(x.state))))) || (modal.open && $("#groupSettings") && p?.room)))
+    send({ action: "get" }).catch(fail);
+}, 650);
+
+let swipeAt=0;page.addEventListener("wheel",e=>{if(!e.target.closest?.(".flowViewport")&&railView==="projects"&&p&&Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>25&&Date.now()-swipeAt>600){const tabs=["results","chat","plan"];const i=tabs.indexOf(tab);const next=tabs[Math.max(0,Math.min(2,i+Math.sign(e.deltaX)))];if(next!==tab){swipeAt=Date.now();actions.tab(next);}}},{passive:true});

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Octo · 工作台</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="rail"><div id="railBrand"></div><button data-do="projects" title="项目" aria-label="项目"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 9h18"/></svg></button><button data-do="diagnose" title="测试本地 Agent" aria-label="测试本地 Agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></button><button data-do="mobileAccess" title="手机远程控制" aria-label="手机远程控制"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 18.5h4"/></svg></button><button data-do="userMenu" title="用户" aria-label="用户"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="3.3"/><path d="M4.5 20v-1.2a7.5 7.5 0 0 1 15 0V20"/><circle cx="12" cy="12" r="10" stroke-opacity=".27"/></svg></button></div>
+<aside>
+  <div id="brand"></div>
+  <div class="listHead"><input id="search" type="search" placeholder="搜索项目" aria-label="搜索项目"><button id="new" data-do="home" title="新建项目" aria-label="新建项目"></button></div>
+  <div class="cap">我的项目</div>
+  <nav id="list" aria-label="我的项目"></nav>
+  
+  <div id="projectDivider" role="separator" aria-label="调整项目列表宽度" aria-orientation="vertical" tabindex="0" title="拖动调整宽度 · 双击恢复默认"></div>
+</aside>
+<main id="page"><p>正在打开工作台…</p></main>
+<div id="contextMenu" class="popMenu" role="menu" hidden></div>
+<dialog id="modal"></dialog><div id="toast" hidden></div>
+<script type="module" src="/app.js"></script>
+</body></html>

@@ -1,0 +1,458 @@
+import { randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  readFileSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+  accessSync,
+  constants,
+  realpathSync,
+  statSync,
+  existsSync,
+} from "node:fs";
+
+const jobs = new Set();
+export function stopAgents() {
+  for (const stop of jobs) stop(true);
+}
+const home = homedir();
+const dirs = [
+  "/usr/local/bin",
+  "/opt/homebrew/bin",
+  join(home, ".local/bin"),
+  join(home, ".opencode/bin"),
+  join(home, ".claude/local"),
+  "/usr/bin",
+  "/bin",
+  "/usr/sbin",
+  "/sbin",
+];
+const deep = "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh";
+const gemini = "/Applications/Gemini.app/Contents/Helpers/agy";
+const buddy =
+  "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/dist/codebuddy-lite-wb.mjs";
+export function dshRoute(desktop, backend) {
+  const section = desktop.split(/^- id: /m).find((s) => s.startsWith("agent-default-model "));
+  const provider = section?.match(/^    provider: (magpie(?:-responses)?) *$/m)?.[1];
+  const model = section?.match(/^    model: ([a-zA-Z0-9_/.-]{1,150}) *$/m)?.[1];
+  if (!provider || !model || !backend.includes("\n      " + provider + ":")) return "";
+  return (
+    "- id: agent-default-model\n  config:\n    provider: " +
+    provider +
+    "\n    model: " +
+    model +
+    "\n"
+  );
+}
+function route() {
+  const read = (d) => readFileSync(join(home, ".dsh/profiles", d, "cordis.patch.yml"), "utf8");
+  try {
+    return dshRoute(read("desktop"), read("headless"));
+  } catch {
+    return "";
+  }
+}
+function buddyGroup() {
+  try {
+    return readFileSync(join(home, ".workbuddy/models.json"), "utf8").includes('"group/group"');
+  } catch {
+    return false;
+  }
+}
+const names = {
+  gemini: "Gemini",
+  workbuddy: "WorkBuddy",
+  codex: "Codex",
+  dsh: "DeepSeek Harness",
+  opencode: "OpenCode",
+  claude: "Claude Code",
+};
+function binary(id) {
+  if (!Object.hasOwn(names, id)) return;
+  if (id === "workbuddy") return existsSync(buddy) ? process.execPath : undefined;
+  if (id === "gemini") return existsSync(gemini) ? gemini : undefined;
+  const paths = dirs.map((d) => join(d, id));
+  if (id === "dsh") paths.unshift(deep);
+  return paths.find((f) => {
+    try {
+      accessSync(f, constants.X_OK);
+      return statSync(f).isFile();
+    } catch {
+      return false;
+    }
+  });
+}
+const validModel = v => typeof v === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_:/.-]{0,149}$/.test(v);
+const uniqueModels = xs => [...new Set(xs.filter(validModel))];
+const localJson = path => JSON.parse(readFileSync(join(home,path),"utf8"));
+const geminiSettings = join(home,".gemini/antigravity-cli/magpie-settings.json");
+// Read the locally configured IDs only. Do not log or return connection details.
+export function geminiModelIds(cfg) {
+  return uniqueModels([...Object.keys(cfg?.customModelsConfig?.customModels||{}),cfg?.model]);
+}
+export function opencodeModelIds(cfg, pluginText="") {
+  const providers=cfg?.provider||cfg?.providers||{};
+  const manual=Object.entries(providers).flatMap(([k,v])=>Object.keys(v?.models||{}).map(m=>k+"/"+m));
+  let dynamic=[];
+  // Magpie's generated plugin includes its fallback model catalogue in a JSON literal.
+  // Parse data, never execute the plugin or return the credential fields.
+  if(providers.magpie&&pluginText)try{
+    const literal=pluginText.split(/\r?\n/).find(l=>l.startsWith("const M = "))?.slice(10).trim().replace(/;$/,"");
+    const snapshot=JSON.parse(literal);
+    const entries=cfg.providers?(snapshot.v2||snapshot.v1):(snapshot.v1||snapshot.v2);
+    if(Array.isArray(entries))dynamic=entries.filter(x=>validModel(x?.id)).map(x=>"magpie/"+x.id);
+  }catch{}
+  return uniqueModels([cfg?.model,...manual,...dynamic]);
+}
+// DSH takes separate provider and model IDs. Match only Magpie providers and
+// model id entries under their models section in the actual headless profile.
+export function dshModelIds(text) {
+  const result=[];
+  let provider="",providerIndent=-1,modelsIndent=-1;
+  for(const line of String(text||"").split(/\r?\n/)){
+    if(!line.trim()||line.trimStart().startsWith("#"))continue;
+    const indent=line.length-line.trimStart().length;
+    if(provider&&indent<=providerIndent){provider="";modelsIndent=-1;}
+    if(modelsIndent>=0&&indent<=modelsIndent)modelsIndent=-1;
+    const p=line.match(/^\s{6}(magpie(?:-responses)?):\s*$/);
+    if(p){provider=p[1];providerIndent=indent;continue;}
+    if(provider&&line.match(/^\s*models:\s*$/)){modelsIndent=indent;continue;}
+    if(provider&&modelsIndent>=0&&indent===modelsIndent+2){
+      const m=line.match(/^\s*- id:\s*["']?([A-Za-z0-9_./:-]+)["']?\s*$/);
+      if(m&&validModel(m[1]))result.push(provider+"/"+m[1]);
+    }
+  }
+  return uniqueModels(result);
+}
+export function dshSelectedOverlay(model, available) {
+  if(!available.includes(model))throw Error("所选模型未在 DeepSeek Harness 的后台配置中发现");
+  const slash=model.indexOf("/"), provider=model.slice(0,slash), id=model.slice(slash+1);
+  if(!/^magpie(?:-responses)?$/.test(provider)||!validModel(id))throw Error("模型路由无效");
+  return "- id: agent-default-model\n  config:\n    provider: "+provider+"\n    model: "+id+"\n";
+}
+export function modelIds(id) {
+  try {
+    if (id === "codex") return uniqueModels(localJson(".codex/models_cache.json").models.filter(x=>x.visibility!=="hide").map(x=>x.slug));
+    if (id === "workbuddy") return uniqueModels(localJson(".workbuddy/models.json").map(x=>"custom-local:"+x.id));
+    if (id === "gemini") return geminiModelIds(localJson(".gemini/antigravity-cli/magpie-settings.json"));
+    if (id === "dsh") return dshModelIds(readFileSync(join(home,".dsh/profiles/headless/cordis.patch.yml"),"utf8"));
+    if (id === "opencode") {
+      let plugin="";try{plugin=readFileSync(join(home,".config/opencode/plugins/magpie-models.js"),"utf8");}catch{}
+      return opencodeModelIds(localJson(".config/opencode/opencode.json"),plugin);
+    }
+  } catch {}
+  return [];
+}
+// Only extract whitelisted model identifiers, never print credential/config data.
+export function describeAgent(id, requested = "") {
+  let configured="", provider="";
+  if(validModel(requested)) configured=requested;
+  try {
+    if(id==="codex") {
+      const top=readFileSync(join(home,".codex/config.toml"),"utf8").split(/^\s*\[/m)[0];
+      provider=top.match(/^\s*model_provider\s*=\s*["']([a-zA-Z0-9_.-]+)["']/m)?.[1]||"";
+      if(!configured) configured=top.match(/^\s*model\s*=\s*["']([a-zA-Z0-9_:/.-]+)["']/m)?.[1]||"";
+    } else if(id==="dsh" && configured) {
+      const i=configured.indexOf("/");if(i>0){provider=configured.slice(0,i);configured=configured.slice(i+1);}
+    } else if(id==="dsh" && !configured) {
+      const overlay=route();
+      configured=overlay.match(/^    model: (.+)$/m)?.[1]||"";
+      provider=overlay.match(/^    provider: (.+)$/m)?.[1]||"";
+    } else if(id==="workbuddy"&&!configured&&buddyGroup()) {
+      configured="custom-local:group/group";provider="custom-local";
+    } else if(id==="opencode"&&!configured) {
+      configured=JSON.parse(readFileSync(join(home,".config/opencode/opencode.json"),"utf8")).model||"";
+    }
+  } catch {}
+  return {agent:id,agentName:names[id]||id,requested:validModel(requested)?requested:"",configured:validModel(configured)?configured:"",provider:validModel(provider)?provider:""};
+}
+export function catalog() {
+  return [
+    ...Object.entries(names).map(([id, name]) => ({ id, name, ready: !!binary(id), models: modelIds(id) })),
+    {
+      id: "agy",
+      name: "Antigravity",
+      ready: false,
+      reason: existsSync("/Applications/Antigravity.app") ? "仅检测到桌面版" : "未接入",
+    },
+  ];
+}
+export function agentModel(id) {
+  if (!binary(id)) throw Error("没有找到可用的本地 Agent，请检查安装或更换主 Agent。");
+  return { agent: id, model: names[id], base: "agent:" + id, source: "agent" };
+}
+export function command(id, session) {
+  if (session && !/^[a-zA-Z0-9][a-zA-Z0-9_-]{3,159}$/.test(session))
+    throw Error("本地会话编号无效");
+  switch (id) {
+    case "gemini":
+      return [
+        "--disable-slash-commands",
+        "--output-format",
+        "text",
+        ...(session ? ["--conversation", session] : []),
+      ];
+    case "workbuddy":
+      return [
+        buddy,
+        ...(buddyGroup() ? ["--model", "custom-local:group/group"] : []),
+        "-p",
+        "--verbose",
+        "--output-format",
+        "stream-json",
+        ...(session ? ["--resume", session] : []),
+      ];
+    case "codex":
+      return [
+        "exec",
+        "--sandbox",
+        "workspace-write",
+        ...(session ? ["resume"] : []),
+        "--skip-git-repo-check",
+        "--json",
+        ...(session ? [session] : []),
+        "-",
+      ];
+    case "dsh":
+      return [
+        "headless",
+        "--json",
+        "--permission-mode",
+        "workspace-write",
+        ...(session ? ["--session-id", session] : []),
+        "-",
+      ];
+    case "opencode":
+      return ["run", "--format", "json", ...(session ? ["--session", session] : [])];
+    case "claude":
+      return [
+        "-p",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        ...(session ? ["--resume", session] : []),
+      ];
+    default:
+      throw Error("未知主 Agent");
+  }
+}
+export function parseEvent(id, v, state, progress) {
+  const item = v.item;
+  // Trust protocol metadata only, not model names printed in generated text.
+  if(["thread.started","turn.started","turn.completed","system","assistant","result","status","final","step_finish","text","message"].includes(v.type)) {
+    const declared=v.model||v.model_id||v.modelID||v.message?.model||v.part?.modelID||v.part?.model?.modelID;
+    if(validModel(declared)) state.reportedModel=declared;
+  }
+  const session =
+    v.conversation_id ||
+    v.conversationId ||
+    v.thread_id ||
+    v.sessionId ||
+    v.sessionID ||
+    v.session_id;
+  if (typeof session === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{3,159}$/.test(session))
+    state.session = session;
+  if (v.type === "error" || v.type === "turn.failed" || v.is_error || v.reason?.kind === "error")
+    state.error = JSON.stringify(v).slice(0, 2000);
+  if (id === "gemini" || id === "workbuddy") {
+    if (v.type === "result") {
+      state.text =
+        typeof v.result === "string" ? v.result : v.result?.text || v.response || state.text;
+      state.complete = true;
+      if (v.status === "error" || v.subtype?.startsWith("error"))
+        state.error = JSON.stringify(v).slice(0, 1800);
+    }
+    if (v.type === "assistant") {
+      const blocks = v.message?.content;
+      if (Array.isArray(blocks)) {
+        const text = blocks
+          .filter((b) => b.type === "text")
+          .map((b) => b.text)
+          .join("");
+        if (text) state.text = text;
+      }
+      progress("正在处理任务");
+    }
+    if (v.type === "message" && v.role === "assistant" && typeof v.content === "string")
+      state.text = (v.delta ? state.text || "" : "") + v.content;
+    if (v.type === "tool_use") progress("正在使用本地工具");
+  } else if (id === "codex") {
+    if (v.type === "item.completed" && item?.type === "agent_message") state.text = item.text;
+    if (v.type === "item.started" && item?.type === "command_execution")
+      progress("正在执行本地命令");
+    if (v.type === "item.completed" && item?.type === "command_execution")
+      progress("已执行本地命令");
+    if (item?.type === "file_change" && v.type === "item.completed") progress("已处理文件变更");
+    if (v.type === "turn.completed") state.complete = true;
+  } else if (id === "dsh") {
+    if (v.type === "status" && v.phase === "step_start")
+      progress("正在处理第 " + Number(v.step) + " 步");
+    if (v.type === "final") {
+      state.text = v.text;
+      state.complete = true;
+    }
+  } else if (id === "opencode") {
+    if (v.type === "text" && v.part?.text) {
+      state.text = v.part.text;
+      state.complete = true;
+    }
+    if (v.type === "tool_use") progress("正在使用本地工具");
+  } else if (id === "claude") {
+    if (v.type === "result") {
+      state.text = v.result;
+      state.complete = true;
+    }
+    if (v.type === "assistant") progress("正在处理任务");
+  }
+}
+function failure(detail) {
+  if (/MISSING_CREDENTIAL/.test(detail))
+    return "DeepSeek Harness 后台缺少模型凭据。请在 Harness 中配置官方模型后重试，或点「更换主 Agent」选择 Codex。Octo 不会自动转交其他服务的密钥。";
+  if (
+    /MISSING_CREDENTIAL|authentication required|unauthorized|login|log in|sign in|401|api.key/i.test(
+      detail,
+    )
+  )
+    return "请在对应 Agent 中登录或配置模型，再继续。";
+  if (/session.*not found|unknown session|no rollout/i.test(detail))
+    return "原会话已找不到，请在主 Agent 设置中重建会话。";
+  if (/permission denied|not permitted|access denied/i.test(detail))
+    return "本地 Agent 缺少权限，请检查项目目录和 Agent 设置。";
+  if (/quota|rate limit|429/i.test(detail)) return "本地 Agent 的可用额度不足或调用过快。";
+  return "本地 Agent 未正常交付，请检查它自己的登录、网络与默认模型。";
+}
+export function runAgent({ id, cwd, session, prompt, signal, progress, model, readOnly = false, launch = spawn }) {
+  signal.throwIfAborted();
+  const file = binary(id);
+  if (!file || realpathSync(cwd) !== cwd || !statSync(cwd).isDirectory())
+    throw Error("请检查 Agent 安装和项目目录。");
+  const args = command(id, session);
+  if (model) {
+    if (!modelIds(id).includes(model)) throw Error("所选模型未在本地 Agent 配置中发现，请刷新或跟随默认设置。");
+    if (id === "codex") args.splice(1, 0, "--model", model);
+    else if (id === "opencode") args.splice(1, 0, "--model", model);
+    else if (id === "gemini") args.push("--settings",geminiSettings,"--model",model);
+    else if (id === "workbuddy") {
+      const i = args.indexOf("--model");
+      if (i >= 0) args[i + 1] = model;
+      else args.splice(1, 0, "--model", model);
+    }
+  }
+  if (readOnly && id === "codex") args[args.indexOf("--sandbox") + 1] = "read-only";
+  return new Promise((resolve, reject) => {
+    let scratch, inputFile;
+    if (id === "gemini") {
+      const name = "octo-input-" + randomUUID() + ".txt";
+      inputFile = join(cwd, name);
+      writeFileSync(inputFile, prompt, { mode: 0o600, flag: "wx" });
+      args.push(
+        "--print=请先读取当前目录的 " +
+          name +
+          " 这份临时任务单。按其中要求完成任务并直接返回答案，不要编辑任务单。若无法读取只回答 NO_INPUT。",
+      );
+    }
+
+    if (id === "dsh") {
+      const overlay = model?dshSelectedOverlay(model,modelIds("dsh")):route();
+      if (overlay) {
+        scratch = mkdtempSync(join(tmpdir(), "octo-route-"));
+        const path = join(scratch, "model.yml");
+        writeFileSync(path, overlay, { mode: 0o600 });
+        args.splice(0, 1, "--profile", "headless", "--patch", path);
+        progress(model?"使用项目指定的 DeepSeek Harness 模型":"沿用 DeepSeek Harness 桌面版的 Magpie 模型组");
+      }
+    }
+    const child = launch(file, args, {
+      cwd,
+      shell: false,
+      detached: true,
+      stdio: ["pipe", "pipe", "pipe"],
+      env: {
+        HOME: home,
+        PATH: dirs.join(":"),
+        TMPDIR: tmpdir(),
+        LANG: "en_US.UTF-8",
+        USER: process.env.USER || home.split("/").pop(),
+        SHELL: "/bin/zsh",
+      },
+    });
+    let buffer = "",
+      diagnostics = "",
+      stopped = false;
+    const state = {};
+    function stop(force = false) {
+      if (stopped && force !== true) return;
+      stopped = true;
+      if (child.pid) {
+        const kill = (s) => {
+          try {
+            process.kill(-child.pid, s);
+          } catch {}
+        };
+        if (force === true) return kill("SIGKILL");
+        kill("SIGTERM");
+        setTimeout(() => kill("SIGKILL"), 1500).unref();
+      }
+    }
+    jobs.add(stop);
+    signal.addEventListener("abort", stop, { once: true });
+    const line = (s) => {
+      if (stopped || !s.trim()) return;
+      let v;
+      try {
+        v = JSON.parse(s);
+      } catch {
+        return;
+      }
+      if (v && typeof v === "object") {
+        parseEvent(id, v, state, progress);
+      }
+    };
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (s) => {
+      buffer += s;
+      if (id === "gemini") {
+        if (buffer.length > 4000000) stop();
+        return;
+      }
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const l of lines) line(l);
+      if (buffer.length > 4000000) stop();
+    });
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (s) => {
+      diagnostics = (diagnostics + s).slice(-4000);
+    });
+    child.stdin.on("error", () => {});
+    child.on("error", () => reject(Error("无法启动本地 Agent，请检查安装。")));
+    child.on("close", (code) => {
+      if (inputFile)
+        try {
+          rmSync(inputFile, { force: true });
+        } catch {}
+      if (scratch) rmSync(scratch, { recursive: true, force: true });
+      jobs.delete(stop);
+      signal.removeEventListener("abort", stop);
+      if (stopped) return reject(Error("本地 Agent 已停止或输出过大。"));
+      if (id === "gemini") {
+        state.text = buffer.trim();
+        state.complete = !!state.text;
+        if (state.text.includes("NO_INPUT")) return reject(Error("Gemini 未读取任务内容。"));
+      } else line(buffer);
+      if (
+        code !== 0 ||
+        state.error ||
+        !state.complete ||
+        typeof state.text !== "string" ||
+        !state.text.trim()
+      )
+        return reject(Error(failure(state.error || diagnostics)));
+      resolve({ text: state.text.trim(), session: state.session || session, reportedModel: state.reportedModel||"" });
+    });
+    child.stdin.end(id === "gemini" ? "" : prompt + "\n");
+  });
+}

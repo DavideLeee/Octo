@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,rmSync,mkdirSync,symlinkSync,realpathSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {setTimeout as delay} from 'node:timers/promises';
+import {normalizeWorkflow,taskNode,checkedArtifacts,invalidateWorkflow} from '../src/workflow.mjs';
+import {deliverableView} from '../src/deliverables.mjs';
+import {workflowMarkup,workflowLayout} from '../web/workflow-view.js';
+import {doneMarkup} from '../web/deliverable-view.js';
+import {superStep} from '../src/super.mjs';
+import {api} from '../src/server.mjs';
+const dir=t=>{const p=realpathSync(mkdtempSync(join(tmpdir(),'octo-workflow-')));t.after(()=>rmSync(p,{recursive:true,force:true}));return p};
+const node=(id,role,maxRuns=1,kind='task')=>({id,title:id,role,maxRuns,kind,purpose:'工作：'+id,criteria:'真实文件'});
+const graph=()=>({nodes:[node('strategist','Strategist',3),node('a','实验员 A',3),node('b','独立审查员',3),node('review','Core',1,'decision'),node('end','Core',1,'milestone')],edges:[{from:'strategist',to:'a',kind:'next'},{from:'strategist',to:'b',kind:'next'},{from:'a',to:'review',kind:'next'},{from:'b',to:'review',kind:'next'},{from:'review',to:'strategist',kind:'loop',label:'未达到阈值',maxRounds:3},{from:'review',to:'end',kind:'branch',label:'通过'}]});
+test('structured graph: parallel levels, bounded return, invalid routes and safe text',()=>{
+ const f=normalizeWorkflow(graph()),layout=workflowLayout(f);
+ assert.equal(layout.positions.get('a').y,layout.positions.get('b').y);
+ assert.notEqual(layout.positions.get('a').x,layout.positions.get('b').x);
+ const html=workflowMarkup({workflow:f,workflowProgress:[{nodeId:'a',state:'running',agent:'codex',model:'model-x'},{nodeId:'a',state:'accepted'}]});
+ assert.match(html,/flowEdge loop/);assert.match(html,/Strategist/);assert.match(html,/model-x/);assert.match(html,/最多 3 轮/);
+ assert.throws(()=>normalizeWorkflow({...graph(),edges:[{from:'a',to:'missing'}]}),/不存在/);
+ assert.throws(()=>normalizeWorkflow({...graph(),edges:[{from:'a',to:'b'},{from:'b',to:'a'}]}),/形成环/);
+ assert.throws(()=>normalizeWorkflow({...graph(),edges:[...graph().edges,{from:'review',to:'end',kind:'loop',maxRounds:2,label:'bad'}]}),/循环入口/);
+ assert.throws(()=>taskNode({workflow:f,workflowProgress:[]},'a'),/前置任务/);
+ assert.throws(()=>taskNode({workflow:f,workflowProgress:Array.from({length:3},()=>({nodeId:'a',state:'accepted'}))},'a'),/轮上限/);
+ const revised={workflow:f,workflowProgress:[{nodeId:'strategist',state:'accepted'}]};invalidateWorkflow(revised);assert.equal(taskNode(revised,'strategist').id,'strategist');assert.throws(()=>taskNode(revised,'a'),/前置任务/);
+});
+test('real artifacts verified, secondary files folded, no path in shared view',t=>{
+ const root=dir(t),paper=join(root,'results.md'),log=join(root,'debug.txt');writeFileSync(paper,'results');writeFileSync(log,'log');
+ const outside=dir(t);writeFileSync(join(outside,'hidden.md'),'test');const link=join(root,'link.md');symlinkSync(join(outside,'hidden.md'),link);
+ const artifacts=checkedArtifacts([{file:'results.md',title:'最终成果',purpose:'可复核报告',evidence:'已测试',primary:true},{file:'bogus.md',primary:true}],[paper,log,link]);
+ assert.equal(artifacts.length,1);
+ const p={workspace:{folder:root},doneOverview:{conclusion:'真实结果',verified:['已测试'],gaps:['待补充']},accepted:[{task:'验收',reason:'已核对',files:[paper,log,link],artifacts}]};
+ const v=deliverableView(p);assert.equal(v.primary.length,1);assert.equal(v.primary[0].name,'results.md');assert.equal(v.remaining.find(f=>f.name==='link.md').exists,false);
+ assert.match(doneMarkup({...p,deliverables:v}),/最终成果/);assert.match(doneMarkup({...p,deliverables:v}),/其他已交付文件/);
+ assert.ok(!JSON.stringify(deliverableView(p,{shared:true})).includes(root));
+});
+test('batch executes independent helpers concurrently, actual outputs accepted and rounds counted',async t=>{
+ const root=dir(t),roles={core:{agent:'codex',model:''},dispatcher:{agent:'codex',model:''},helpers:[{agent:'codex',model:''}],retries:3,preference:'质量'};
+ let phase=0,active=0,peak=0;
+ const e={save(){},runAgent:async args=>{
+   if(args.prompt.includes('你是 Octo 唯一项目负责人'))return {text:JSON.stringify(++phase===1?{decision:'task',reason:'独立研究',workflow:{...graph(),edges:graph().edges.filter(x=>x.kind!=="loop"&&x.from!=="strategist")},tasks:[{nodeId:'a',task:'试验'},{nodeId:'b',task:'独立复核'}]}:{decision:'accept',reason:'核对交付',artifacts:[{file:'result-A.md',title:'实验报告',purpose:'核心成果',evidence:'真实文件',primary:true}],doneOverview:{conclusion:'研究完成'}})};
+   if(args.prompt.includes('你只负责为指定业务角色'))return {text:JSON.stringify({index:0,reason:'适合',brief:'交付报告'})};
+   active++;peak=Math.max(peak,active);await delay(25);writeFileSync(join(args.cwd,args.prompt.includes('实验员 A')?'result-A.md':'result-B.md'),'evidence');active--;return {text:'{"summary":"已交付实际报告"}'};
+ }};
+ const p={id:'test',goal:'研究',instructions:[],events:[],steps:[{title:'core',kind:'core'}],cursor:0,roles,workspace:{folder:root},calls:0,limit:30,helperParallelism:2,state:'running'};
+ const signal=new AbortController().signal;
+ const step=await superStep(e,p,p.steps[0],signal);assert.equal(step.insert[0].kind,'batch');
+ const batch=await superStep(e,p,step.insert[0],signal);assert.equal(peak,2);assert.equal(p.delivery.failed,false);assert.equal(p.delivery.branches.length,2);
+ await superStep(e,p,batch.insert[0],signal);assert.deepEqual(p.accepted[0].nodeIds,['a','b']);assert.equal(p.workflowProgress.filter(x=>x.state==='accepted').length,2);assert.equal(deliverableView(p).primary[0].name,'result-A.md');
+});
+test('global runtime preferences persist and reject invalid values',async t=>{
+ const root=dir(t),run=api(root);const r=await run({action:'runtimePreferences',patch:{maxProjects:5,helperParallelism:3,callLimit:300,retries:4,sendKey:'mod-enter',defaultFolder:root,keepAwake:false}});
+ assert.equal(r.preferences.maxProjects,5);assert.equal((await api(root)({action:'runtimePreferences'})).preferences.defaultFolder,root);
+ await assert.rejects(async()=>run({action:'runtimePreferences',patch:{helperParallelism:9}}),/超出范围/);
+});
+test('iterative experiment: Core requests another round, accepts both, then hits declared bound',async t=>{
+ const root=dir(t),roles={core:{agent:'codex',model:''},dispatcher:{agent:'codex',model:''},helpers:[{agent:'codex',model:''}],retries:2,preference:'质量'};
+ const flow={nodes:[node('strategy','Strategist',2),node('review','Core',1,'decision')],edges:[{from:'strategy',to:'review',kind:'next'},{from:'review',to:'strategy',kind:'loop',label:'证据不足',maxRounds:2}]};
+ let phase=0;
+ const e={save(){},runAgent:async a=>{
+  if(a.prompt.includes('你是 Octo 唯一项目负责人')){phase++;return {text:JSON.stringify(phase%2===1?{decision:'task',reason:'继续验证新假设',nodeId:'strategy',task:'本轮试验',...(phase===1?{workflow:flow}:{})}:{decision:'accept',reason:'核对本轮交付'})};}
+  if(a.prompt.includes('你只负责选择临时帮手'))return {text:'{"index":0,"reason":"擅长","brief":"执行本轮试验"}'};
+  writeFileSync(join(a.cwd,'experiment.txt'),'result');return {text:'{"summary":"本轮实验已交付"}'};
+ }};
+ const p={goal:'实验迭代',instructions:[],events:[],steps:[{title:'Core',kind:'core'}],cursor:0,roles,workspace:{folder:root},calls:0,limit:30,state:'running'},signal=new AbortController().signal;
+ let step=p.steps[0];for(let i=0;i<8;i++){const r=await superStep(e,p,step,signal);step=r.insert[0];}
+ assert.equal(p.accepted.length,2);assert.equal(p.workflowProgress.filter(x=>x.state==='accepted').length,2);
+ await assert.rejects(()=>superStep(e,p,step,signal),/轮上限/);
+});
