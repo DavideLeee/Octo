@@ -76,6 +76,18 @@ jobs:
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
           "$hash  Octo-$ver-windows-setup.exe" | Out-File -Encoding ascii "$exe.sha256"
 
+      - name: Verify installed build with a simulated WorkBuddy CLI
+        shell: pwsh
+        run: |
+          $ver = node -p "require('./package.json').version"
+          $exe = "dist\Octo-$ver-windows-setup.exe"
+          $folder = Join-Path $env:RUNNER_TEMP 'Octo install check'
+          $setup = Start-Process -FilePath $exe -ArgumentList "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /DIR=`"$folder`"" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Setup failed" }
+          if (!(Test-Path "$folder\Octo.exe")) { throw "Launcher missing" }
+          & "$folder\runtime\node.exe" test\installed-buddy.mjs "$folder"
+          if ($LASTEXITCODE -ne 0) { throw "Installed WorkBuddy adapter failed" }
+
       - name: Upload Windows Setup installer to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

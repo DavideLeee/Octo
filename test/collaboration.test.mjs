@@ -33,6 +33,7 @@ test('three accounts, two independent project hosts, private invites, full histo
  const host=a.d({action:'new',title:'Cross-network project',goal:'Original goal',draft:true,agent:'codex',folder:root}).project;
  for(let i=0;i<115;i++)a.d({action:'chat',id:host.id,text:'History '+i,ask:false});
  const shared=(await a.d({action:'collabEnable',local:host.id})).project;
+ assert.equal((await a.d({action:'collabEnable',local:host.id})).project.id,shared.id);
  assert.equal(shared.isHost,true);assert.equal(shared.isOwner,true);
  await a.d({action:'collabSync'});
  // The phone uses its own verified same-account session, not a desktop device or bearer exposed to JavaScript.

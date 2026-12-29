@@ -6,7 +6,7 @@ const clip=(x,n=500)=>typeof x==='string'?x.slice(0,n):'';
 export function deliverableView(p,{outputs=[],shared=false}={}){
  const root=p.workspace?.folder,accepted=new Map(),groups=[];
  for(const [i,a] of (p.accepted||[]).entries()){
-  const group={id:a.id||'legacy-'+i,title:clip(a.task||a.reason||'交付 '+(i+1),120),reason:clip(a.reason||a.coreSummary||'',900),summary:clip(a.summary,2400),recheck:!!a.recheck,time:a.time||0,files:[]};
+  const group={id:a.id||'legacy-'+i,nodeIds:(a.nodeIds||[]).filter(id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(id)),title:clip(a.task||a.reason||'交付 '+(i+1),120),reason:clip(a.reason||a.coreSummary||'',900),summary:clip(a.summary,2400),recheck:!!a.recheck,time:a.time||0,files:[]};
   for(const path of a.files||[]){
    if(typeof path!=='string'||accepted.has(path))continue;
    const ann=a.artifacts?.find(x=>x.path===path),name=basename(path);

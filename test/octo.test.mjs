@@ -1083,7 +1083,7 @@ test("public update channel validates signed-in-independent release metadata and
  const local=versionStatus("0.9.3","0.9.3","0.9.3");
  const release=tag=>({tag_name:"v"+tag,draft:false,prerelease:false,assets:[{name:"Octo-"+tag+"-macos-arm64.zip"},{name:"Octo-"+tag+"-macos-arm64.zip.sha256"}]});
  for(const [tag,status] of [["0.9.4","available"],["0.9.3","current"],["0.9.2","development"]]){
-  const r=await onlineVersionInfo({local,fetcher:async(url,opts)=>{assert.equal(url,"https://api.github.com/repos/DavideLeee/Octo/releases/latest");assert.equal(opts.redirect,"error");return Response.json(release(tag))}});
+  const r=await onlineVersionInfo({local,platform:"darwin",fetcher:async(url,opts)=>{assert.equal(url,"https://api.github.com/repos/DavideLeee/Octo/releases/latest");assert.equal(opts.redirect,"error");return Response.json(release(tag))}});
   assert.equal(r.status,status);assert.equal(r.online,true);
  }
  const unavailable=await onlineVersionInfo({local,fetcher:async()=>Response.json({tag_name:"v99.9.9",assets:[]})});

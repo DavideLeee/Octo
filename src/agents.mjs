@@ -1,3 +1,4 @@
+import {locateBuddy} from "./discovery.mjs";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
@@ -39,11 +40,10 @@ const dirs = isWin
       "/bin",
       "/usr/sbin",
       "/sbin",
+      ...(process.env.PATH||"").split(":").filter(d=>d.startsWith("/")),
     ];
 const deep = "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh";
 const gemini = "/Applications/Gemini.app/Contents/Helpers/agy";
-const buddy =
-  "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/cli/dist/codebuddy-lite-wb.mjs";
 export function dshRoute(desktop, backend) {
   const section = desktop.split(/^- id: /m).find((s) => s.startsWith("agent-default-model "));
   const provider = section?.match(/^    provider: (magpie(?:-responses)?) *$/m)?.[1];
@@ -80,16 +80,21 @@ const names = {
   opencode: "OpenCode",
   claude: "Claude Code",
 };
-function binary(id) {
+function binary(id, buddy) {
+  if(id==="workbuddy")return (buddy??locateBuddy()).entry ? process.execPath : undefined;
   if (!Object.hasOwn(names, id)) return;
   if (!isWin) {
-    if (id === "workbuddy") return existsSync(buddy) ? process.execPath : undefined;
-    if (id === "gemini") return existsSync(gemini) ? gemini : undefined;
+
+    if (id === "gemini" && existsSync(gemini)) return gemini;
   }
   const exts = isWin ? [".exe", ".cmd", ".bat", ""] : [""];
   const paths = [];
-  if (!isWin && id === "dsh") paths.push(deep);
-  for (const d of dirs) for (const ext of exts) paths.push(join(d, id + ext));
+  if(id==="codex"){
+    if(isWin && process.env.LOCALAPPDATA)paths.push(join(process.env.LOCALAPPDATA,"Programs","Codex","resources","codex.exe"));
+    if(!isWin)paths.push("/Applications/Codex.app/Contents/Resources/codex",join(home,"Applications/Codex.app/Contents/Resources/codex"));
+  }
+  if (!isWin && id === "dsh" && existsSync(deep)) return deep;
+  for (const d of [...dirs].reverse()) for (const ext of [...exts].reverse()) paths.unshift(join(d, id + ext));
   return paths.find((f) => {
     try {
       if (!isWin) accessSync(f, constants.X_OK);
@@ -102,6 +107,12 @@ function binary(id) {
 }
 export function resolveLaunchSpec(file, args, platform = process.platform, env = process.env) {
   if (platform === "win32" && /\.(cmd|bat)$/i.test(file)) {
+    // cmd /s strips the outer quote pair. Keep individual paths intact, including spaced usernames.
+    if([file,...args].some(x=>/["%\r\n]/.test(x)))throw Error("命令路径包含不支持的字符，请使用独立安装的 Agent。");
+    if([file,...args].some(x=>/[\s&|<>^()]/.test(x))){
+      const quoted=[file,...args].map(x=>'"'+x+'"').join(' ');
+      return {command:env.ComSpec||"cmd.exe",args:["/d","/v:off","/s","/c",'"'+quoted+'"'],windowsHide:true,windowsVerbatimArguments:true};
+    }
     return {
       command: env.ComSpec || "cmd.exe",
       args: ["/d", "/s", "/c", file, ...args],
@@ -116,6 +127,8 @@ export function agentSpawnEnv(platform = process.platform, env = process.env) {
     for (const k of ["SystemRoot", "ComSpec", "PATH", "Path", "PATHEXT", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "HOME", "ProgramFiles", "ProgramFiles(x86)"]) {
       if (env[k] !== undefined) out[k] = env[k];
     }
+    out.PATH = [join(process.execPath,".."),out.PATH||out.Path].filter(Boolean).join(";");
+    delete out.Path;
     out.LANG = "en_US.UTF-8";
     return out;
   }
@@ -131,6 +144,23 @@ export function agentSpawnEnv(platform = process.platform, env = process.env) {
 const validModel = v => typeof v === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_:/.-]{0,149}$/.test(v);
 const uniqueModels = xs => [...new Set(xs.filter(validModel))];
 const localJson = path => JSON.parse(readFileSync(join(home,path),"utf8"));
+const codexHome=process.env.CODEX_HOME||join(home,".codex");
+export function codexOptions(cache, configured="") {
+  const models=Array.isArray(cache?.models)?cache.models.filter(x=>x&&x.visibility!=="hide"&&validModel(x.slug)):[];
+  const efforts=Object.fromEntries(models.map(x=>[x.slug,[...new Set((Array.isArray(x.supported_reasoning_levels)?x.supported_reasoning_levels:[]).map(y=>typeof y==="string"?y:y?.effort).filter(y=>typeof y==="string"&&/^[a-z][a-z0-9_-]{0,23}$/.test(y)))]]));
+  return {models:uniqueModels([...models.map(x=>x.slug),configured]),efforts,defaultModel:validModel(configured)?configured:""};
+}
+function codexCatalog(){
+  let cache;
+  try{cache=JSON.parse(readFileSync(join(codexHome,"models_cache.json"),"utf8"))}catch{}
+  return codexOptions(cache,describeAgent("codex").configured);
+}
+export function effortArgs(agent,model,effort,entry){
+  if(!effort)return [];
+  const id=model||entry?.defaultModel;
+  if(agent!=="codex"||typeof effort!=="string"||!Array.isArray(entry?.efforts?.[id])||!entry.efforts[id].includes(effort))throw Error("当前模型不支持此思考强度，请刷新或跟随默认设置。");
+  return ["-c","model_reasoning_effort="+effort];
+}
 const geminiSettings = join(home,".gemini/antigravity-cli/magpie-settings.json");
 // Read the locally configured IDs only. Do not log or return connection details.
 export function geminiModelIds(cfg) {
@@ -178,10 +208,12 @@ export function dshSelectedOverlay(model, available) {
 }
 export function modelIds(id) {
   try {
-    if (id === "codex") return uniqueModels(localJson(".codex/models_cache.json").models.filter(x=>x.visibility!=="hide").map(x=>x.slug));
+    if (id === "codex") return codexCatalog().models;
     if (id === "workbuddy") return uniqueModels(localJson(".workbuddy/models.json").map(x=>"custom-local:"+x.id));
+    if (id === "gemini" && !existsSync(gemini)) return uniqueModels([localJson(".gemini/settings.json")?.model?.name]);
     if (id === "gemini") return geminiModelIds(localJson(".gemini/antigravity-cli/magpie-settings.json"));
     if (id === "dsh") return dshModelIds(readFileSync(join(home,".dsh/profiles/headless/cordis.patch.yml"),"utf8"));
+    if (id === "claude") return uniqueModels([localJson(".claude/settings.json")?.model]);
     if (id === "opencode") {
       let plugin="";try{plugin=readFileSync(join(home,".config/opencode/plugins/magpie-models.js"),"utf8");}catch{}
       return opencodeModelIds(localJson(".config/opencode/opencode.json"),plugin);
@@ -195,7 +227,7 @@ export function describeAgent(id, requested = "") {
   if(validModel(requested)) configured=requested;
   try {
     if(id==="codex") {
-      const top=readFileSync(join(home,".codex/config.toml"),"utf8").split(/^\s*\[/m)[0];
+      const top=readFileSync(join(codexHome,"config.toml"),"utf8").split(/^\s*\[/m)[0];
       provider=top.match(/^\s*model_provider\s*=\s*["']([a-zA-Z0-9_.-]+)["']/m)?.[1]||"";
       if(!configured) configured=top.match(/^\s*model\s*=\s*["']([a-zA-Z0-9_:/.-]+)["']/m)?.[1]||"";
     } else if(id==="dsh" && configured) {
@@ -213,8 +245,10 @@ export function describeAgent(id, requested = "") {
   return {agent:id,agentName:names[id]||id,requested:validModel(requested)?requested:"",configured:validModel(configured)?configured:"",provider:validModel(provider)?provider:""};
 }
 export function catalog() {
+  const buddy=locateBuddy();
   return [
-    ...Object.entries(names).map(([id, name]) => ({ id, name, ready: !!binary(id), models: modelIds(id) })),
+    ...Object.entries(names).map(([id, name]) => ({ id, name, ready: !!binary(id,buddy), ...(id==="codex"?codexCatalog():{models:modelIds(id)}),
+      ...(id==="workbuddy"?{reason:buddy.entry?"已找到 WorkBuddy 内置命令行":buddy.desktop?"已检测到桌面版，未找到内置命令行。请更新 WorkBuddy 或选择安装目录。":"未找到 WorkBuddy。请启动一次后刷新，或选择安装目录。"}:{}) })),
     {
       id: "agy",
       name: "Antigravity",
@@ -227,7 +261,7 @@ export function agentModel(id) {
   if (!binary(id)) throw Error("没有找到可用的本地 Agent，请检查安装或更换主 Agent。");
   return { agent: id, model: names[id], base: "agent:" + id, source: "agent" };
 }
-export function command(id, session) {
+export function command(id, session, buddyEntry) {
   if (session && !/^[a-zA-Z0-9][a-zA-Z0-9_-]{3,159}$/.test(session))
     throw Error("本地会话编号无效");
   switch (id) {
@@ -240,7 +274,7 @@ export function command(id, session) {
       ];
     case "workbuddy":
       return [
-        buddy,
+        ...((buddyEntry||locateBuddy().entry)?[buddyEntry||locateBuddy().entry]:[]),
         ...(buddyGroup() ? ["--model", "custom-local:group/group"] : []),
         "-p",
         "--verbose",
@@ -388,13 +422,17 @@ function failure(detail) {
   const info = classifyError(detail);
   return Object.assign(Error(info.message), { octoError: info.kind });
 }
-export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}, model, readOnly = false, images = [], launch = spawn, executable, timeoutMs = 900000, idleTimeoutMs }) {
+export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}, model, effort, readOnly = false, images = [], launch = spawn, executable, timeoutMs = 900000, idleTimeoutMs }) {
   signal.throwIfAborted();
-  const file = executable || binary(id);
+  const buddy = id==="workbuddy" ? locateBuddy() : null;
+  const file = executable || binary(id,buddy);
   const canonicalCwd = realpathSync(cwd);
   if (!file || (!isWin && canonicalCwd !== cwd) || (isWin && canonicalCwd.toLowerCase() !== cwd.toLowerCase()) || !statSync(cwd).isDirectory())
     throw Error("请检查 Agent 安装和项目目录。");
-  const args = command(id, session);
+  const args = command(id, session, buddy?.entry);
+  const nativeGemini=id==="gemini" && file!==gemini && !executable;
+  if(nativeGemini)args.splice(0,args.length,"--output-format","text","-p","Read the task from standard input.",...(session?["--resume",session]:[]));
+  if(effort)args.splice(1,0,...effortArgs(id,model,effort,codexCatalog()));
   const validImages = Array.isArray(images)
     ? images
         .filter((img) => typeof img === "string" && /\.(?:png|jpe?g|webp)$/i.test(img) && existsSync(img))
@@ -406,8 +444,9 @@ export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}
   if (model) {
     if (!modelIds(id).includes(model)) throw Error("所选模型未在本地 Agent 配置中发现，请刷新或跟随默认设置。");
     if (id === "codex") args.splice(1, 0, "--model", model);
+    else if (id === "claude") args.push("--model",model);
     else if (id === "opencode") args.splice(1, 0, "--model", model);
-    else if (id === "gemini") args.push("--settings",geminiSettings,"--model",model);
+    else if (id === "gemini") args.push(...(nativeGemini?[]:["--settings",geminiSettings]),"--model",model);
     else if (id === "workbuddy") {
       const i = args.indexOf("--model");
       if (i >= 0) args[i + 1] = model;
@@ -417,7 +456,7 @@ export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}
   if (readOnly && id === "codex") args[args.indexOf("--sandbox") + 1] = "read-only";
   return new Promise((resolve, reject) => {
     let scratch, inputFile;
-    if (id === "gemini") {
+    if (id === "gemini" && !nativeGemini) {
       const name = "octo-input-" + randomUUID() + ".txt";
       inputFile = join(cwd, name);
       writeFileSync(inputFile, prompt, { mode: 0o600, flag: "wx" });
@@ -444,8 +483,9 @@ export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}
       shell: false,
       detached: !isWin,
       windowsHide: !!spec.windowsHide,
+      windowsVerbatimArguments: !!spec.windowsVerbatimArguments,
       stdio: ["pipe", "pipe", "pipe"],
-      env: agentSpawnEnv(),
+      env: {...agentSpawnEnv(),...(id==="codex"&&process.env.CODEX_HOME?{CODEX_HOME:codexHome}:{})},
     });
     let buffer = "",
       diagnostics = "",
@@ -568,6 +608,6 @@ export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}
         return reject(failure(state.error || diagnostics));
       resolve({ text: state.text.trim(), session: state.session || session, reportedModel: state.reportedModel||"" });
     });
-    child.stdin.end(id === "gemini" ? "" : prompt + "\n");
+    child.stdin.end(id === "gemini" && !nativeGemini ? "" : prompt + "\n");
   });
 }

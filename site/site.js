@@ -56,7 +56,7 @@
         const ver = m[1];
         const assets = rel.assets || [];
         const macAsset = assets.find((a) => a.name === `Octo-${ver}-macos-arm64.dmg`) || assets.find((a) => a.name === `Octo-${ver}-macos-arm64.zip`);
-        const winAsset = assets.find((a) => a.name === `Octo-${ver}-windows-setup.exe`) || assets.find((a) => a.name === `Octo-${ver}-windows.zip`);
+        const winAsset = assets.find((a) => a.name === `Octo-${ver}-windows-setup.exe`);
         if (macAsset?.browser_download_url) dlMac.forEach((a) => a.setAttribute("href", macAsset.browser_download_url));
         if (winAsset?.browser_download_url) dlWin.forEach((a) => a.setAttribute("href", winAsset.browser_download_url));
         if (macAsset || winAsset) verNodes.forEach((n) => { n.textContent = "v" + ver; });
@@ -96,8 +96,23 @@
   const status='<small class="state s'+project+'">'+p[1]+'</small>';
   const summary='<div class="reply"><b>Octo</b><p>'+p[4]+'</p></div>';
   const chat='<div class="bubble">'+p[3]+'</div>'+summary+(asked.has(project)?'<div class="bubble">'+p[5]+'</div><p>'+p[6]+'</p>':'<button class="ask" data-ask>'+p[5]+' ↗</button>');
-  const done='<h3>'+tr('已经交付|Delivered')+'</h3><p>'+p[7]+'</p><div class="files">'+p.slice(8,10).map(x=>'<span>▤　'+x+'</span>').join('')+'</div><details><summary>'+tr('查看负责人复核记录|Review notes')+'</summary>'+summary+'</details>';
-  const plan='<p>'+p[15]+'</p><div class="route"><div>Core · '+p[10]+'</div>↓<small>'+tr('调度助手分派两项并行工作|Dispatcher assigns two parallel tasks')+'</small><section><div>'+p[11]+'</div><div>'+p[12]+'</div></section>↓<div>↺ Core · '+p[13]+'</div>↓<div>'+p[14]+'</div></div>';
+  const sample=[
+   {count:4,events:[
+    ['16:42','已验收|Accepted','核对帮手|Reviewer','各区合计 200 万，和总表一致。|Regional totals now match the 2m overall.'],
+    ['16:21','退回修改|Returned','汇总帮手|Analyst','少算了 19 万线上订单，已要求重算。|190k in online orders missing. Recount requested.']
+   ],next:[]},
+   {count:3,events:[
+    ['14:26','退回修改|Returned','排版帮手|Designer','手机上标题挡住了人脸，改放到照片下方。|Move captions below portraits to keep faces visible.'],
+    ['13:50','已验收|Accepted','建站帮手|Developer','首页和三个相册可以预览了。|Homepage and three galleries ready for preview.']
+   ],next:[['执行中|Running','在窄屏上复查每一张竖版照片。|Check every portrait on a narrow screen.'],['通过后|If approved','打包整站文件，保留原图。|Package the site and keep the originals.']]},
+   {count:2,events:[
+    ['10:18','需要你决定|Decision needed','核对帮手|Reviewer','最后一个月缺两条记录。|Two records missing for the last month.'],
+    ['09:54','已验收|Accepted','研究帮手|Researcher','统一起始月份后，前 35 个月的曲线与原图一致。|The first 35 months match after aligning start dates.']
+   ],next:[['补齐数据后|If data arrives','重算最后一个月，并与原图对照。|Recalculate the last month and compare it with the paper.'],['如果没有新数据|Without new data','保留虚线和差异说明，等你确认后交付。|Keep the dashed line and discrepancy note for approval.']]}
+  ][project];
+  const card=(tag,body,meta='',time='')=>'<article class="sampleCard"><div><b>'+tr(tag)+'</b> '+(meta?tr(meta):'')+(time?'<time>'+time+'</time>':'')+'</div>'+tr(body)+'</article>';
+  const done='<div class="sampleProgress"><span>'+tr('计划任务已验收|Planned tasks accepted')+' '+sample.count+' / 4</span><strong>'+sample.count*25+'%</strong></div><progress value="'+sample.count+'" max="4"></progress><p>'+p[7]+'</p><div class="files">'+p.slice(8,10).map(x=>'<span>▤　'+x+'</span>').join('')+'</div><small>'+tr('最近进展 · 北京时间|Recent activity · Beijing time')+'</small>'+sample.events.map(([time,tag,meta,body])=>card(tag,body,meta,time)).join('')+'<details><summary>'+tr('查看负责人复核记录|Review notes')+'</summary>'+summary+'</details>';
+  const plan='<h3>'+tr('接下来|Up next')+'</h3><p>'+p[15]+'</p>'+sample.next.map(([tag,body])=>card(tag,body)).join('')+'<details><summary>'+tr('完整路线与验收标准|Full plan and review criteria')+'</summary><div class="route"><div>Core · '+p[10]+'</div>↓<small>'+tr('调度助手分派两项并行工作|Dispatcher assigns two parallel tasks')+'</small><section><div>'+p[11]+'</div><div>'+p[12]+'</div></section>↓<div>↺ Core · '+p[13]+'</div>↓<div>'+p[14]+'</div></div></details>';
   desk.innerHTML='<div class="inbox"><strong>Octo</strong>'+projects.map((item,i)=>button('pick',i,'<i class="av a'+i+'">'+['▥','◩','∿'][i]+'</i><span>'+tr(item[0])+'<small>'+tr(item[2])+'</small></span>',i===project)).join('')+'</div><div class="work"><div class="toolbar"><strong>'+p[0]+'</strong>'+status+'</div><div class="views">'+tabs.map((x,i)=>button('view',i,x+' · '+tr(['成果|Results','对话|Updates','计划|Next'][i]),tab===i)).join('')+'</div><div class="inside" aria-live="polite">'+[done,chat,plan][tab]+'</div></div>';
  }
  desk.addEventListener('click',e=>{

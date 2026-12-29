@@ -1,8 +1,12 @@
-# Octo 0.9.5 · Mac / Windows / 手机工作台
+# Octo 0.9.22 · Mac / Windows / 手机工作台
 
 **官方网站：** https://octodesk.cn （使用文档：https://octodesk.cn/docs · 手机版：https://auth.octodesk.cn/mobile）
 
-**打开项目里的 Octo.app（Mac）或 Octo.vbs（Windows）。** 桌面版使用已安装的 Node.js 22.18 及以上版本；手机端无需下载安装包或同一 Wi-Fi，打开 https://auth.octodesk.cn/mobile 即可添加到主屏幕并公网远程指挥电脑上的项目。无需安装 Orca。
+从[官网](https://octodesk.cn/#download)下载 macOS 安装镜像或 Windows 安装程序。两种安装包都内置 Node.js，Windows 便携 ZIP 需要另装 Node.js 22.18 及以上。手机请打开 https://auth.octodesk.cn/mobile 。
+
+在「测试本地 Agent」刷新安装列表。Windows 上找不到 WorkBuddy 时，点 WorkBuddy 并选择包含 WorkBuddy.exe 的目录。选择 Codex 主模型后，可按本机模型实际提供的档位设置思考强度。
+
+Done 先展示已验收任务的比例和最近三次进展。这个比例按任务数计算，不预测剩余时间。Plan 先显示当前和接下来的工作，展开后可以查看分支与返工条件。
 
 ## 从旧版升级
 
@@ -104,7 +108,7 @@
 在新建页点击「测试本地 Agent」。找到程序后仍要测试登录和模型。每次点击测试会使用该账号发送一个随机短问题。测试在单独的临时目录进行，正常结束后清理。测试通过表示拿到了预期答案，具体读写、联网与桌面操作仍受各自权限限制。
 
 - Gemini 使用 Gemini.app 自带的 agy。每轮在项目目录写入仅本人可读的临时任务单，回复后删除。若目录同步到云端，临时文件也可能被同步。它使用 Octo 的项目记录衔接各轮，不接管桌面已有的聊天。
-- WorkBuddy 使用 WorkBuddy.app 内置的 CodeBuddy。检测到自定义 group/group 时选用该模型组，否则使用其默认配置。不是另一款 WorkBuddy AI。
+- WorkBuddy 使用 Mac 或 Windows 桌面版内置的 CodeBuddy。检测到自定义 group/group 时选用该模型组，否则使用其默认配置。不是另一款 WorkBuddy AI。
 - DeepSeek Harness 若桌面默认使用 Magpie 且后台已配置相同渠道，Octo 会临时传入该渠道与模型名称。密钥仍由 Harness 自己读取。请保持 Magpie 运行。手动换模型后重新测试即可。
 
 ## 0.8.5 项目对话与工作交接

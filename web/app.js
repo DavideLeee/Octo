@@ -1,4 +1,4 @@
-import {doneMarkup} from "./deliverable-view.js";
+import {doneMarkup,planGlance} from "./deliverable-view.js";
 import {workflowMarkup} from "./workflow-view.js";
 import { sample, metrics, amount, money, conflict } from "./report.js";
 const $ = (s) => document.querySelector(s);
@@ -559,7 +559,7 @@ function updateNewAgentSummary(){
   if(!target)return;
   if(newRoles?.core.agent!==agent)newRoles=defaultNewRoles(agent);
   const core=newRoles?.core;
-  target.textContent=core?(agents.find(x=>x.id===core.agent)?.name||core.agent)+(core.model?" · "+core.model:""):"Octo";
+  target.textContent=core?(agents.find(x=>x.id===core.agent)?.name||core.agent)+(core.model?" · "+core.model:"")+(core.effort?" · "+effortLabel(core.effort):""):"Octo";
 }
 function agentView() {
   const on=!!$("#agent")?.value;
@@ -568,21 +568,44 @@ function agentView() {
   updateNewAgentSummary();
   folderLine();
 }
+function effortLabel(key){
+  const en=prefs.language==="en";
+  const labels={none:["关闭","Off"],minimal:["最低","Minimal"],low:["低","Low"],medium:["中","Medium"],high:["高","High"],xhigh:["超高","Extra high"],max:["最大","Max"],ultra:["极高","Ultra"],persistent:["持续","Persistent"]};
+  return labels[key]?.[+en]||key;
+}
+function effortRow(id){
+  const label=prefs.language==="en"?"Reasoning effort":"思考强度";
+  return '<label class="settingRow effortRow" hidden><span>'+label+'</span><select id="'+id+'" aria-label="'+label+'"></select></label>';
+}
+function refreshEffort(id,agent,model,selected="",locked=false){
+  const input=$("#"+id),entry=agents.find(a=>a.id===agent);
+  const options=entry?.efforts?.[model||entry.defaultModel];
+  const levels=Array.isArray(options)?options:[];
+  input.parentElement.hidden=!levels.length;
+  input.disabled=locked||!levels.length;
+  input.innerHTML='<option value="">'+(prefs.language==="en"?"Use default":"跟随默认")+'</option>'+levels.map(v=>'<option value="'+esc(v)+'">'+esc(effortLabel(v))+' · '+esc(v)+'</option>').join("");
+  input.value=levels.includes(selected)?selected:"";
+}
 function selectNewAgents(){
   const ready=agents.filter(a=>a.ready);
   const current=newRoles?.core.agent===$("#agent").value?newRoles:defaultNewRoles($("#agent").value);
   const listOptions=(selected,allowEmpty=false)=> (allowEmpty?'<option value="">'+esc(t("仅本地记录"))+'</option>':"")+ready.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===selected?"selected":"")+'>'+esc(a.name)+'</option>').join("");
   const roleRow=(k,label)=>'<div class="newRoleRow"><span>'+esc(label)+'</span><div><select id="new-role-'+k+'" aria-label="'+esc(label)+'">'+listOptions(current?.[k]?.agent||"",k==="chat")+(k==="core"?'<option value="">Octo · '+esc(t("本地模式"))+'</option>':"")+'</select><select id="new-model-'+k+'" aria-label="'+esc(label)+' model"></select></div></div>';
-  dialog('<div class="newAgentDialog"><h2>'+esc(t("Agent 配置"))+'</h2>'+roleRow("core","Core Agent")+roleRow("dispatcher","Dispatcher Agent")+roleRow("chat","Chat Agent")+'<div class="newRoleHelpers"><h3>Sub Agents</h3>'+ready.map(a=>'<label class="newHelper"><input type="checkbox" data-new-helper="'+esc(a.id)+'" '+(current?.helpers.some(h=>h.agent===a.id)?"checked":"")+'><span>'+esc(a.name)+'</span><select data-new-helper-model="'+esc(a.id)+'" aria-label="'+esc(a.name)+' model"></select></label>').join("")+'</div><div class="newNativeActions" hidden>'+btn("settings",esc(t("配置原生 API")),"flat")+'</div><div class="newAgentFooter">'+btn("diagnose",esc(t("测试本地 Agent")),"flat")+'</div></div>');
+  dialog('<div class="newAgentDialog"><h2>'+esc(t("Agent 配置"))+'</h2>'+roleRow("core","Core Agent")+effortRow("new-effort")+roleRow("dispatcher","Dispatcher Agent")+roleRow("chat","Chat Agent")+'<div class="newRoleHelpers"><h3>Sub Agents</h3>'+ready.map(a=>'<label class="newHelper"><input type="checkbox" data-new-helper="'+esc(a.id)+'" '+(current?.helpers.some(h=>h.agent===a.id)?"checked":"")+'><span>'+esc(a.name)+'</span><select data-new-helper-model="'+esc(a.id)+'" aria-label="'+esc(a.name)+' model"></select></label>').join("")+'</div><div class="newNativeActions" hidden>'+btn("settings",esc(t("配置原生 API")),"flat")+'</div><div class="newAgentFooter">'+btn("diagnose",esc(t("测试本地 Agent")),"flat")+'</div></div>');
   const createOptions=(id,selected="")=>'<option value="">'+esc(t("跟随默认模型"))+'</option>'+(ready.find(a=>a.id===id)?.models||[]).map(m=>'<option value="'+esc(m)+'" '+(m===selected?"selected":"")+'>'+esc(m)+'</option>').join("");
   for(const k of ["core","dispatcher","chat"]){
     const select=$("#new-role-"+k),model=$("#new-model-"+k);
     select.value=current?.[k]?.agent||"";
     if(k==="dispatcher"&&!select.value)select.value=ready[0]?.id||"";
     model.innerHTML=createOptions(select.value,current?.[k]?.model);model.disabled=!select.value;
+    if(k==="core"){
+      refreshEffort("new-effort",select.value,model.value,current?.core?.effort);
+      model.onchange=()=>refreshEffort("new-effort",select.value,model.value);
+    }
     select.onchange=()=>{
       model.innerHTML=createOptions(select.value);model.disabled=!select.value;
       if(k==="core"){
+        refreshEffort("new-effort",select.value,model.value);
         if(select.value){
           for(const other of ["dispatcher","chat"]){
             const r=$("#new-role-"+other),m=$("#new-model-"+other);
@@ -606,6 +629,7 @@ function selectNewAgents(){
   enableRoles();
   submit=()=>{
     const core={agent:$("#new-role-core").value,model:$("#new-model-core").value};
+    if($("#new-effort").value)core.effort=$("#new-effort").value;
     if(!core.agent){$("#agent").value="";newRoles=null;agentView();return;}
     const role=k=>({agent:$("#new-role-"+k).value,model:$("#new-model-"+k).value});
     const helpers=[...modal.querySelectorAll("[data-new-helper]:checked")].map(el=>({agent:el.dataset.newHelper,model:[...modal.querySelectorAll("[data-new-helper-model]")].find(m=>m.dataset.newHelperModel===el.dataset.newHelper).value}));
@@ -946,7 +970,7 @@ function pickCommand(name) {
 function invocationLabel(row) {
   if(!row)return "";
   const model=row.reportedModel?row.reportedModel+" · 已报告":row.requested?row.requested+" · 指定":row.configured?row.configured+" · 配置":row.agent==="local"?"无模型":"默认模型未报告";
-  return [row.agentName||row.agent,row.role,model].filter(Boolean).join(" / ");
+  return [row.agentName||row.agent,row.role,model,row.effort?effortLabel(row.effort)+" · "+row.effort:""].filter(Boolean).join(" / ");
 }
 function callRecords(p) {
   const ids=p.identity||{};
@@ -993,7 +1017,9 @@ function project() {
   const old=$("#feed"), prevInput=$("#update");
   if(!same) tab="chat";
   const scroll=same?$(".panel")?.scrollTop||0:0;
-  const panelOpen=same?[...page.querySelectorAll(".panel details")].map(d=>d.open):[];const graphScroll=same?$(".flowViewport")?.scrollLeft||0:0;const previousTab=page.dataset.tab;page.dataset.tab=tab;
+  const foldName=d=>d.dataset.fold||d.dataset.step||d.querySelector("summary")?.textContent;
+  const panelOpen=new Set(same?[...page.querySelectorAll(".panel details[open]")].map(foldName):[]);
+  const digestOptions={en:prefs.language==="en",zone:activeTimeZone()||"Asia/Shanghai"};const graphScroll=same?$(".flowViewport")?.scrollLeft||0:0;const previousTab=page.dataset.tab;page.dataset.tab=tab;
   const input=same&&prevInput?prevInput.value:chatDrafts.get(p.id)||"";
   if(same&&prevInput)chatDrafts.set(p.id,prevInput.value);
   const focus=same&&document.activeElement===prevInput;
@@ -1024,11 +1050,12 @@ function project() {
     (!running&&next?.kind==="perform"?'<div class="opReview">'+esc(next.title)+btn("skipControl","跳过")+'</div>':"")+
     (!running&&next?.kind==="papers"?'<label>检索词</label><input id="paperQuery" value="'+esc(next.terms||p.query)+'">':"")+
     '<div class="chatCompose"><div id="commands" class="commandMenu" role="listbox" aria-label="项目指令" hidden></div><textarea id="update" maxlength="4000" aria-label="消息" aria-controls="commands" aria-expanded="false" placeholder="与 Octo 对话，或输入 / 使用项目指令" rows="1"></textarea><div class="composeTools"><div class="row"><input type="file" id="projectFiles" hidden multiple>'+(p.remote?"":btn("projectAttach",plus,"flat iconbtn"))+'<button type="button" class="flat slashButton" data-do="commandMenu" title="项目指令">/</button></div><div class="row"><small class="composeHint">'+(runtimePrefs.sendKey==="mod-enter"?"⌘ / Ctrl ↵ 发送":"Shift ↵ 换行")+'</small><button type="button" data-do="chatSend" class="sendCircle" aria-label="发送" title="发送 (Enter)" disabled>↑</button></div></div></div></div>':
-    '<div class="panel standalone"><h2>'+(tab==="results"?"已经完成":"接下来")+'</h2><p class="projectGoal">'+esc(p.goal)+'</p>'+
-    (tab==="results"?doneMarkup(p)+report+'<details class="workHistory"><summary>详细执行记录</summary>'+results+'</details>'+btn("print","打印 / PDF","flat"):
-    (p.narrating?'<p class="donePending">正在按新风格重写计划说明…</p>':'')+(p.corePlanSummary?'<section class="coreNarrative"><div class="summaryMeta">最后更新 '+esc(formatFullTime(p.corePlanSummary.time))+'</div>'+prose(p.corePlanSummary.text)+(p.corePlanSummary.stale?'<p class="muted">这是上一次计划，正在等待最新同步。</p>':"")+'</section>':p.roles?'<p class="muted">正在整理接下来的安排…</p>':'<p>'+esc(news)+'</p>')+'<h3>执行路线</h3>'+workflowMarkup({...p,graphScale:prefs.font/100})+(p.criteria?.length?'<details class="workHistory"><summary>验收标准 <span>'+p.criteria.length+'</span></summary><ul>'+p.criteria.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul></details>':"")+(p.superPlan?.length?'<details class="workHistory"><summary>执行记录</summary>'+steps+'</details>':""))+'</div>');
+    '<div class="panel standalone"><div class="digestPage">'+
+    (tab==="results"?doneMarkup(p,digestOptions)+'<details data-fold="history" class="workHistory"><summary>'+(digestOptions.en?'Activity and reports':'执行记录与报告')+'</summary>'+report+results+btn("print","打印 / PDF","flat")+'</details>':
+    planGlance(p,digestOptions)+'<details class="workHistory" data-fold="route"><summary>'+(digestOptions.en?'Full plan and review criteria':'完整路线与验收标准')+'</summary><p class="projectGoal">'+esc(p.goal)+'</p>'+
+    (p.narrating?'<p class="donePending">正在按新风格重写计划说明…</p>':'')+(p.corePlanSummary?'<section class="coreNarrative"><div class="summaryMeta">最后更新 '+esc(formatFullTime(p.corePlanSummary.time))+'</div>'+prose(p.corePlanSummary.text)+(p.corePlanSummary.stale?'<p class="muted">这是上一次计划，正在等待最新同步。</p>':"")+'</section>':p.roles?'<p class="muted">正在整理接下来的安排…</p>':'<p>'+esc(news)+'</p>')+'<h3>执行路线</h3>'+workflowMarkup({...p,graphScale:prefs.font/100})+(p.criteria?.length?'<details class="workHistory"><summary>验收标准 <span>'+p.criteria.length+'</span></summary><ul>'+p.criteria.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul></details>':"")+(p.superPlan?.length?'<details class="workHistory"><summary>执行记录</summary>'+steps+'</details>':"")+'</details>')+'</div></div>');
   if($("#feed")) $("#feed").scrollTop=keepFeed??$("#feed").scrollHeight;
-  if($(".panel")) {if(previousTab===tab){page.querySelectorAll(".panel details").forEach((d,i)=>{if(panelOpen[i])d.open=true;});if($(".flowViewport"))$(".flowViewport").scrollLeft=graphScroll;$(".panel").scrollTop=scroll;}}
+  if($(".panel")) {if(previousTab===tab){page.querySelectorAll(".panel details").forEach((d,i)=>{if(panelOpen.has(foldName(d)))d.open=true;});if($(".flowViewport"))$(".flowViewport").scrollLeft=graphScroll;$(".panel").scrollTop=scroll;}}
   if($("#update")) {$("#update").value=input;if(focus){$("#update").focus();$("#update").setSelectionRange(caret,caretEnd);}refreshComposer();}
 }
 async function send(a) {
@@ -1138,7 +1165,7 @@ async function navigate(view){
 }
 function diagnosePage(){
   const a=agents.find(x=>x.id===chosenAgent);
-  page.innerHTML='<header class="utilityHeader"><b>测试本地 Agent</b>'+btn("refreshAgents","刷新","flat")+'</header><div class="utilityPage diagnosePage">'+(a?'<div class="utilityProfile"><span class="agentAvatar">'+monitorIcon+'</span><div><h2>'+esc(a.name)+'</h2><p class="muted">'+esc(a.ready?"已检测到本地程序":a.reason||"未检测到程序")+'</p></div></div><section class="utilitySection"><h3>连接测试</h3><div class="testResult" id="probe-'+esc(a.id)+'" role="status">'+esc(probeStates.get(a.id)?.text||"尚未测试")+'</div><button class="primary" type="button" data-do="probe" data-id="'+esc(a.id)+'" '+(a.ready?"":"disabled")+'>运行连接测试</button><p class="muted">发送一个短问题，使用当前 Agent 的账号额度，不发送项目资料。</p></section><section class="utilitySection"><h3>已发现模型</h3>'+((a.models||[]).map(m=>'<div class="utilityRow">'+esc(m)+'</div>').join("")||'<p class="muted">未发现单独的模型列表，将使用 Harness 默认模型。</p>')+'</section>':'<p class="muted">未检测到本地 Agent。</p>')+'</div>';
+  page.innerHTML='<header class="utilityHeader"><b>测试本地 Agent</b>'+btn("refreshAgents","刷新","flat")+'</header><div class="utilityPage diagnosePage">'+(a?'<div class="utilityProfile"><span class="agentAvatar">'+monitorIcon+'</span><div><h2>'+esc(a.name)+'</h2><p class="muted">'+esc(a.reason||(a.ready?"已检测到本地程序":"未检测到程序"))+'</p>'+(isWinHost&&winDesktop&&a.id==="workbuddy"?btn("pickBuddy","选择 WorkBuddy 安装目录","flat"):"")+'</div></div><section class="utilitySection"><h3>连接测试</h3><div class="testResult" id="probe-'+esc(a.id)+'" role="status">'+esc(probeStates.get(a.id)?.text||"尚未测试")+'</div><button class="primary" type="button" data-do="probe" data-id="'+esc(a.id)+'" '+(a.ready?"":"disabled")+'>运行连接测试</button><p class="muted">发送一个短问题，使用当前 Agent 的账号额度，不发送项目资料。</p></section><section class="utilitySection"><h3>已发现模型</h3>'+((a.models||[]).map(m=>'<div class="utilityRow">'+esc(m)+(a.efforts?.[m]?.length?'<small class="muted">'+esc(a.efforts[m].map(effortLabel).join(" · "))+'</small>':"")+'</div>').join("")||'<p class="muted">未发现单独的模型列表，将使用 Harness 默认模型。</p>')+'</section>':'<p class="muted">未检测到本地 Agent。</p>')+'</div>';
   if(a?.ready)actions.probe(a.id,false).catch(fail);
 }
 // Group chat belongs to the selected project, never to a separate navigation view.
@@ -1329,7 +1356,8 @@ const actions = {
 
   diagnose:()=>navigate("diagnose"),
   selectAgent:id=>{chosenAgent=id;sidebar();diagnosePage();},
-  refreshAgents:async()=>{await send({action:"get"});diagnosePage();},
+  pickBuddy:async()=>{const r=await api({action:"pickBuddyWin"});if(r.path)await actions.refreshAgents();},
+  refreshAgents:async()=>{probeStates.clear();await send({action:"get",refreshAgents:true});diagnosePage();},
   probe: async (id, start = true) => {
     while(railView==="diagnose"&&chosenAgent===id){
       const r=await api({action:"checkAgent",agent:id,start});probeStates.set(id,r);
@@ -1393,12 +1421,12 @@ const actions = {
         '<div class="workspaceCompact"><p class="path compactPath">'+esc(p.workspace?.folder||"尚未选择项目文件夹")+'</p><div class="row profileActions">'+btn("choose","工作位置")+'</div></div>'+
       '</div>'+
       '<section class="drawerGroup settingSection">'+toggle("pin","置顶",p.pin)+toggle("mute","免打扰",p.mute)+setting("推进方式",'<select id="runMode"><option value="auto">连续推进</option><option value="step" '+(p.mode==="step"?"selected":"")+'>逐步确认</option></select>')+'</section>'+
-      '<section id="cloudSettings" class="drawerGroup settingSection groupSettings"></section>'+
-      '<section id="groupSettings" class="drawerGroup settingSection groupSettings" data-project="'+esc(p.id)+'"></section>'+
-      '<section class="drawerGroup settingSection"><h3 class="settingCaption">Agent 配置</h3>'+role("core","Core Agent",current.core)+role("dispatcher","Dispatcher Agent",current.dispatcher)+role("chat","Chat Agent",current.chat)+chatStyleBox+'</section>'+
+      '<section class="drawerGroup settingSection"><h3 class="settingCaption">Agent 配置</h3>'+role("core","Core Agent",current.core)+effortRow("core-effort")+role("dispatcher","Dispatcher Agent",current.dispatcher)+role("chat","Chat Agent",current.chat)+chatStyleBox+'</section>'+
       '<section class="drawerGroup settingSection helperSection"><h3 class="settingCaption">Sub Agents · 帮手</h3>'+checks+'</section>'+
       '<section class="drawerGroup settingSection"><h3 class="settingCaption">运行与资源</h3>'+setting("调度偏好",'<select id="preference">'+["质量","速度","成本"].map(k=>'<option '+(current.preference===k?"selected":"")+'>'+k+'</option>').join("")+'</select>')+setting("最大返工次数",'<div class="retryStepper"><button type="button" data-retry-delta="-1" aria-label="减少返工次数">−</button><input id="retries" type="number" min="1" max="5" value="'+(current.retries||3)+'" aria-label="最大返工次数"><button type="button" data-retry-delta="1" aria-label="增加返工次数">+</button></div>')+setting("项目内并行帮手",'<select id="helperParallelism">'+[1,2,3,4].map(v=>'<option value="'+v+'" '+(v===(p.helperParallelism||2)?"selected":"")+'>'+v+'</option>').join("")+'</select>')+setting("运行期限",'<select id="projectDays">'+[[0,"不设期限"],[1,"1 天"],[3,"3 天"],[7,"7 天"]].map(([v,l])=>'<option value="'+v+'" '+(v===(p.days||0)?"selected":"")+'>'+l+'</option>').join("")+'</select>')+
-      '<p class="muted usageNote">已调用 '+p.calls+' 次'+(p.usage?'（Core '+(p.usage.core||0)+' · 调度 '+(p.usage.dispatcher||0)+' · 帮手 '+(p.usage.sub||0)+' · 对话 '+(p.usage.chat||0)+(p.usage.retries?' · 重试 '+p.usage.retries:'')+'）':'')+'。'+(p.deadline?' 期限至 '+esc(formatFullTime(p.deadline))+'。':'')+' 模型来自本机配置；跟随默认模型时以 Harness 实际设置为准。</p><div class="row detailActions">'+btn("diagnose","检测 Agent")+btn("pickSources","选择资料")+(p.calls>=(p.limit||60)-5?btn("increase","增加调用额度"):"")+(p.days?btn("extend","续期 "+p.days+" 天"):"")+(!p.agent?btn("settings","旧版 API 连接"):"")+'</div>'+callRecords(p)+'</section>');
+      '<p class="muted usageNote">已调用 '+p.calls+' 次'+(p.usage?'（Core '+(p.usage.core||0)+' · 调度 '+(p.usage.dispatcher||0)+' · 帮手 '+(p.usage.sub||0)+' · 对话 '+(p.usage.chat||0)+(p.usage.retries?' · 重试 '+p.usage.retries:'')+'）':'')+'。'+(p.deadline?' 期限至 '+esc(formatFullTime(p.deadline))+'。':'')+' 模型来自本机配置；跟随默认模型时以 Harness 实际设置为准。</p><div class="row detailActions">'+btn("diagnose","检测 Agent")+btn("pickSources","选择资料")+(p.calls>=(p.limit||60)-5?btn("increase","增加调用额度"):"")+(p.days?btn("extend","续期 "+p.days+" 天"):"")+(!p.agent?btn("settings","旧版 API 连接"):"")+'</div>'+callRecords(p)+'</section>'+
+      '<section id="cloudSettings" class="drawerGroup settingSection groupSettings"></section>'+
+      '<section id="groupSettings" class="drawerGroup settingSection groupSettings" data-project="'+esc(p.id)+'"></section>');
     modal.classList.add("drawer");
     refreshGroupSettings();renderCloudSettings();
     const locked=["running","pausing","queued"].includes(p.state);
@@ -1411,6 +1439,7 @@ const actions = {
         m.innerHTML='<option value="">跟随当前设置</option>'+(agents.find(a=>a.id===agent)?.models||[]).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
         if(model&&![...m.options].some(o=>o.value===model))m.add(new Option(model,model));
         m.value=model;
+        if(k==="core")refreshEffort("core-effort",agent,model,agent===currentAgent&&model===currentModel?current?.core?.effort:"",locked);
       };
       setModels(currentAgent,currentModel);
       const renderTrigger=()=>{const name=agents.find(a=>a.id===select.value)?.name||select.value|| (k==="chat"?"仅本地记录":"选择 Agent");trigger.querySelector("span").textContent=name+(select.value?" / "+(m.value||"默认"):"");trigger.title=trigger.querySelector("span").textContent;};
@@ -1475,6 +1504,7 @@ const actions = {
       const title=$("#projectName").value.trim(),description=($("#projectDescription")?.value||"").trim(),pin=$("#pin").checked,mute=$("#mute").checked,mode=$("#runMode").value;
       const get=k=>({agent:$("#role-"+k).value,model:$("#model-"+k).value});
       const core=get("core"),dispatcher=get("dispatcher"),chat=get("chat");
+      if($("#core-effort").value)core.effort=$("#core-effort").value;
       const helpers=[...modal.querySelectorAll("[data-helper]:checked")].map(el=>({agent:el.dataset.helper,model:modal.querySelector('[data-helper-model="'+el.dataset.helper+'"]').value}));
       const chatStyle={length:Number($("#chatLength")?.value||1),tone:Number($("#chatTone")?.value||1)};
       return {title,description,pin,mute,mode,chatStyle,helperParallelism:Number($("#helperParallelism")?.value||2),days:Number($("#projectDays")?.value||0),avatar:{...selectedAvatar},roles:{core,dispatcher:dispatcher.agent?dispatcher:core,chat:chat.agent?chat:null,helpers,retries:Number($("#retries").value),preference:$("#preference").value}};

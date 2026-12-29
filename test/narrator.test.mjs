@@ -31,12 +31,14 @@ test("chatStyle defaults to 1/1 (简短 + 大白话) and clamps out-of-range val
 test("Chat Agent narrates Done/Plan asynchronously on Core milestones, honors style sliders, and supports in-chat rewrite without touching Core ledger", async (t) => {
   const root = dir(t);
   const prompts = [];
+  const effortCalls=[];
   let coreRound = 0;
   const dispatch = api(root, {
     wait: 1,
-    catalog: mockCatalog,
+    catalog: mockCatalog.map(x=>x.id==="codex"?{...x,models:["model-a"],efforts:{"model-a":["high"]}}:x),
     runAgent: async (r) => {
       prompts.push(r.prompt);
+      effortCalls.push([r.prompt.includes("你是 Octo 唯一项目负责人"),r.effort]);
       if (r.prompt.includes("Done 与 Plan 对外汇报人")) {
         const input = JSON.parse(r.prompt.slice(r.prompt.lastIndexOf("\n") + 1));
         if (input.style.tone === 3 && input.style.length === 3) {
@@ -117,7 +119,7 @@ test("Chat Agent narrates Done/Plan asynchronously on Core milestones, honors st
     agent: "codex",
     draft: true,
     roles: {
-      core: { agent: "codex", model: "" },
+      core: { agent: "codex", model: "model-a", effort:"high" },
       dispatcher: { agent: "codex", model: "" },
       chat: { agent: "codex", model: "" },
       helpers: [{ agent: "codex", model: "" }],
@@ -137,6 +139,9 @@ test("Chat Agent narrates Done/Plan asynchronously on Core milestones, honors st
   const doneView = dispatch({ action: "get", id: created.id }).project;
   assert.equal(doneView.state, "done");
   assert.equal(doneView.accepted.length, 1);
+  assert.ok(effortCalls.some(([core])=>core));
+  for(const [core,level] of effortCalls)assert.equal(level,core?"high":undefined);
+  assert.ok(doneView.identity.recent.some(r=>r.role==="Core Agent"&&r.effort==="high"));
   assert.match(doneView.coreSummary.text, /不用你管|报告也检查过没问题|你可以直接看结果/);
   assert.match(doneView.corePlanSummary.text, /核心部分|最后收尾/);
   assert.match(doneMarkup(doneView), /不用你管，基本收尾了/);

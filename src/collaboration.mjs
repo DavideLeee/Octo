@@ -49,7 +49,13 @@ export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,au
  const uploadHistory=async(local,l)=>{const p=engine.items.get(local);engine.chatSequence(p);const pending=(p.chat||[]).filter(m=>m.seq>(l.historySeq||0));for(let i=0;i<pending.length;i+=100){const batch=pending.slice(i,i+100);await call('historyUpload',{project:l.cloud,messages:batch.map(safeChatMsg)});l.historySeq=batch.at(-1).seq;save();}};
  const snapshot=id=>{const p=engine.items.get(id);if(!p)throw Error('找不到项目');engine.chatSequence(p);return sharedSnapshot(p,chatting(id));};
  async function enableLocal(localId){
-  if(linkFor(localId))throw Error('已共享或正在切换主机');
+  // Background mobile sync may win the race with the project switch.
+  const existing=linkFor(localId);
+  if(existing){
+   const shared=remote(existing.cloud);
+   if(current()&&existing.account===current().id&&lastAccount===existing.account&&existing.state==='active'&&shared?.host===device().device&&!shared.target)return shared;
+   throw Error('已共享或正在切换主机');
+  }
   const p=engine.items.get(localId);if(!p)throw Error('找不到项目');
   const acct=current();if(!acct)throw Error('请先登录 Octo 账户');
   const cloud=randomUUID(),l={cloud,account:acct.id,state:'staged'};

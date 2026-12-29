@@ -34,7 +34,7 @@ export function versionInfo(check=false){
 
 const releasePage='https://github.com/DavideLeee/Octo/releases';
 const websiteUrl='https://octodesk.cn';
-export async function onlineVersionInfo({fetcher=fetch,local=versionInfo(true)}={}){
+export async function onlineVersionInfo({fetcher=fetch,local=versionInfo(true),platform=process.platform}={}){
   try{
     const response=await fetcher('https://api.github.com/repos/DavideLeee/Octo/releases/latest',{
       headers:{Accept:'application/vnd.github+json','User-Agent':'Octo-desktop'},redirect:'error',signal:AbortSignal.timeout(5000)
@@ -42,9 +42,10 @@ export async function onlineVersionInfo({fetcher=fetch,local=versionInfo(true)}=
     if(!response.ok)throw Error('release lookup failed');
     const release=await response.json(),match=/^v(\d+\.\d+\.\d+)$/.exec(release.tag_name||'');
     if(!match||release.draft||release.prerelease||!Array.isArray(release.assets))throw Error('invalid release');
-    const latest=match[1],file='Octo-'+latest+'-macos-arm64.zip';
-    const pkg=release.assets.find(a=>a.name===file);
-    if(!pkg||!release.assets.some(a=>a.name===file+'.sha256'))throw Error('missing package');
+    const latest=match[1];
+    const suffixes=platform==='win32'?['windows-setup.exe','windows.zip']:['macos-arm64.dmg','macos-arm64.zip'];
+    const pkg=suffixes.map(s=>'Octo-'+latest+'-'+s).filter(f=>release.assets.some(a=>a.name===f+'.sha256')).map(f=>release.assets.find(a=>a.name===f)).find(Boolean);
+    if(!pkg)throw Error('missing package');
     const downloadUrl=typeof pkg.browser_download_url==='string'&&pkg.browser_download_url.startsWith('https://github.com/DavideLeee/Octo/releases/download/')?pkg.browser_download_url:releasePage;
     const message=compare(latest,local.current)>0?'发现公开新版 '+latest+'。请从 GitHub 或官网下载并安装。':
       compare(local.current,latest)>0?'当前为开发版 '+local.current+'，最新公开版 '+latest+'。':'已是最新公开版本（'+latest+'）。';

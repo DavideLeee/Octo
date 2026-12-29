@@ -28,7 +28,7 @@ export function relayRoutes(db,{now=Date.now,enabled=false}={}){
  const sharedDeliverables=v=>{
    if(!v||typeof v!=="object")return null;
    const o=normalizeOverview(v.overview);
-   return {overview:o,primary:sharedFiles(v.primary).slice(0,20),remaining:sharedFiles(v.remaining),groups:Array.isArray(v.groups)?v.groups.slice(-40).map(g=>({id:txt(g?.id,64),title:txt(g?.title,120),reason:txt(g?.reason,900),summary:txt(g?.summary,1200),recheck:!!g?.recheck,time:Number(g?.time)||0,files:sharedFiles(g?.files).slice(0,25)})):[],other:[],attachments:[],inferred:!!v.inferred,acceptedCount:Math.max(0,Number(v.acceptedCount)||0),recheckCount:Math.max(0,Number(v.recheckCount)||0),pending:!!v.pending,hasStale:!!v.hasStale};
+   return {overview:o,primary:sharedFiles(v.primary).slice(0,20),remaining:sharedFiles(v.remaining),groups:Array.isArray(v.groups)?v.groups.slice(-40).map(g=>({id:txt(g?.id,64),nodeIds:Array.isArray(g?.nodeIds)?g.nodeIds.slice(0,24).filter(id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(id)):[],title:txt(g?.title,120),reason:txt(g?.reason,900),summary:txt(g?.summary,1200),recheck:!!g?.recheck,time:Number(g?.time)||0,files:sharedFiles(g?.files).slice(0,25)})):[],other:[],attachments:[],inferred:!!v.inferred,acceptedCount:Math.max(0,Number(v.acceptedCount)||0),recheckCount:Math.max(0,Number(v.recheckCount)||0),pending:!!v.pending,hasStale:!!v.hasStale};
  };
  const snapshot=v=>{
   check(v&&typeof v==='object'&&!Array.isArray(v),'Invalid snapshot');

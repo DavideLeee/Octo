@@ -1,3 +1,4 @@
+import {locateBuddy,refreshDiscovery} from "./discovery.mjs";
 import {loadRuntime,saveRuntime} from "./preferences.mjs";
 import { normalizeWorkflow } from "./workflow.mjs";
 import { normalizeChatStyle, chatStyleGuidance, buildNarratorPrompt, extractNarratorObject, stripSummaryTag, applyNarration } from "./narrator.mjs";
@@ -92,7 +93,12 @@ export function api(dir, options = {}) {
   });
   engine.keepAwake=runtime.keepAwake;
   const accounts=accountClient(dir,options.accountOptions);
-  const allowedAgents = options.catalog || catalog();
+  const buddyPref=join(dir,".workbuddy-dir");
+  if(process.platform==="win32")try{
+    const root=readFileSync(buddyPref,"utf8").trim();
+    if(root&&locateBuddy({extra:root}).entry)process.env.OCTO_WORKBUDDY_DIR=root;
+  }catch{}
+  let allowedAgents = options.catalog || catalog();
   const findAgentModel = options.agentModel || (options.catalog ? (agentId => { const entry = allowedAgents.find(x => x.id === agentId && x.ready); if (!entry) throw Error("没有找到可用的本地 Agent，请检查安装或更换主 Agent。"); return { agent: agentId, model: entry.name || agentId, base: "agent:" + agentId, source: "agent" }; }) : agentModel);
   if(options.runAgent) engine.runAgent=options.runAgent;
   const conversations = new Map();
@@ -100,6 +106,10 @@ export function api(dir, options = {}) {
     checks = new Map();
   let collab;
   const dispatch=(a,actor=null) => {
+    if(!actor && (a.refreshAgents || a.roles || a.action==="new" || a.action==="chatRole")){
+      if(a.refreshAgents)refreshDiscovery();
+      allowedAgents=options.catalog||catalog();
+    }
     if(a.action==="desktopPlatform")return {platform:process.platform,desktop:process.env.OCTO_DESKTOP==="1"};
     if(a.action==="revealFile"){
       const target=String(a.path||"");
@@ -114,13 +124,19 @@ export function api(dir, options = {}) {
       }
       return {ok:false};
     }
-    if(a.action==="pickFolderWin"&&process.platform==="win32"&&process.env.OCTO_DESKTOP==="1"){
+    if(!actor && (a.action==="pickFolderWin"||a.action==="pickBuddyWin")&&process.platform==="win32"&&process.env.OCTO_DESKTOP==="1"){
       return new Promise((resolve,reject)=>{
         import("node:child_process").then(({execFile})=>{
-          const ps="Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description='选择项目文件夹'; if($f.ShowDialog() -eq 'OK'){Write-Output $f.SelectedPath}";
+          const ps="[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description='" + (a.action==="pickBuddyWin"?"请选择包含 WorkBuddy.exe 的安装文件夹":"选择项目文件夹") + "'; if($f.ShowDialog() -eq 'OK'){Write-Output $f.SelectedPath}";
           execFile("powershell.exe",["-NoProfile","-STA","-Command",ps],{windowsHide:true,timeout:120000},(err,out)=>{
             if(err)return reject(Error("无法打开文件夹选择框"));
-            resolve({path:String(out||"").trim()});
+            const path=String(out||"").trim();
+            if(a.action==="pickBuddyWin"&&path){
+              if(!/^[a-z]:[\\/]/i.test(path)||!locateBuddy({extra:path}).entry)return reject(Error("此文件夹中没有找到 WorkBuddy 内置命令行，请选择安装目录或更新 WorkBuddy。"));
+              try{writeFileSync(buddyPref,path,{mode:0o600});process.env.OCTO_WORKBUDDY_DIR=path;allowedAgents=catalog()}
+              catch{return reject(Error("无法保存 WorkBuddy 安装位置"))}
+            }
+            resolve({path});
           });
         });
       });
@@ -437,7 +453,7 @@ export function api(dir, options = {}) {
     const publicInfo = (m) => (m ? { base: m.base, model: m.model } : null);
     return {
       project,
-      agents: catalog(),
+      agents: allowedAgents,
       addresses: item ? (options.roomAddresses || lanAddresses)() : [],
       list,
       collaboration:collab?.list(),

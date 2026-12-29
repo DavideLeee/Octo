@@ -54,6 +54,10 @@ codesign --verify --deep --strict "$STAGE/root/Octo.app"
 ln -s /Applications "$STAGE/root/Applications"
 
 rm -f "$DMG_ASSET" "$DMG_ASSET.sha256"
+if [[ "${OCTO_DMG_UNMOUNTED:-0}" = 1 ]]; then
+  # Headless packaging without Finder or a virtual disk device.
+  hdiutil makehybrid -hfs -hfs-volume-name Octo -o "$STAGE/Octo-rw" "$STAGE/root" >/dev/null
+else
 hdiutil create -srcfolder "$STAGE/root" -volname "Octo" -fs HFS+ -fsargs "-c c=64,a=16,e=16" -format UDRW "$RW_DMG" >/dev/null
 hdiutil attach -readwrite -noverify -noautoopen -mountpoint "$MOUNT_DIR" "$RW_DMG" >/dev/null
 
@@ -82,6 +86,8 @@ OSA
 
 sync
 hdiutil detach "$MOUNT_DIR" >/dev/null
+fi
 hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG_ASSET" >/dev/null
+hdiutil verify "$DMG_ASSET" >/dev/null
 (cd dist && shasum -a 256 "$(basename "$DMG_ASSET")" > "$(basename "$DMG_ASSET").sha256" && shasum -a 256 -c "$(basename "$DMG_ASSET").sha256")
 echo "Packaged $DMG_ASSET ($(wc -c < "$DMG_ASSET" | tr -d ' ') bytes)"

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { trackedAgent } from "./invocations.mjs";
-import { catalog, classifyError } from "./agents.mjs";
+import { catalog, classifyError, effortArgs } from "./agents.mjs";
 import {structuredPlanInstructions} from "./core-plan.mjs";
 import {normalizeWorkflow,normalizeOverview,checkedArtifacts,taskNode,progress} from "./workflow.mjs";
 import {findHtmlEntry,previewImagePaths,compactPreview,pickHtmlDir} from "./web-preview.mjs";
@@ -21,6 +21,10 @@ export function roles(input, core, allowed = catalog()) {
     return {agent,model};
   };
   const main = role(input?.core,core);
+  if(input?.core?.effort){
+    effortArgs(main.agent,main.model,input.core.effort,ready.get(main.agent));
+    main.effort=input.core.effort;
+  }
   if(main.agent!==core) throw Error("主 Agent 配置不一致");
   const helpers = (input?.helpers ?? [{agent:main.agent,model:main.model}]).map(r=>role(r,main.agent));
   if (!helpers.length || helpers.length > 20) throw Error("请至少选择一位临时帮手");
@@ -145,7 +149,7 @@ async function call(e,p,kind,role,system,data,signal,cwd,readOnly=false,onIdenti
     e.save(p);
     const started = now();
     try {
-      const r=await trackedAgent(e,p,kind,role,{id:role.agent,model:role.model,cwd,prompt:system+"\n"+instructions+"\n"+JSON.stringify(data),signal,progress:()=>{},readOnly,images,timeoutMs:e.agentTimeoutMs});
+      const r=await trackedAgent(e,p,kind,role,{id:role.agent,model:role.model,...(kind==="core"&&role.effort?{effort:role.effort}:{}),cwd,prompt:system+"\n"+instructions+"\n"+JSON.stringify(data),signal,progress:()=>{},readOnly,images,timeoutMs:e.agentTimeoutMs});
       signal.throwIfAborted();
       const elapsed = Math.max(0, now() - started);
       usage.elapsedMs += elapsed;

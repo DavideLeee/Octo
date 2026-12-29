@@ -293,7 +293,7 @@ export async function captureWebPreview({
       }
       await delay(100);
     }
-    if (!wsUrl) throw Error(exited ? `浏览器提前退出：${stderr.slice(-300)}` : "浏览器调试端口启动超时");
+    if (!wsUrl) throw Error(exited ? `浏览器提前退出（${chrome.signalCode||chrome.exitCode||"启动失败"}）${stderr.slice(-300)}` : "浏览器调试端口启动超时");
 
     ws = new WebSocket(wsUrl);
     await new Promise((resolvePromise, rejectPromise) => {

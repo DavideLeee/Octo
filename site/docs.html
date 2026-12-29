@@ -82,12 +82,18 @@
           </table>
           <p><span class="zh">可在左侧栏进入「测试本地 Agent」，点击「运行连接测试」实际发送一个短验证题以确认登录和额度正常。</span><span class="en">Open Local Agents in the left rail and click Run test to confirm authentication and quota with a quick live check.</span></p>
 
+          <details><summary><span class="zh">Windows 装了 WorkBuddy，却找不到？</span><span class="en">WorkBuddy missing on Windows?</span></summary>
+            <p><span class="zh">先打开 WorkBuddy 并登录，再回到 Octo 左侧的「测试本地 Agent」，点「刷新」。如果还没找到，点 WorkBuddy，选择包含 WorkBuddy.exe 的安装文件夹。若提示缺少内置命令行，请先更新 WorkBuddy。检测到程序后，点「运行连接测试」确认能否实际使用。</span><span class="en">Start WorkBuddy and sign in. Refresh Local Agents in Octo. If needed, select the folder containing WorkBuddy.exe. Update WorkBuddy if its built-in CLI is missing, then run the connection test.</span></p>
+          </details>
+          <details><summary><span class="zh">怎么调整 Codex 的思考强度？</span><span class="en">How do I adjust reasoning effort?</span></summary>
+            <p><span class="zh">在项目右上角点「···」，在 Core Agent 下选择 Codex 和具体模型。Octo 只列出这台电脑上该模型提供的档位。没有档位时沿用默认设置。刚换账号或更新模型时，可以先打开 Codex，再回 Octo 刷新本地 Agent。</span><span class="en">Open project details and pick a Codex model under Core Agent. Octo shows the levels listed locally for that model. Otherwise Codex uses its default. After changing accounts, reopen Codex and refresh Local Agents.</span></p>
+          </details>
           <h2 id="workflow"><span class="zh">3. Done · Chat · Plan</span><span class="en">3. Done · Chat · Plan</span></h2>
           <p><span class="zh">新建项目只需填写名称、确认角色配置并选择本地工作文件夹。Octo 会为你创建独立的项目子目录，不会擅自读取目录中的其他私人文件。</span><span class="en">Create a project by choosing a name, Agent roles, and a local folder. Octo creates a dedicated subfolder and never reads unrelated files automatically.</span></p>
           <ul>
             <li><strong>Chat（现在）：</strong><span class="zh">立项前与 Octo 讨论想法；启动后可随时询问进度、查看回复所使用的实际 Agent/模型和耗时。普通聊天绝不打断 Core 正在执行的任务。</span><span class="en">Discuss requirements before starting; afterward ask about status, check actual Agent/model identity and timing. Normal chat never interrupts Core.</span></li>
-            <li><strong>Done（过去）：</strong><span class="zh">由 Core 以通俗语言说明已完成什么、哪些结论已经核实、还有哪些缺口，突出已通过审核的重点交付文件并支持「访达 ↗」定位，次要文件与验收历史自动折叠。</span><span class="en">Plain-language Core summary of verified conclusions and remaining gaps, spotlighting verified primary files with Finder reveal while folding secondary files and review logs.</span></li>
-            <li><strong>Plan（未来）：</strong><span class="zh">以可交互动态 SVG 流程图呈现角色、前置依赖、并行分支、Core 审核关口与限轮循环迭代（支持量化研究等多轮实验验证）。点击任意节点即可查看验收标准与返工轨迹。</span><span class="en">Interactive dynamic SVG workflow graph showing business roles, dependencies, parallel branches, Core decision gates, and bounded iteration loops (including AlphaLab-style multi-round research). Click any node to inspect criteria and rework history.</span></li>
+            <li><strong>Done</strong> <span class="zh">先看最近三条进展、协助者和时间。百分比按已验收的计划任务数计算，返工不会重复累计。它不代表剩余工时。点重点文件可以定位，展开后查看全部记录。</span><span class="en">See the latest three updates, helpers and timestamps. Progress counts distinct accepted tasks, not time or retries. Expand for all files and records.</span></li>
+            <li><strong>Plan</strong> <span class="zh">先看当前任务、下一步和卡在哪里。展开完整路线，查看并行任务、验收条件和最多返工几轮。</span><span class="en">Scan the next steps and blockers. Expand for parallel tasks, review criteria and retry limits.</span></li>
           </ul>
 
           <h2 id="commands"><span class="zh">4. 斜杠指令</span><span class="en">4. Slash Commands</span></h2>

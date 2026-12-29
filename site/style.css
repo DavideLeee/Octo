@@ -2610,3 +2610,13 @@ footer.site-footer {
   .home .hero-actions { justify-content: center; }
   .philosophy-hero { padding-top: 40px; }
 }
+
+#desk .sampleProgress,#desk .sampleCard>div{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.87em;font-variant-numeric:tabular-nums}
+#desk .sampleProgress strong,#desk time{margin-left:auto}
+#desk .sampleCard b,#desk .sampleProgress strong{color:var(--sage);font-weight:550}
+#desk progress{display:block;accent-color:var(--sage);height:6px;width:100%;margin:8px 0 20px}
+#desk .sampleCard{border:1px solid var(--border);border-radius:13px;padding:12px 16px;background:var(--bg-soft);margin:10px 0;line-height:1.55}
+#desk .sampleCard>div{margin-bottom:5px}
+#desk .inside details{margin:16px 0 0;border-top:1px solid var(--border);padding-top:12px}
+#desk .inside details[open] summary{margin-bottom:14px}
+#desk .inside .files{flex-wrap:wrap;margin-bottom:18px}

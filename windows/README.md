@@ -1,5 +1,9 @@
 # Octo for Windows (10 / 11)
 
+推荐使用官网的 windows-setup.exe，已内置 Node.js。下列要求仅适用于便携 ZIP 版。
+
+安装 WorkBuddy 后，打开「测试本地 Agent」，点刷新。若仍未识别，点 WorkBuddy，选择包含 WorkBuddy.exe 的安装目录，再点运行连接测试。
+
 ## 运行要求
 - Windows 10 / 11 (x64 / arm64)
 - **Node.js 22.18 及以上版本**（`https://nodejs.org`）

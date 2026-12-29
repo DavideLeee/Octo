@@ -2125,3 +2125,34 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 [data-theme=light] .popMenu.userMenuPop button:hover,[data-theme=light] .popMenu.userMenuPop button:focus-visible{background:rgba(0,0,0,.055)}
 [data-theme=light] .popMenu.userMenuPop .menuSymbol{color:#5e6066}
 [data-theme=light] .popMenu.userMenuPop .menuTrailing{color:#777980}
+
+.effortRow[hidden]{display:none!important}
+.effortRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;font-size:calc(13px * var(--font-scale,1))}
+.effortRow select{width:auto;max-width:65%;min-width:120px}
+.diagnosePage .utilityRow{gap:10px;flex-wrap:wrap;overflow-wrap:anywhere}
+
+/* A short reading column shared by Done and Plan. */
+.panel.standalone .digestPage{max-width:680px;margin:clamp(8px,3vh,34px) auto 64px;overflow-wrap:anywhere;color:var(--octo-ink)}
+.digestPage .digest h2{font-size:1.55em;font-weight:570;letter-spacing:-.025em;margin:0 0 20px}
+.digestPage .digestProgress,.digestPage .digestCaption,.digestCard .digestMeta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.88em;color:var(--octo-muted);font-variant-numeric:tabular-nums}
+.digestProgress b{color:var(--octo-ink);font-size:1.17em}
+.digest progress{display:block;width:100%;height:5px;appearance:none;border:0;border-radius:8px;overflow:hidden;background:var(--octo-line);margin:9px 0 22px}
+.digest progress::-webkit-progress-bar{background:var(--octo-line)}
+.digest progress::-webkit-progress-value{background:var(--octo-accent);border-radius:8px}
+.digest progress::-moz-progress-bar{background:var(--octo-accent)}
+.digestPage .digestLead{font-size:1.05em;line-height:1.65;margin:10px 0 16px;color:inherit}
+.digestPage .digestNotice,.digestPage .digestCard.caution header span{color:var(--octo-warn)}
+.digestFiles{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.digestFiles button,.digestFiles span{font-size:.9em;max-width:100%;white-space:normal;text-align:left;background:var(--octo-surface);border:1px solid var(--octo-line);border-radius:9px;padding:8px 12px;color:inherit}
+.digestFiles button:hover{border-color:var(--octo-accent)}
+.digestPage .digestCaption{margin:25px 0 10px}
+.digestPage .digestCard{border:1px solid var(--octo-line);background:var(--octo-surface);padding:15px 18px;border-radius:14px;margin:10px 0}
+.digestPage .digestCard .digestMeta{justify-content:flex-start;flex-wrap:wrap;font-size:.82em;line-height:1.4;margin:0 0 7px}
+.digestCard .digestMeta span{color:var(--octo-accent);font-weight:550}
+.digestCard time{margin-left:auto}
+.digestPage .digestCard strong{font-size:1.04em;font-weight:570;line-height:1.5}
+.digestPage .digestCard p,.digestPage .digestCard small{display:block;margin:4px 0 0;font-size:.92em;line-height:1.55;color:var(--octo-muted)}
+.digestPage details[data-fold]{border:0;border-top:1px solid var(--octo-line);border-radius:0;margin:14px 0 0;background:none;padding:0}
+.digestPage details[data-fold]>summary{cursor:pointer;color:var(--octo-muted);padding:12px 0 3px;font-size:.91em}
+.digestPage details[data-fold]>summary:hover{color:var(--octo-ink)}
+.digestPage details[data-fold][open]>summary{margin-bottom:14px}
