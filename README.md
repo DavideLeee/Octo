@@ -1,8 +1,8 @@
-# Octo 0.9.4 · Mac 桌面工作台
+# Octo 0.9.5 · Mac / Windows / 手机工作台
 
-**官方网站：** https://octodesk.cn （使用文档：https://octodesk.cn/docs · 手机远程工作台：https://auth.octodesk.cn/mobile）
+**官方网站：** https://octodesk.cn （使用文档：https://octodesk.cn/docs · 手机版：https://auth.octodesk.cn/mobile）
 
-**打开项目里的 Octo.app。** 当前为 Apple Silicon macOS 版，使用已安装在 /usr/local/bin 或 /opt/homebrew/bin 的 Node.js 22.18 及以上版本。桌面窗口通过本机进程直接交换数据，仅手动开启群聊时监听所选局域网地址或连接云端中继。无需安装 Orca。
+**打开项目里的 Octo.app（Mac）或 Octo.vbs（Windows）。** 桌面版使用已安装的 Node.js 22.18 及以上版本；手机端无需下载安装包或同一 Wi-Fi，打开 https://auth.octodesk.cn/mobile 即可添加到主屏幕并公网远程指挥电脑上的项目。无需安装 Orca。
 
 ## 从旧版升级
 

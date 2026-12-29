@@ -147,6 +147,7 @@ test('public landing and privacy page are available without authentication or se
  const home=await s.handle(new Request(origin+'/'));assert.equal(home.status,200);assert.match(await home.text(),/Privacy information/);
  const headHome=await s.handle(new Request(origin+'/',{method:'HEAD'}));assert.equal(headHome.status,200);assert.equal((await headHome.text()).length,0);
  const headMobile=await s.handle(new Request(origin+'/mobile',{method:'HEAD'}));assert.equal(headMobile.status,200);assert.equal((await headMobile.text()).length,0);
+ const sw=await s.handle(new Request(origin+'/mobile/sw.js'));assert.equal(sw.status,200);assert.match(await sw.text(),/octo-mobile/);
  const privacy=await s.handle(new Request(origin+'/privacy'));assert.equal(privacy.status,200);const page=await privacy.text();assert.match(page,/not end-to-end encrypted/);assert.match(page,/does not automatically delete/);assert.ok(!page.includes(secret));
 });
 

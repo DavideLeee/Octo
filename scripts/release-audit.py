@@ -7,7 +7,7 @@ dest=Path(sys.argv[1]).resolve()
 if dest.exists():
     raise SystemExit("Staging destination must not exist.")
 top={".gitignore","README.md","DEVELOPMENT.md","package.json"}
-allowed={"auth":{".mjs",".example"},"integrations":{".js"},"mac":{".swift",".plist",".mjs",".sh"},"site":{".html",".css",".js",".svg"},"src":{".mjs"},"test":{".mjs"},"web":{".html",".js",".css"},"scripts":{".py",".sh"}}
+allowed={"auth":{".mjs",".example"},"integrations":{".js"},"mac":{".swift",".plist",".mjs",".sh"},"mobile":{".json",".md"},"site":{".html",".css",".js",".svg"},"src":{".mjs"},"test":{".mjs"},"web":{".html",".js",".css"},"windows":{".mjs",".cmd",".vbs",".md"},"scripts":{".py",".sh"}}
 files=[root/f for f in top]
 for directory,exts in allowed.items():
     for f in (root/directory).iterdir():

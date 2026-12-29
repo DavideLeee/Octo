@@ -1925,6 +1925,21 @@ button,input,textarea,select{font-family:inherit}
 .mobileQR{display:flex;justify-content:center;margin:12px auto 15px;width:158px;padding:11px;background:#fff;border-radius:12px}
 .mobileQR[hidden]{display:none}
 .mobileQR img{width:136px;height:136px;image-rendering:pixelated;display:block}
+.mobileConnectGrid{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.mobileConnectGrid .mobileQR{margin:0;flex:none}
+.mobileConnectInfo{flex:1;min-width:260px}
+.mobileConnectInfo label{display:block;font-size:calc(12px * var(--font-scale,1));color:var(--dim);margin-bottom:6px}
+.mobileConnectInfo .groupInvite{gap:8px;margin-bottom:14px}
+.mobileConnectInfo .groupInvite input{font-size:calc(13px * var(--font-scale,1));padding:8px 10px}
+.mobileConnectInfo .groupInvite button{font-size:calc(12px * var(--font-scale,1));padding:8px 12px}
+.mobileFacts{display:grid;gap:10px;margin-top:8px}
+.mobileFact{padding:11px 13px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.mobileFact b{display:block;font-size:calc(13px * var(--font-scale,1));font-weight:550;margin-bottom:4px}
+.mobileFact small{display:block;font-size:calc(12px * var(--font-scale,1));line-height:1.6;color:var(--dim)}
+.mobileProjectList{display:grid;margin-top:8px}
+.mobileProjTitle{display:grid;gap:3px;min-width:0}
+.mobileProjTitle b{font-weight:530;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mobileProjTitle small{color:var(--dim);font-size:calc(12px * var(--font-scale,1))}
 
 /* Octo's quiet editorial surface: warm neutrals, restrained semantic accents. */
 :root{--octo-surface:#272624;--octo-line:#403e3b;--octo-muted:#a6a29a;--octo-ink:#ebe8e2;--octo-accent:#a9b7a2;--octo-warn:#d3ad7c;--octo-canvas:#232220}

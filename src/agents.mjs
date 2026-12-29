@@ -19,17 +19,27 @@ export function stopAgents() {
   for (const stop of jobs) stop(true);
 }
 const home = homedir();
-const dirs = [
-  "/usr/local/bin",
-  "/opt/homebrew/bin",
-  join(home, ".local/bin"),
-  join(home, ".opencode/bin"),
-  join(home, ".claude/local"),
-  "/usr/bin",
-  "/bin",
-  "/usr/sbin",
-  "/sbin",
-];
+const isWin = process.platform === "win32";
+const dirs = isWin
+  ? [
+      ...(process.env.PATH || "").split(";").filter(Boolean),
+      ...(process.env.APPDATA ? [join(process.env.APPDATA, "npm")] : []),
+      ...(process.env.LOCALAPPDATA ? [join(process.env.LOCALAPPDATA, "Programs", "nodejs"), join(process.env.LOCALAPPDATA, "Microsoft", "WindowsApps")] : []),
+      join(home, ".local", "bin"),
+      join(home, ".opencode", "bin"),
+      join(home, ".claude", "local"),
+    ]
+  : [
+      "/usr/local/bin",
+      "/opt/homebrew/bin",
+      join(home, ".local/bin"),
+      join(home, ".opencode/bin"),
+      join(home, ".claude/local"),
+      "/usr/bin",
+      "/bin",
+      "/usr/sbin",
+      "/sbin",
+    ];
 const deep = "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh";
 const gemini = "/Applications/Gemini.app/Contents/Helpers/agy";
 const buddy =
@@ -72,18 +82,51 @@ const names = {
 };
 function binary(id) {
   if (!Object.hasOwn(names, id)) return;
-  if (id === "workbuddy") return existsSync(buddy) ? process.execPath : undefined;
-  if (id === "gemini") return existsSync(gemini) ? gemini : undefined;
-  const paths = dirs.map((d) => join(d, id));
-  if (id === "dsh") paths.unshift(deep);
+  if (!isWin) {
+    if (id === "workbuddy") return existsSync(buddy) ? process.execPath : undefined;
+    if (id === "gemini") return existsSync(gemini) ? gemini : undefined;
+  }
+  const exts = isWin ? [".exe", ".cmd", ".bat", ""] : [""];
+  const paths = [];
+  if (!isWin && id === "dsh") paths.push(deep);
+  for (const d of dirs) for (const ext of exts) paths.push(join(d, id + ext));
   return paths.find((f) => {
     try {
-      accessSync(f, constants.X_OK);
+      if (!isWin) accessSync(f, constants.X_OK);
+      else accessSync(f, constants.R_OK);
       return statSync(f).isFile();
     } catch {
       return false;
     }
   });
+}
+export function resolveLaunchSpec(file, args, platform = process.platform, env = process.env) {
+  if (platform === "win32" && /\.(cmd|bat)$/i.test(file)) {
+    return {
+      command: env.ComSpec || "cmd.exe",
+      args: ["/d", "/s", "/c", file, ...args],
+      windowsHide: true,
+    };
+  }
+  return { command: file, args, windowsHide: platform === "win32" };
+}
+export function agentSpawnEnv(platform = process.platform, env = process.env) {
+  if (platform === "win32") {
+    const out = {};
+    for (const k of ["SystemRoot", "ComSpec", "PATH", "Path", "PATHEXT", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "HOME", "ProgramFiles", "ProgramFiles(x86)"]) {
+      if (env[k] !== undefined) out[k] = env[k];
+    }
+    out.LANG = "en_US.UTF-8";
+    return out;
+  }
+  return {
+    HOME: home,
+    PATH: dirs.join(":"),
+    TMPDIR: tmpdir(),
+    LANG: "en_US.UTF-8",
+    USER: env.USER || home.split("/").pop(),
+    SHELL: "/bin/zsh",
+  };
 }
 const validModel = v => typeof v === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_:/.-]{0,149}$/.test(v);
 const uniqueModels = xs => [...new Set(xs.filter(validModel))];
@@ -347,7 +390,8 @@ function failure(detail) {
 export function runAgent({ id, cwd, session, prompt, signal, progress, model, readOnly = false, launch = spawn, timeoutMs = 900000, idleTimeoutMs }) {
   signal.throwIfAborted();
   const file = binary(id);
-  if (!file || realpathSync(cwd) !== cwd || !statSync(cwd).isDirectory())
+  const canonicalCwd = realpathSync(cwd);
+  if (!file || (!isWin && canonicalCwd !== cwd) || (isWin && canonicalCwd.toLowerCase() !== cwd.toLowerCase()) || !statSync(cwd).isDirectory())
     throw Error("请检查 Agent 安装和项目目录。");
   const args = command(id, session);
   if (model) {
@@ -385,19 +429,14 @@ export function runAgent({ id, cwd, session, prompt, signal, progress, model, re
         progress(model?"使用项目指定的 DeepSeek Harness 模型":"沿用 DeepSeek Harness 桌面版的 Magpie 模型组");
       }
     }
-    const child = launch(file, args, {
+    const spec = resolveLaunchSpec(file, args);
+    const child = launch(spec.command, spec.args, {
       cwd,
       shell: false,
-      detached: true,
+      detached: !isWin,
+      windowsHide: !!spec.windowsHide,
       stdio: ["pipe", "pipe", "pipe"],
-      env: {
-        HOME: home,
-        PATH: dirs.join(":"),
-        TMPDIR: tmpdir(),
-        LANG: "en_US.UTF-8",
-        USER: process.env.USER || home.split("/").pop(),
-        SHELL: "/bin/zsh",
-      },
+      env: agentSpawnEnv(),
     });
     let buffer = "",
       diagnostics = "",
@@ -415,6 +454,12 @@ export function runAgent({ id, cwd, session, prompt, signal, progress, model, re
       if (stopped && force !== true) return;
       stopped = true;
       if (child.pid) {
+        if (isWin) {
+          try {
+            spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }).on("error", () => {});
+          } catch {}
+          return;
+        }
         const kill = (s) => {
           try {
             process.kill(-child.pid, s);

@@ -54,9 +54,10 @@
   });
 
   // Progressive enhancement: quietly check latest official release tag from GitHub without blocking page paint
-  const dlLink = document.querySelector("[data-download-latest]");
+  const dlMac = document.querySelector("[data-download-mac]");
+  const dlWin = document.querySelector("[data-download-win]");
   const verNodes = document.querySelectorAll("[data-latest-version]");
-  if (dlLink) {
+  if (dlMac || dlWin) {
     fetch("https://api.github.com/repos/DavideLeee/Octo/releases/latest", {
       headers: { Accept: "application/vnd.github+json" },
     })
@@ -66,11 +67,11 @@
         const m = /^v(\d+\.\d+\.\d+)$/.exec(rel.tag_name || "");
         if (!m) return;
         const ver = m[1];
-        const asset = (rel.assets || []).find((a) => a.name === `Octo-${ver}-macos-arm64.zip`);
-        if (asset?.browser_download_url) {
-          dlLink.setAttribute("href", asset.browser_download_url);
-          verNodes.forEach((n) => { n.textContent = "v" + ver; });
-        }
+        const macAsset = (rel.assets || []).find((a) => a.name === `Octo-${ver}-macos-arm64.zip`);
+        const winAsset = (rel.assets || []).find((a) => a.name === `Octo-${ver}-windows.zip`);
+        if (macAsset?.browser_download_url && dlMac) dlMac.setAttribute("href", macAsset.browser_download_url);
+        if (winAsset?.browser_download_url && dlWin) dlWin.setAttribute("href", winAsset.browser_download_url);
+        if (macAsset || winAsset) verNodes.forEach((n) => { n.textContent = "v" + ver; });
       })
       .catch(() => {});
   }

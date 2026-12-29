@@ -33,6 +33,31 @@ export function api(dir, options = {}) {
   let choice = readGateway(dir) ? "magpie" : "local";
   let collab;
   const dispatch=(a,actor=null) => {
+    if(a.action==="desktopPlatform")return {platform:process.platform,desktop:process.env.OCTO_DESKTOP==="1"};
+    if(a.action==="revealFile"){
+      const target=String(a.path||"");
+      if(process.platform==="win32"&&/^[A-Za-z]:[\\/]/.test(target)){
+        return new Promise((resolve)=>{
+          import("node:child_process").then(({spawn})=>{
+            const c=spawn("explorer.exe",["/select,"+target],{windowsHide:true,stdio:"ignore"});
+            c.on("error",()=>resolve({ok:false}));
+            resolve({ok:true});
+          });
+        });
+      }
+      return {ok:false};
+    }
+    if(a.action==="pickFolderWin"&&process.platform==="win32"&&process.env.OCTO_DESKTOP==="1"){
+      return new Promise((resolve,reject)=>{
+        import("node:child_process").then(({execFile})=>{
+          const ps="Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description='选择项目文件夹'; if($f.ShowDialog() -eq 'OK'){Write-Output $f.SelectedPath}";
+          execFile("powershell.exe",["-NoProfile","-STA","-Command",ps],{windowsHide:true,timeout:120000},(err,out)=>{
+            if(err)return reject(Error("无法打开文件夹选择框"));
+            resolve({path:String(out||"").trim()});
+          });
+        });
+      });
+    }
     if(typeof a.action==="string"&&a.action.startsWith("collab"))return collab.action(a);
     if(a.id&&collab?.blocked(a.id)&&!["get","browserTranscript","projectMeta"].includes(a.action))throw Error("此项目的本地主机已冻结或转移，请从群聊中的当前主机操作。");
     if(a.action==="deleteProject"&&collab?.linkFor(a.id))throw Error("请先关闭群聊或保留交接后的原始项目记录。");
@@ -419,7 +444,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   process.once("exit", stopAgents);
   process.once("SIGTERM", () => process.exit());
   process.once("SIGINT", () => process.exit());
-  const dir = process.env.OCTO_HOME || fileURLToPath(new URL("../.data/", import.meta.url));
+  const dir = process.env.OCTO_HOME || (process.env.OCTO_DESKTOP === "1" && process.platform === "win32"
+    ? join(process.env.LOCALAPPDATA || join(process.env.USERPROFILE || process.cwd(), "AppData", "Local"), "Octo", "Projects")
+    : fileURLToPath(new URL("../.data/", import.meta.url)));
   if (process.env.OCTO_NATIVE) {
     const dispatch = api(dir);
     const { createInterface } = await import("node:readline");

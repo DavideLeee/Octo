@@ -2,7 +2,7 @@
 
 依据 ../why_octo.md。One Creator. Thousandfold Output.
 
-当前版本 0.9.4。已持续完善新版蓝图。勾选项严格区分代码/自动测试通过与真实外部环境实测范围。
+当前版本 0.9.5。已持续完善新版蓝图。勾选项严格区分代码/自动测试通过与真实外部环境实测范围。
 
 ## 第一阶段 · 项目与桌面
 - [x] 三栏桌面界面，项目搜索、创建、置顶、免打扰字段
@@ -118,3 +118,10 @@
 - [ ] `octodesk.cn` 与 `www.octodesk.cn` 根域名公网 DNS A 记录指向 `139.59.224.34`（需域名持有人在阿里云 DNS 控制台添加，添加后 Caddy 将自动签发 HTTPS 证书）
 - [ ] 生产环境真实邮箱验证码投递（需用户选择并配置 Resend 或 SMTP 发信凭据及域名 SPF/DKIM 记录）
 - [ ] 48 小时以上真实付费模型长跑、多台异地物理设备真机交叉联调与 Apple Developer 公证
+
+## 0.9.5 · Desktop Mobile View, Windows Launcher & Installable Mobile PWA
+
+- [x] 桌面端左栏「手机远程控制」改为与项目/Agent 检测一致的三栏工作台视图（不再弹窗），直接显示连接说明、二维码与本机项目一键远程开关
+- [x] 手机端（`auth.octodesk.cn/mobile`）升级为可安装独立桌面应用的 PWA（新增 `/mobile/sw.js` Service Worker、Android 一键安装提示与 iOS 添加到主屏幕指引），并新增 `mobile/` Capacitor 原生打包工程模板
+- [x] 跨平台 Windows 支持：`src/agents.mjs` 支持 Windows `.exe`/`.cmd`/`.bat` Agent 发现与 `taskkill` 进程树清理，`src/server.mjs` 与 `web/app.js` 支持 Windows 目录选择与资源管理器定位，新增 `windows/` 独立桌面启动器与 `scripts/package-win.sh` 打包流程
+- [ ] Windows 物理机端到端实测（当前开发与构建环境为 macOS，Windows 逻辑已通过跨平台单元测试，仍需在真实 Windows 10/11 设备复验）；原生 `.apk`/`.ipa` 打包需另行安装 Android SDK / 完整版 Xcode

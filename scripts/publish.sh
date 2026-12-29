@@ -9,8 +9,10 @@ PLIST_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' mac/
 test "$VERSION" = "$PLIST_VER" || { echo "Version mismatch: package.json=$VERSION vs mac/Info.plist=$PLIST_VER"; exit 1; }
 REPO="DavideLeee/Octo"
 ASSET="$ROOT/dist/Octo-$VERSION-macos-arm64.zip"
-test -f "$ASSET" && test -f "$ASSET.sha256" || { echo "Missing release asset or checksum: $ASSET"; exit 1; }
-(cd "$(dirname "$ASSET")"; shasum -a 256 -c "$(basename "$ASSET").sha256")
+WIN_ASSET="$ROOT/dist/Octo-$VERSION-windows.zip"
+test -f "$ASSET" && test -f "$ASSET.sha256" || { echo "Missing macOS release asset or checksum: $ASSET"; exit 1; }
+test -f "$WIN_ASSET" && test -f "$WIN_ASSET.sha256" || { echo "Missing Windows release asset or checksum: $WIN_ASSET"; exit 1; }
+(cd "$(dirname "$ASSET")"; shasum -a 256 -c "$(basename "$ASSET").sha256"; shasum -a 256 -c "$(basename "$WIN_ASSET").sha256")
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 python3 scripts/release-audit.py "$STAGE/source"
@@ -60,18 +62,19 @@ else
   exit 1
 fi
 target="$(git rev-parse HEAD)"
-gh release create "v$VERSION" "$ASSET" "$ASSET.sha256" --repo "$REPO" --target "$target" \
-  --title "Octo v$VERSION for macOS (Apple Silicon)" \
-  --notes "### Octo v$VERSION for macOS (Apple Silicon)
+gh release create "v$VERSION" "$ASSET" "$ASSET.sha256" "$WIN_ASSET" "$WIN_ASSET.sha256" --repo "$REPO" --target "$target" \
+  --title "Octo v$VERSION for macOS & Windows" \
+  --notes "### Octo v$VERSION for macOS, Windows & Mobile
 
 - Official site & docs: https://octodesk.cn (Docs: https://octodesk.cn/docs)
-- Default account service & mobile remote workbench: https://auth.octodesk.cn/mobile
+- Mobile App (installable PWA, remote over 4G/5G): https://auth.octodesk.cn/mobile
 
 #### Highlights in v$VERSION
-- **Long-running autonomy**: transient network/timeout exponential retry, JSON self-healing retry, quota cooldown tracking & Dispatcher helper fallback, partial-batch retry, engine-wide keep-awake, sleep/restart checkpoint recovery, structured long-term memory, and pinned-first multi-project scheduling.
-- **Done, Plan & Chat**: Core verification badges and plain-language summaries in Done; interactive dynamic SVG flowchart in Plan with collision-free multi-loop routing, decision/milestone states, rework timelines, and AlphaLab-style multi-round research support; per-project budget & duration controls.
-- **Accounts, Collaboration & Mobile**: unified verified accounts across Google OAuth and email OTP, zero-dependency SMTP + Resend email delivery support, member self-leave with immediate revocation, richer safe snapshots (model identity & budget), and upgraded mobile workbench.
-- **Official website & release pipeline**: minimalist octodesk.cn site, dynamic tag-verified publish script, and macOS packaging script.
+- **Desktop Mobile Control View**: Clicking the Mobile button in the left rail now switches cleanly to a dedicated three-column Mobile Remote Control workspace (no popup), showing remote access facts, QR code, and per-project remote toggles.
+- **Octo for Windows**: Cross-platform Agent discovery & launch (\`.cmd\`/\`.bat\`/\`.exe\`, \`taskkill\` tree cleanup), native Windows folder picker & Explorer reveal, and standalone Edge/Chrome desktop window package (\`Octo-$VERSION-windows.zip\`).
+- **Installable Mobile App (PWA)**: Service Worker (\`/mobile/sw.js\`), installable manifest, Android one-tap install prompt & iOS Home Screen guide, plus Capacitor native wrapper scaffold (\`mobile/\`).
 
-#### Installation
-Unzip \`Octo-$VERSION-macos-arm64.zip\` and move \`Octo.app\` to Applications. Requires Node.js 22.18+ and locally installed Agents. Ad-hoc signed (not yet Apple notarized); on first launch right-click Open or run \`xattr -dr com.apple.quarantine /Applications/Octo.app\`."
+#### Downloads
+- **macOS (Apple Silicon)**: \`Octo-$VERSION-macos-arm64.zip\` — unzip, move \`Octo.app\` to Applications. Requires Node.js 22.18+ and local Agents. Ad-hoc signed (on first launch right-click Open or \`xattr -dr com.apple.quarantine /Applications/Octo.app\`).
+- **Windows 10 / 11**: \`Octo-$VERSION-windows.zip\` — unzip and double-click \`Octo.vbs\` (or \`Octo.cmd\`). Requires Node.js 22.18+, Microsoft Edge or Chrome, and local Agents.
+- **Mobile (iOS / Android)**: Open https://auth.octodesk.cn/mobile in Safari / Chrome and add to Home Screen (no same-Wi-Fi required)."

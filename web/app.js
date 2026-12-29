@@ -122,6 +122,9 @@ function toast(text) {
   $("#toast").hidden = false;
   timer = setTimeout(() => ($("#toast").hidden = true), 4200);
 }
+let isWinHost=false,winDesktop=false;
+api({action:"desktopPlatform"}).then(r=>{isWinHost=r.platform==="win32";winDesktop=!!r.desktop;}).catch(()=>{});
+function isAbsPath(v){return /^(\/|[A-Za-z]:[\\/])/.test(String(v||"").trim());}
 const desk = window.webkit?.messageHandlers?.desk;
 let folder = "",
   gateway = null,
@@ -331,7 +334,7 @@ async function startAccountSignIn(){
       const r=await api({action:"accountPoll"});
       if(signInWait!==wait||!wait.active)break;
       if(r.status==="authenticated"){
-        accountState=r;signInWait=null;renderAccount();modal.close();toast(t("登录已完成"));updateCloud().catch(()=>{});if(railView==="preferences")await renderPreferences();return;
+        accountState=r;signInWait=null;renderAccount();modal.close();toast(t("登录已完成"));updateCloud().catch(()=>{});if(railView==="preferences")await renderPreferences();if(railView==="mobileAccess"){sidebar();await mobilePageView();}return;
       }
       if(r.status==="expired"||r.status==="cancelled"){
         signInWait=null;$("#accountWaitStatus").textContent=t("登录已过期，请重试。");$('[data-do=reopenSignIn]').disabled=true;return;
@@ -348,6 +351,7 @@ async function signOutAccount(){
   hideMenu();const r=await api({action:"accountSignOut"});accountState=r;renderAccount();remoteHistory.clear();relayState={configured:false,online:false,projects:[]};mergeProjects();if(p?.remote)home();else sidebar();
   if(!r.revoked)toast(t("本机已退出，远程会话暂未撤销。"));
   if(railView==="preferences")await renderPreferences();
+  if(railView==="mobileAccess"){sidebar();await mobilePageView();}
 }
 function accountProfile(){
   hideMenu();const a=accountState.account;if(!a)return startAccountSignIn();
@@ -425,15 +429,24 @@ async function renderRuntimeSettings(){
 function sidebar() {
   if(railView==="preferences"){settingsSidebar();return;}
   $(".listHead").hidden=false;
-  const isAgents=railView==="diagnose";
+  const isAgents=railView==="diagnose",isMobile=railView==="mobileAccess";
   document.querySelectorAll("#rail button[data-do]").forEach(b=>{b.classList.toggle("railActive",b.dataset.do===railView);b.setAttribute("aria-pressed",String(b.dataset.do===railView));});
   $("#search").placeholder=isAgents?"搜索 Agent":"搜索项目";
   $("#search").setAttribute("aria-label",$("#search").placeholder);
   $("#new").hidden=railView!=="projects";
-  $("#list").setAttribute("aria-label",isAgents?"本地 Agent":"我的项目");
+  $("#list").setAttribute("aria-label",isAgents?"本地 Agent":isMobile?"手机远程项目":"我的项目");
   const needle = $("#search").value.trim().toLowerCase();
   if(isAgents){
     $("#list").innerHTML=agents.filter(a=>a.name.toLowerCase().includes(needle)).map(a=>'<button data-do="selectAgent" data-id="'+esc(a.id)+'" class="'+(chosenAgent===a.id?"active":"")+'"><span class="agentAvatar">'+monitorIcon+'</span><span class="listText"><b>'+esc(a.name)+'</b><small>'+esc(a.ready?"已检测到 · "+(a.models?.length||0)+" 个已发现模型":a.reason||"未检测到")+'</small></span><i class="dot '+(a.ready?"done":"draft")+'"></i></button>').join("")||'<p class="muted">未找到 Agent</p>';
+    return;
+  }
+  if(isMobile){
+    const rows=localProjects.filter(x=>x.title.toLowerCase().includes(needle));
+    $("#list").innerHTML=rows.map(x=>{
+      const cloud=relayState.projects.find(r=>r.localId===x.id);
+      const statusText=cloud?"已开启手机远程":accountState.account?"仅本机 · 未开启远程":"需先登录账户";
+      return '<button data-do="openMobileProject" data-id="'+esc(x.id)+'" title="'+esc(x.title)+'" class="'+(p?.id===x.id?"active":"")+'">'+avatarMarkup(avatarFor(x))+'<div class="listText"><b>'+esc(x.title)+'</b><small>'+esc(statusText)+'</small></div><span class="listFlags"><i class="dot '+(cloud?"done":x.state)+'" title="'+esc(statusText)+'"></i></span></button>';
+    }).join("")||'<p class="muted">'+(needle?"未找到相关项目":"新建项目后可在这里开启手机远程")+'</p>';
     return;
   }
   $("#list").innerHTML =
@@ -604,8 +617,8 @@ function home() {
 }
 function chooseFolder() {
   dialog(`<h2>项目文件夹</h2><p class="muted">选择已有文件夹或粘贴完整路径。Octo 会在这里新建一个独立目录，自动保存文稿与表格。原有文件不会被自动读取。</p>
- <label for="dir">本地位置</label><input id="dir" placeholder="粘贴路径，如 ~/Documents" value="${esc(folder || p?.workspace?.root || "")}">
- ${desk ? '<div class="keys"><button type="button" id="browse">浏览文件夹…</button><button type="button" id="desktop">桌面</button><button type="button" id="docs">文稿</button></div>' : ""}
+ <label for="dir">本地位置</label><input id="dir" placeholder="${isWinHost ? "粘贴路径，如 C:\\Users\\你的用户名\\Documents" : "粘贴路径，如 ~/Documents"}" value="${esc(folder || p?.workspace?.root || "")}">
+ ${desk || winDesktop ? '<div class="keys"><button type="button" id="browse">浏览文件夹…</button>'+(desk?'<button type="button" id="desktop">桌面</button><button type="button" id="docs">文稿</button>':'')+'</div>' : ""}
  ${p?.workspace ? '<p class="muted">旧位置的文件仍会保留。</p>' : ""}`);
   if (desk) {
     $("#browse").onclick = async () => {
@@ -618,11 +631,20 @@ function chooseFolder() {
     };
     $("#desktop").onclick = () => ($("#dir").value = "~/Desktop");
     $("#docs").onclick = () => ($("#dir").value = "~/Documents");
+  } else if (winDesktop) {
+    $("#browse").onclick = async () => {
+      try {
+        const r = await api({ action: "pickFolderWin" });
+        if (r.path) $("#dir").value = r.path;
+      } catch (e) {
+        fail(e);
+      }
+    };
   }
   submit = async () => {
     let path = $("#dir").value.trim();
     if (desk) path = await desk.postMessage({ action: "validate", path });
-    if (!path.startsWith("/")) throw Error("请填写有效的本地绝对路径");
+    if (!isAbsPath(path)) throw Error("请填写有效的本地绝对路径");
     if (p) await send({ action: "folder", folder: path });
     else {
       if (folder !== path) {
@@ -972,7 +994,7 @@ async function send(a) {
     gateway = r.gateway;
     p = r.project;
     sidebar();
-    if(railView==="diagnose"||railView==="preferences")return;
+    if(railView==="diagnose"||railView==="preferences"||railView==="mobileAccess")return;
     if($("#groupSettings")&&modal.open)refreshGroupSettings();
     if($("#cloudSettings")&&modal.open)renderCloudSettings();
     if (!p) {
@@ -1039,6 +1061,7 @@ async function navigate(view){
   rememberProjectView();
   railView=view;$("#search").value="";delete page.dataset.project;
   if(view==="preferences"){await renderPreferences();return;}
+  if(view==="mobileAccess"){sidebar();await mobilePageView();return;}
   if(view==="diagnose"){
     if(!agents.some(a=>a.id===chosenAgent))chosenAgent=agents.find(a=>a.ready)?.id||agents[0]?.id||"";
     sidebar();diagnosePage();
@@ -1125,14 +1148,64 @@ async function cloudAction(action,data={}){
  if(r.project){relayState.projects=relayState.projects.filter(x=>x.id!==r.project.id);relayState.projects.unshift(r.project);p.collaboration=r.project;}
  await updateCloud();return r;
 }
-async function mobileAccess(){
+async function mobilePageView(){
   const configured=!!accountState.origin,url=configured?accountState.origin+"/mobile":"",local=url.startsWith("http:");
-  dialog('<div class="mobileConnect"><div class="mobileConnectIcon">'+icon("M6 5V3h12v18H6V5M10 18h4")+'</div><h2>'+esc(t("手机远程控制"))+'</h2><p class="muted">使用同一 Octo 账号，即可在手机查看项目、聊天并控制运行。项目仍由 Mac 执行。</p>'+(configured?(!local?'<div id="mobileQr" class="mobileQR" hidden></div>':'')+'<label for="mobileUrl">手机工作台地址</label><input id="mobileUrl" readonly value="'+esc(url)+'"><div class="row">'+btn("copyMobile","复制链接")+btn("openMobile","打开手机工作台","primary")+'</div><p class="muted">'+esc(local?"当前是本机测试地址，手机无法直接访问。正式使用需配置公开 HTTPS 账户服务。":"在手机浏览器打开链接并登录；在 Mac 项目详情开启跨网络群聊。可将网页添加到手机主屏幕。")+'</p>':'<p class="muted">请先配置账户服务的 HTTPS 地址。</p>'+btn("accountConfigDialog","配置账户服务","primary"))+'</div>');
-  modal.querySelector("#form>.row:last-child")?.remove();submit=async()=>{};
-  if(configured&&!local&&desk){const box=$("#mobileQr");try{const data=await desk.postMessage({action:"mobileQR",url});if(box?.isConnected&&typeof data==="string"&&/^[A-Za-z0-9+/=]+$/.test(data)){const img=document.createElement("img");img.src="data:image/png;base64,"+data;img.alt="手机工作台二维码";box.append(img);box.hidden=false;}}catch{}}
+  const signedIn=!!accountState.account;
+  const localRows=localProjects.map(x=>{
+    const cloud=relayState.projects.find(r=>r.localId===x.id);
+    return {id:x.id,title:x.title,state:x.state,cloud};
+  });
+  const invitedRows=relayState.projects.filter(x=>!x.isHost||!x.localId);
+  page.innerHTML='<header class="utilityHeader"><b>'+esc(t("手机远程控制"))+'</b><div class="row">'+(signedIn?btn("syncMobile","刷新状态","flat"):btn("signInAccount","登录 Octo 账户","primary"))+'</div></header>'+
+    '<div class="utilityPage mobilePageView">'+
+    '<div class="utilityProfile"><span class="agentAvatar">'+icon("M6 5V3h12v18H6V5M10 18h4")+'</span><div><h2>'+esc(t("手机远程工作台"))+'</h2><p class="muted">'+(signedIn?'已登录：<span data-user-text>'+esc(accountState.account.email)+'</span> · 公网远程就绪':'当前未登录 Octo 账户；登录后即可通过公网随时远程查看和指挥电脑上的项目。')+'</p></div></div>'+
+    (configured?
+      '<section class="utilitySection mobileConnectGrid">'+
+        (!local?'<div id="mobileQr" class="mobileQR" hidden></div>':'')+
+        '<div class="mobileConnectInfo">'+
+          '<label for="mobileUrl">手机工作台地址</label>'+
+          '<div class="groupInvite"><input id="mobileUrl" readonly data-user-text value="'+esc(url)+'">'+btn("copyMobile","复制链接")+btn("openMobile","打开手机工作台","primary")+'</div>'+
+          '<div class="mobileFacts">'+
+            '<div class="mobileFact"><b>不限同一 Wi-Fi · 支持公网远程</b><small>通过 <code>auth.octodesk.cn</code> 加密中继连接，手机在 4G/5G 或异地网络都能控制本机项目，实际运算与文件仍保留在你的电脑上。</small></div>'+
+            '<div class="mobileFact"><b>无需下载安装包 · 可添加到手机桌面</b><small>用手机浏览器打开上方链接并登录同一账号即可使用；iPhone Safari 点「分享 → 添加到主屏幕」，Android Chrome/Edge 点「安装应用」即可作为独立 App 使用。</small></div>'+
+          '</div>'+
+          (local?'<p class="warn">当前是本机测试地址，手机无法直接访问。正式使用请配置公开 HTTPS 账户服务。</p>':'')+
+        '</div>'+
+      '</section>':
+      '<section class="utilitySection"><p class="muted">尚未配置账户服务地址。</p>'+btn("accountConfigDialog","配置账户服务","primary")+'</section>')+
+    '<section class="utilitySection"><h3>本机项目的手机远程开关</h3>'+
+      (signedIn?'<p class="muted">开启后，你可以在手机上查看该项目的 Done / Chat / Plan，并发送消息或 /start /stop /restart /steer 指令。</p>':'<p class="muted">请先点击右上角「登录 Octo 账户」，再选择需要开启手机远程的项目。</p>')+
+      (localRows.length?'<div class="mobileProjectList">'+localRows.map(x=>'<label class="settingRow switchRow"><div class="mobileProjTitle"><b data-user-text>'+esc(x.title)+'</b><small>'+esc(label[x.state]||x.state)+(x.cloud?' · 已同步到手机端':' · 仅本机')+'</small></div><input class="switch" type="checkbox" role="switch" data-mobile-toggle="'+esc(x.id)+'" '+(x.cloud?'checked ':'')+(!signedIn?'disabled ':'')+'aria-label="'+esc(x.title)+'"></label>').join("")+'</div>':'<p class="muted">还没有本地项目。</p>')+
+    '</section>'+
+    (invitedRows.length?'<section class="utilitySection"><h3>协作共享项目（手机端同步可见）</h3>'+invitedRows.map(x=>'<div class="utilityRow"><span data-user-text>'+esc(x.title)+'</span><small>'+esc(x.accepted?'已加入':'收到邀请')+'</small></div>').join("")+'</section>':'')+
+    '</div>';
+  page.querySelectorAll("[data-mobile-toggle]").forEach(el=>{
+    el.onchange=async()=>{
+      const localId=el.dataset.mobileToggle,on=el.checked;
+      el.disabled=true;
+      try{
+        if(on){await api({action:"collabEnable",local:localId});toast("已开启手机远程控制");}
+        else{const cloud=relayState.projects.find(r=>r.localId===localId);if(cloud)await api({action:"collabDisable",project:cloud.id,local:localId});toast("已关闭手机远程控制");}
+        cacheRelay(await api({action:"collabCached"}));sidebar();await mobilePageView();
+      }catch(e){el.checked=!on;fail(e);}
+      finally{if(el.isConnected)el.disabled=!accountState.account;}
+    };
+  });
+  if(configured&&!local&&desk){
+    const box=$("#mobileQr");
+    try{
+      const data=await desk.postMessage({action:"mobileQR",url});
+      if(box?.isConnected&&typeof data==="string"&&/^[A-Za-z0-9+/=]+$/.test(data)){
+        const img=document.createElement("img");img.src="data:image/png;base64,"+data;img.alt="手机工作台二维码";box.append(img);box.hidden=false;
+      }
+    }catch{}
+  }
 }
+async function mobileAccess(){await navigate("mobileAccess");}
 const actions = {
   mobileAccess,
+  syncMobile:async()=>{cacheRelay(await api({action:"collabSync"}));sidebar();if(railView==="mobileAccess")await mobilePageView();},
+  openMobileProject:async id=>{await navigate("projects");await actions.open(id);},
   copyMobile:async()=>{const url=$("#mobileUrl")?.value;if(!url)return;const field=$("#mobileUrl");field.select();try{await navigator.clipboard.writeText(url);toast("已复制链接");}catch{if(document.execCommand("copy"))toast("已复制链接");else toast("链接已选中，按 ⌘C 复制");}},
   openMobile:async()=>{const url=$("#mobileUrl")?.value;if(!url)return;if(desk){if(!await desk.postMessage({action:"openMobile",url}))throw Error("无法打开手机工作台");}else window.open(url,"_blank","noopener,noreferrer");},
   resetFont:async()=>{await savePrefs({font:100});await renderPreferences();},
@@ -1192,7 +1265,7 @@ const actions = {
   settings,
   projects:()=>navigate("projects"),
   copyRoom:async()=>{const field=$("#memberUrl");field.select();try{await navigator.clipboard.writeText(field.value);toast("已复制邀请链接");}catch{if(document.execCommand("copy"))toast("已复制邀请链接");else toast("链接已选中，按 ⌘C 复制");}},
-  fileReveal:path=>desk?desk.postMessage({action:"reveal",path}):toast(path),
+  fileReveal:path=>desk?desk.postMessage({action:"reveal",path}):winDesktop?api({action:"revealFile",path}):toast(path),
   projectAttach:()=>{if(!p.workspace)chooseFolder();else if(["running","queued","pausing"].includes(p.state))toast("请在暂停或完成后添加附件");else $("#projectFiles").click();},
   start:()=>send({action:"start"}),
   slashPick:name=>pickCommand(name),
@@ -1357,7 +1430,7 @@ const actions = {
 
   },
   toggle: () => document.body.classList.toggle("compact"),
-  choose: async()=>{if(!p&&desk){const path=await desk.postMessage({action:"folder"});if(path){if(path!==folder){deep=false;sources=[];}folder=path;folderLine();}return;}chooseFolder();},
+  choose: async()=>{if(!p&&desk){const path=await desk.postMessage({action:"folder"});if(path){if(path!==folder){deep=false;sources=[];}folder=path;folderLine();}return;}if(!p&&winDesktop){const r=await api({action:"pickFolderWin"});if(r.path){if(r.path!==folder){deep=false;sources=[];}folder=r.path;folderLine();}return;}chooseFolder();},
   pickSources,
   acceptRequest: (i) => send({ action: "reviewRequest", index: Number(i), accept: true }),
   dismissRequest: (i) => send({ action: "reviewRequest", index: Number(i) }),
@@ -1384,7 +1457,7 @@ const actions = {
     folder = "";
     folderLine();
   },
-  reveal: () => desk.postMessage({ action: "reveal", path: p.workspace.folder }),
+  reveal: () => desk ? desk.postMessage({ action: "reveal", path: p.workspace.folder }) : winDesktop ? api({ action: "revealFile", path: p.workspace.folder }) : toast(p.workspace.folder),
   tab: (id) => {tab=id;project();if($(".panel")) $(".panel").scrollTop=0;},
   tabFolder: () => (p.workspace ? actions.details() : chooseFolder()),
   rename: () => {

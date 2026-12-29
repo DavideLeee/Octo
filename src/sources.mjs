@@ -74,6 +74,9 @@ export function select(root, entries) {
   });
 }
 function decodePDF(bytes) {
+  if (process.platform !== "darwin") {
+    throw Error("PDF 自动文本提取仅在 Mac 桌面版内置，请转换为 Markdown/TXT 或让本地 Agent 直接读取原件");
+  }
   const bin = fileURLToPath(new URL("../../Helpers/ReadPDF", import.meta.url));
   const { stdout, status } = spawnSync(bin, [], {
     input: bytes,

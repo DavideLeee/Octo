@@ -1,5 +1,5 @@
 // Standalone Octo account and opt-in collaboration relay. Only explicitly shared chat/progress enters the relay.
-import {mobileManifest,mobileIcon,mobilePage,mobileScript} from './mobile.mjs';
+import {mobileManifest,mobileIcon,mobilePage,mobileScript,mobileWorker} from './mobile.mjs';
 import {relayRoutes} from './relay.mjs';
 import {sendSmtpMail} from './smtp.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -124,6 +124,8 @@ export function createAuthService(opts={}){
     result=new Response(mobilePage(!!mobileSession(req)),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
    }else if(method==='GET'&&path==='/mobile/app.js'){
     result=new Response(mobileScript,{headers:{'Content-Type':'text/javascript; charset=utf-8'}});
+   }else if(method==='GET'&&path==='/mobile/sw.js'){
+    result=new Response(mobileWorker,{headers:{'Content-Type':'text/javascript; charset=utf-8','Service-Worker-Allowed':'/mobile'}});
    }else if(method==='GET'&&path==='/mobile/manifest.json'){result=json(mobileManifest);
    }else if(method==='GET'&&path==='/mobile/icon.svg'){result=new Response(mobileIcon,{headers:{'Content-Type':'image/svg+xml'}});
    }else if(method==='POST'&&path==='/mobile/start'){

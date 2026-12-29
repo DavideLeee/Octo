@@ -1,0 +1,14 @@
+{
+  "name": "octo-mobile",
+  "version": "0.9.5",
+  "private": true,
+  "description": "Octo Mobile native shell (Capacitor) targeting the hosted Octo Mobile Workbench",
+  "dependencies": {
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  }
+}

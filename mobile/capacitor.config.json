@@ -1,0 +1,16 @@
+{
+  "appId": "cn.octodesk.mobile",
+  "appName": "Octo",
+  "webDir": "www",
+  "server": {
+    "url": "https://auth.octodesk.cn/mobile",
+    "allowNavigation": [
+      "auth.octodesk.cn",
+      "accounts.google.com",
+      "octodesk.cn"
+    ]
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}
