@@ -1,5 +1,6 @@
 import {loadRuntime,saveRuntime} from "./preferences.mjs";
-import {normalizeWorkflow} from "./workflow.mjs";
+import { normalizeWorkflow } from "./workflow.mjs";
+import { normalizeChatStyle, chatStyleGuidance, buildNarratorPrompt, extractNarratorObject, stripSummaryTag, applyNarration } from "./narrator.mjs";
 import {deliverableView} from "./deliverables.mjs";
 import { collaboration } from "./collaboration.mjs";
 import { accountClient } from "./account.mjs";
@@ -22,7 +23,60 @@ import { configure, complete } from "./model.mjs";
 
 export function api(dir, options = {}) {
   let runtime=loadRuntime(dir);
-  const engine = new Engine(dir, {maxProjects:runtime.maxProjects,...options});
+  const narrating = new Map();
+  let engine;
+  const runNarration = async (project, opts = {}) => {
+    if (!project || options.narrate === false || !project.roles?.chat) return;
+    const cfg = project.roles.chat;
+    if (project.calls >= project.limit) return;
+    const slot = narrating.get(project.id);
+    if (slot) { slot.queued = opts; return; }
+    const job = { queued: null };
+    narrating.set(project.id, job);
+    try {
+      let currentOpts = opts;
+      while (currentOpts) {
+        job.queued = null;
+        if (!project.roles?.chat || project.calls >= project.limit) break;
+        const ctl = AbortSignal.timeout(60000);
+        const cwd = realpathSync(mkdtempSync(join(tmpdir(), "octo-narrate-")));
+        let inv;
+        try {
+          inv = beginInvocation(engine, project, "chat", cfg);
+          project.calls++;
+          project.chatCalls = (project.chatCalls || 0) + 1;
+          project.usage ??= { core: 0, dispatcher: 0, sub: 0, chat: 0, retries: 0, elapsedMs: 0 };
+          project.usage.chat++;
+          engine.save(project, { keepUpdated: true, skipSync: true });
+          const result = await engine.runAgent({
+            id: cfg.agent,
+            model: cfg.model,
+            cwd,
+            prompt: buildNarratorPrompt(project, currentOpts),
+            signal: ctl,
+            readOnly: true,
+          });
+          finishInvocation(engine, project, inv, result);
+          const parsed = extractNarratorObject(result?.text);
+          if (parsed && applyNarration(project, parsed, project.chatStyle)) {
+            engine.save(project, { keepUpdated: true, skipSync: true });
+          }
+        } catch {
+          if (inv?.status === "running") finishInvocation(engine, project, inv, null, "failed");
+        } finally {
+          rmSync(cwd, { recursive: true, force: true });
+        }
+        currentOpts = job.queued;
+      }
+    } finally {
+      if (narrating.get(project.id) === job) narrating.delete(project.id);
+    }
+  };
+  engine = new Engine(dir, {
+    maxProjects: runtime.maxProjects,
+    onMilestone: (project, reason) => { void runNarration(project, { reason }); },
+    ...options,
+  });
   engine.keepAwake=runtime.keepAwake;
   const accounts=accountClient(dir,options.accountOptions);
   const allowedAgents = options.catalog || catalog();
@@ -213,7 +267,13 @@ export function api(dir, options = {}) {
           const state=snapshot(project);
           const question=String(a.text).slice(0,4000);
           const cfg=project.roles?.chat;
-          const sys="你是只读项目对话助手，依据给定项目记录回答用户。不要修改文件、派任务、编造进展或承诺执行。若仍在立项讨论，则帮助梳理需求，提出必要问题。identity 是程序真实记录，能看到当前各角色配置、自身调用方式和历史调用。问模型或 Agent 时直接据此回答，区别配置、实际报告、路由组上游未知。普通聊天不向 Core 下达任务，用户输入 /restart 时将最新讨论交接给 Core；/steer 是明确的新指令，会在当前执行步骤结束后交给 Core，pendingSteer 为待处理指令。";
+          const style=normalizeChatStyle(project.chatStyle);
+          const sys=[
+            "你是只读项目对话助手，依据给定项目记录回答用户。不要修改文件、派任务、编造进展或承诺执行。若仍在立项讨论，则帮助梳理需求，提出必要问题。",
+            chatStyleGuidance(style),
+            "identity 是程序真实记录，能看到当前各角色配置、自身调用方式和历史调用。问模型或 Agent 时直接据此回答，区别配置、实际报告、路由组上游未知。普通聊天不向 Core 下达任务，用户输入 /restart 时将最新讨论交接给 Core；/steer 是明确的新指令，会在当前执行步骤结束后交给 Core，pendingSteer 为待处理指令。",
+            "如果用户在聊天中明确要求按照某种风格或口吻重写/精简 Done（成果总结）或 Plan（计划说明），可以在回复末尾附带一段 <octo_summary>{\"doneSummary\":\"...\",\"highlights\":[\"...\"],\"attention\":\"...\",\"planSummary\":\"...\"}</octo_summary>（严格只写已验收和真实计划事实，未验收成果不可写成已完成），系统会自动提取并同步更新 Done 和 Plan；普通提问不要输出该标签。",
+          ].join("\n");
           const history=(project.chat||[]).slice(-12).map(m=>({by:m.by,text:m.text}));
           const chatCfg=cfg||(!project.roles?model:null);
           const identity=identitySnapshot(project,chatCfg);
@@ -255,7 +315,15 @@ export function api(dir, options = {}) {
           };
           conversations.set(project.id,activity);
           Promise.resolve().then(work).then(text=>{
-            engine.message(project,"Octo",String(text).slice(0,4000),false,invocation||roleIdentity("chat",null),finishActivity("success"));
+            const raw=String(text);
+            const summaryObj=extractNarratorObject(raw);
+            if(summaryObj&&/<octo_summary>/i.test(raw)&&applyNarration(project,summaryObj,project.chatStyle)){
+              engine.save(project,{keepUpdated:true,skipSync:true});
+            }else if(/(重写|改写|更新|换个.*写|用.*总结|精简|通俗).{0,20}(done|plan|成果|计划|总结)/i.test(question)||/(done|plan|成果|计划).{0,20}(重写|改写|太长|看不懂|大白话|口语|通俗)/i.test(question)){
+              void runNarration(project,{reason:"chat-rewrite",instruction:question});
+            }
+            const cleanText=stripSummaryTag(raw)||raw;
+            engine.message(project,"Octo",cleanText.slice(0,4000),false,invocation||roleIdentity("chat",null),finishActivity("success"));
           }).catch(e=>{if(invocation?.status==="running")finishInvocation(engine,project,invocation,null,"failed");engine.message(project,"Octo","对话助手暂时无法回答："+e.message,false,invocation,finishActivity("failed"));}).finally(()=>conversations.delete(project.id));
         }
       }
@@ -299,7 +367,13 @@ export function api(dir, options = {}) {
         engine.save(item);
       }
     } else if (a.action === "new") item = engine.create(a, active);
-    else if (!["get", "config"].includes(a.action)) item = engine.act(a.id, a, active);
+    else if (!["get", "config"].includes(a.action)) {
+      const prevStyle = a.action === "projectSettings" && a.chatStyle ? JSON.stringify(engine.items.get(a.id)?.chatStyle || null) : null;
+      item = engine.act(a.id, a, active);
+      if (prevStyle && item && JSON.stringify(item.chatStyle) !== prevStyle && (item.state !== "draft" || item.accepted?.length || item.superPlan?.length || item.workflow)) {
+        void runNarration(item, { reason: "style-change" });
+      }
+    }
     else item = engine.items.get(a.id);
     const list = [...engine.items.values()].filter(p=>!collab?.hiddenLocal(p.id))
       .sort((a, b) => Number(!!b.pin)-Number(!!a.pin)||b.updated - a.updated)
@@ -330,6 +404,7 @@ export function api(dir, options = {}) {
       project = {
         outputs,
         ...rest,
+        chatStyle: normalizeChatStyle(item.chatStyle),
         deliverables:deliverableView(item,{outputs}),
         identity:identitySnapshot(item,item.roles ? item.roles.chat : model),
         chatting:conversations.has(item.id),

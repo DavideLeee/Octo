@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>隐私政策 · Octo Privacy Policy</title>
-  <meta name="description" content="Octo 隐私政策与数据说明：本地优先、最小权限账号验证、显式开启的跨网络中继与控制权说明。">
+  <meta name="description" content="Octo 隐私政策与数据说明：本地优先、最小权限账号验证、登录后的项目同步与控制权说明。">
   <link rel="icon" type="image/svg+xml" href="/octo.svg">
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -47,8 +47,8 @@
         <p><span class="zh">当你主动登录 <code>https://auth.octodesk.cn</code> 时，账户服务仅保存你的已验证电子邮箱、显示名称、登录方式和内部账户标识。若你使用 Google 登录，Octo 仅请求最小范围的 <code>openid</code>、<code>email</code> 和基本 <code>profile</code> 信息以核验身份，<strong>不会请求访问</strong>你的 Google Drive、Gmail、联系人或日历。</span><span class="en">When you sign in at <code>https://auth.octodesk.cn</code>, the account service stores your verified email address, display name, provider, and internal account identifier. Google sign-in requests only minimal <code>openid</code>, <code>email</code>, and basic <code>profile</code> scopes — Octo never requests access to Google Drive, Gmail, contacts, or calendar.</span></p>
         <p><span class="zh">服务端仅保存会话令牌的加密哈希，不保存明文会话令牌。我们不出售任何用户数据，也不将 Google 身份信息用于广告或用户画像。</span><span class="en">The server stores only cryptographic hashes of session tokens. We never sell user data or use Google identity data for advertising.</span></p>
 
-        <h2><span class="zh">3. 跨网络协同与手机远程控制（仅对显式开启的项目）</span><span class="en">3. Shared Projects &amp; Mobile Relay (Explicit Opt-In)</span></h2>
-        <p><span class="zh">只有当你对某个具体项目手动打开「跨网络群聊」后，该项目的标题、目标、聊天记录、计划与验收总结、交付文件名及说明、成员账号、设备名称与项目指令才会通过 <code>auth.octodesk.cn</code> 同步。</span><span class="en">Only when you explicitly enable Cross-Network Group Chat for a specific project are its title, goal, chat history, plan and verification summaries, accepted file names/descriptions, member accounts, device names, and project commands synchronized through <code>auth.octodesk.cn</code>.</span></p>
+        <h2><span class="zh">3. 跨网络协同与手机远程控制</span><span class="en">3. Shared Projects &amp; Mobile Relay</span></h2>
+        <p><span class="zh">登录 Octo 后，已有和新建项目默认同步到你的账号。可在手机远程控制页管理自动同步，或单独关闭某个项目。邀请同事加入后，他们可以查看相应项目的聊天并发送指令。同步内容包括项目标题、目标、聊天记录、计划与验收总结、交付文件名及说明、成员账号、设备名称与项目指令，服务地址为 auth.octodesk.cn。</span><span class="en">Signing in enables sync for existing and new projects by default. Manage automatic sync or disable individual projects in Mobile Remote. Invited members can view project chats and send commands. Titles, goals, chats, plans, review summaries, deliverable names and descriptions, member accounts, device names and commands sync through auth.octodesk.cn.</span></p>
         <p><span class="zh"><strong>以下内容绝不会由协同中继自动上传：</strong>本地工作目录中的文件正文、附件内容、模型 API 密钥、本机文件路径，以及本地 Agent 的原始会话文件。但请注意，你或 Agent 主动写入共享聊天中的文本会被同步，请勿在共享聊天中粘贴密码或未经授权的机密材料。</span><span class="en"><strong>Never uploaded automatically by the relay:</strong> local workspace file contents, attachment contents, API keys, local filesystem paths, or raw local Agent sessions. Text you or an Agent intentionally posts into shared chat is synchronized, so avoid pasting secrets into shared rooms.</span></p>
 
         <h2><span class="zh">4. 传输、存储与透明度说明</span><span class="en">4. Transport, Storage &amp; Disclosure</span></h2>

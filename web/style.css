@@ -2040,3 +2040,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","H
 .flowCardBottom{font-size:calc(10px * var(--flow-scale,1))}
 .flowEdgeLabel{font-size:calc(10px * var(--flow-scale,1))}
 .flowEdgeLabel.loop{fill:var(--octo-warn)}
+.chatStyleControls{display:grid;gap:12px;padding:12px 0 4px;border-top:1px solid var(--octo-line);margin-top:6px}
+.styleSliderRow{display:grid;gap:5px}
+.styleSliderHead{display:flex;justify-content:space-between;align-items:center;font-size:calc(13px * var(--font-scale,1))}
+.styleSliderHead strong{font-weight:550;color:var(--octo-accent);font-size:calc(12px * var(--font-scale,1))}
+.styleSliderRow input[type=range]{width:100%;accent-color:var(--octo-accent);cursor:pointer;margin:2px 0}
+.styleScaleTicks{display:flex;justify-content:space-between;font-size:calc(11px * var(--font-scale,1));color:var(--octo-muted)}
+.styleSliderHint{margin:0;font-size:calc(11px * var(--font-scale,1));line-height:1.5}
+.doneAttention{display:inline-block;margin:6px 0 2px;padding:4px 10px;border-radius:8px;border:1px solid var(--octo-line);background:var(--octo-surface);color:var(--octo-ink);font-size:calc(12px * var(--font-scale,1))}

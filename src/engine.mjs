@@ -1,4 +1,5 @@
 import {invalidateWorkflow} from "./workflow.mjs";
+import {normalizeChatStyle} from "./narrator.mjs";
 import { trackedAgent, beginInvocation, finishInvocation } from "./invocations.mjs";
 import { superStep, snapshot } from "./super.mjs";
 import { runAgent } from "./agents.mjs";
@@ -381,6 +382,7 @@ function migrateProject(p) {
   if (!Number.isFinite(p.rev) || p.rev < 0) p.rev = 0;
   if (!Number.isInteger(p.helperParallelism) || p.helperParallelism < 1 || p.helperParallelism > 4) p.helperParallelism = 2;
   if (!p.usage || typeof p.usage !== "object") p.usage = { core: 0, dispatcher: 0, sub: 0, chat: 0, retries: 0, elapsedMs: 0 };
+  p.chatStyle = normalizeChatStyle(p.chatStyle);
   if (p.roles && !Array.isArray(p.accepted)) p.accepted = [];
   return p;
 }
@@ -404,7 +406,7 @@ function pruneProject(p) {
 }
 
 export class Engine {
-  constructor(dir, { wait = 400, call = complete, operate = control, retryMs = 15000, cooldownMs = 600000, agentTimeoutMs = 900000, maxProjects = 3 } = {}) {
+  constructor(dir, { wait = 400, call = complete, operate = control, retryMs = 15000, cooldownMs = 600000, agentTimeoutMs = 900000, maxProjects = 3, onMilestone = null } = {}) {
     this.dir = dir;
     this.wait = wait;
     this.call = call;
@@ -413,6 +415,7 @@ export class Engine {
     this.retryMs = retryMs;
     this.cooldownMs = cooldownMs;
     this.agentTimeoutMs = agentTimeoutMs;
+    this.onMilestone = onMilestone;
     this.items = new Map();
     this.running = new Map();
     this.queue = new Map();
@@ -547,6 +550,7 @@ export class Engine {
       model: model?.model || "",
       base: model?.base || "",
       calls: 0,
+      chatStyle: normalizeChatStyle(data.chatStyle),
       helperParallelism: Math.max(1,Math.min(4,Number.isInteger(data.helperParallelism)?data.helperParallelism:2)),
       limit: Math.max(1, Math.min(data.roles||days ? 5000 : 100, Math.floor(Number(data.limit)) || 15)),
     };
@@ -852,6 +856,7 @@ export class Engine {
             "warning",
           );
         this.save(p);
+        if (p.roles && s.kind === "core") this.onMilestone?.(p, p.state === "waiting" ? "wait" : p.state === "done" ? "done" : "core");
         lastTick = Date.now();
         p.heartbeat = lastTick;
         if (p.state !== "running") break;
@@ -869,6 +874,7 @@ export class Engine {
         "warning",
       );
       this.save(p);
+      if (p.roles) this.onMilestone?.(p, p.state);
     } finally {
       clearTimeout(timer);
       if (this.running.get(p.id) === ctl) {
@@ -939,6 +945,7 @@ export class Engine {
       if(a.helperParallelism!==undefined){if(!Number.isInteger(a.helperParallelism)||a.helperParallelism<1||a.helperParallelism>4)throw Error("并行帮手上限应为 1–4");p.helperParallelism=a.helperParallelism;}
       if(a.limit!==undefined){const lim=Number(a.limit);if(!Number.isInteger(lim)||lim<Math.max(10,p.calls)||lim>5000)throw Error("调用预算应为 "+Math.max(10,p.calls)+"–5000");p.limit=lim;}
       if(a.days!==undefined){const d=Number(a.days);if(![0,1,3,7].includes(d))throw Error("运行期限无效");p.days=d;p.deadline=d?Date.now()+d*86400000:0;}
+      if(a.chatStyle!==undefined) p.chatStyle=normalizeChatStyle(a.chatStyle);
       if(a.mode!==undefined&&a.mode!==p.mode){p.mode=a.mode;event(p,p.mode==="auto"?"已切换为连续推进。":"当前步骤结束后将等待确认。");}
     } else if (a.action === "preferences") {
       if(typeof a.pin==="boolean") p.pin=a.pin;

@@ -35,6 +35,7 @@ export function normalizeOverview(raw){
  if(!raw||typeof raw!=='object')return null;
  const lines=v=>Array.isArray(v)?v.filter(x=>typeof x==='string').map(x=>clip(x,350)).filter(Boolean).slice(0,8):[];
  const result={conclusion:clip(raw.conclusion,1200),verified:lines(raw.verified),gaps:lines(raw.gaps)};
+ if(typeof raw.attention==='string'&&raw.attention.trim())result.attention=clip(raw.attention,160);
  return result.conclusion||result.verified.length||result.gaps.length?result:null;
 }
 export function checkedArtifacts(raw,files){
