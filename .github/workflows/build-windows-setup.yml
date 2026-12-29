@@ -58,11 +58,11 @@ jobs:
           $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           & $csc /nologo /target:winexe /optimize /win32icon:windows\octo.ico /out:dist\win-stage\Octo.exe windows\OctoLauncher.cs
           if ($LASTEXITCODE -ne 0) { throw "csc.exe failed" }
-          Copy-Item "package.json", "README.md" "dist\win-stage\"
-          Copy-Item "src", "dist\win-stage\src" -Recurse
-          New-Item -ItemType Directory -Force -Path "dist\win-stage\web", "dist\win-stage\windows" | Out-Null
-          Copy-Item "web\*.html", "web\*.js", "web\*.css" "dist\win-stage\web\"
-          Copy-Item "windows\launch.mjs", "windows\README.md", "windows\Octo.cmd", "windows\Octo.vbs" "dist\win-stage\windows\"
+          Copy-Item -Path "package.json","README.md" -Destination "dist\win-stage\"
+          Copy-Item -Path "src" -Destination "dist\win-stage\src" -Recurse
+          New-Item -ItemType Directory -Force -Path "dist\win-stage\web","dist\win-stage\windows" | Out-Null
+          Copy-Item -Path "web\*.html","web\*.js","web\*.css" -Destination "dist\win-stage\web\"
+          Copy-Item -Path "windows\launch.mjs","windows\README.md","windows\Octo.cmd","windows\Octo.vbs" -Destination "dist\win-stage\windows\"
 
       - name: Compile Inno Setup installer
         shell: pwsh
