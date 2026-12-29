@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Octo.app with bundled Node.js v22 LTS runtime, plus a guided .pkg installer and .zip in dist/.
+# Build Octo.app with bundled Node.js v22 LTS runtime, plus a drag-to-Applications .dmg and .zip in dist/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="$(node -p 'require("./package.json").version')"
@@ -35,55 +35,53 @@ ditto -c -k --sequesterRsrc --keepParent Octo.app "$ASSET"
 (cd dist && shasum -a 256 "$(basename "$ASSET")" > "$(basename "$ASSET").sha256" && shasum -a 256 -c "$(basename "$ASSET").sha256")
 echo "Packaged $ASSET ($(wc -c < "$ASSET" | tr -d ' ') bytes)"
 
-STAGE="$(mktemp -d "${TMPDIR:-/tmp}/octo-pkg.XXXXXXXX")"
-trap 'rm -rf "$STAGE"' EXIT
-mkdir -p "$STAGE/scripts" "$STAGE/resources" "$STAGE/root"
-cp mac/installer/postinstall "$STAGE/scripts/postinstall"
-chmod 755 "$STAGE/scripts/postinstall"
-cp mac/installer/welcome.html mac/installer/license.txt mac/installer/conclusion.html "$STAGE/resources/"
+STAGE="$(mktemp -d "${TMPDIR:-/tmp}/octo-dmg.XXXXXXXX")"
+MOUNT_DIR="$STAGE/mnt"
+RW_DMG="$STAGE/Octo-rw.dmg"
+DMG_ASSET="dist/Octo-$VERSION-macos-arm64.dmg"
+cleanup() {
+  if [[ -d "$MOUNT_DIR" ]]; then hdiutil detach "$MOUNT_DIR" -force >/dev/null 2>&1 || true; fi
+  rm -rf "$STAGE"
+}
+trap cleanup EXIT
+
+mkdir -p "$STAGE/root" "$MOUNT_DIR"
 export COPYFILE_DISABLE=1
 ditto --norsrc Octo.app "$STAGE/root/Octo.app"
 xattr -cr "$STAGE/root/Octo.app"
 find "$STAGE/root/Octo.app" -name '._*' -delete
 codesign --verify --deep --strict "$STAGE/root/Octo.app"
+ln -s /Applications "$STAGE/root/Applications"
 
-pkgbuild \
-  --root "$STAGE/root" \
-  --install-location /Applications \
-  --identifier local.octodesk.Octo \
-  --version "$VERSION" \
-  --scripts "$STAGE/scripts" \
-  "$STAGE/OctoComponent.pkg" >/dev/null
+rm -f "$DMG_ASSET" "$DMG_ASSET.sha256"
+hdiutil create -srcfolder "$STAGE/root" -volname "Octo" -fs HFS+ -fsargs "-c c=64,a=16,e=16" -format UDRW "$RW_DMG" >/dev/null
+hdiutil attach -readwrite -noverify -noautoopen -mountpoint "$MOUNT_DIR" "$RW_DMG" >/dev/null
 
-cat > "$STAGE/distribution.xml" <<XML
-<?xml version="1.0" encoding="utf-8"?>
-<installer-gui-script minSpecVersion="2">
-  <title>Octo ${VERSION}</title>
-  <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
-  <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
-  <welcome file="welcome.html" mime-type="text/html"/>
-  <license file="license.txt" mime-type="text/plain"/>
-  <conclusion file="conclusion.html" mime-type="text/html"/>
-  <choices-outline>
-    <line choice="default">
-      <line choice="local.octodesk.Octo"/>
-    </line>
-  </choices-outline>
-  <choice id="default"/>
-  <choice id="local.octodesk.Octo" visible="false">
-    <pkg-ref id="local.octodesk.Octo"/>
-  </choice>
-  <pkg-ref id="local.octodesk.Octo" version="${VERSION}" onConclusion="none">OctoComponent.pkg</pkg-ref>
-</installer-gui-script>
-XML
+# Best-effort Finder window icon layout (falls back cleanly in headless sessions).
+osascript >/dev/null 2>&1 <<'OSA' || true
+tell application "Finder"
+  tell disk "Octo"
+    open
+    set current view of container window to icon view
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set the bounds of container window to {240, 180, 780, 520}
+    set opts to the icon view options of container window
+    set arrangement of opts to not arranged
+    set icon size of opts to 96
+    set position of item "Octo.app" of container window to {155, 165}
+    set position of item "Applications" of container window to {385, 165}
+    close
+    open
+    update without registering applications
+    delay 1
+    close
+  end tell
+end tell
+OSA
 
-PKG_ASSET="dist/Octo-$VERSION-macos-arm64.pkg"
-rm -f "$PKG_ASSET" "$PKG_ASSET.sha256"
-productbuild \
-  --distribution "$STAGE/distribution.xml" \
-  --resources "$STAGE/resources" \
-  --package-path "$STAGE" \
-  "$PKG_ASSET" >/dev/null
-
-(cd dist && shasum -a 256 "$(basename "$PKG_ASSET")" > "$(basename "$PKG_ASSET").sha256" && shasum -a 256 -c "$(basename "$PKG_ASSET").sha256")
-echo "Packaged $PKG_ASSET ($(wc -c < "$PKG_ASSET" | tr -d ' ') bytes)"
+sync
+hdiutil detach "$MOUNT_DIR" >/dev/null
+hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG_ASSET" >/dev/null
+(cd dist && shasum -a 256 "$(basename "$DMG_ASSET")" > "$(basename "$DMG_ASSET").sha256" && shasum -a 256 -c "$(basename "$DMG_ASSET").sha256")
+echo "Packaged $DMG_ASSET ($(wc -c < "$DMG_ASSET" | tr -d ' ') bytes)"

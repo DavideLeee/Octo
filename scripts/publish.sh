@@ -9,12 +9,12 @@ PLIST_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' mac/
 test "$VERSION" = "$PLIST_VER" || { echo "Version mismatch: package.json=$VERSION vs mac/Info.plist=$PLIST_VER"; exit 1; }
 REPO="DavideLeee/Octo"
 ASSET="$ROOT/dist/Octo-$VERSION-macos-arm64.zip"
-PKG_ASSET="$ROOT/dist/Octo-$VERSION-macos-arm64.pkg"
+DMG_ASSET="$ROOT/dist/Octo-$VERSION-macos-arm64.dmg"
 WIN_ASSET="$ROOT/dist/Octo-$VERSION-windows.zip"
 test -f "$ASSET" && test -f "$ASSET.sha256" || { echo "Missing macOS release asset or checksum: $ASSET"; exit 1; }
-test -f "$PKG_ASSET" && test -f "$PKG_ASSET.sha256" || { echo "Missing macOS installer or checksum: $PKG_ASSET"; exit 1; }
+test -f "$DMG_ASSET" && test -f "$DMG_ASSET.sha256" || { echo "Missing macOS DMG or checksum: $DMG_ASSET"; exit 1; }
 test -f "$WIN_ASSET" && test -f "$WIN_ASSET.sha256" || { echo "Missing Windows release asset or checksum: $WIN_ASSET"; exit 1; }
-(cd "$(dirname "$ASSET")"; shasum -a 256 -c "$(basename "$ASSET").sha256"; shasum -a 256 -c "$(basename "$PKG_ASSET").sha256"; shasum -a 256 -c "$(basename "$WIN_ASSET").sha256")
+(cd "$(dirname "$ASSET")"; shasum -a 256 -c "$(basename "$ASSET").sha256"; shasum -a 256 -c "$(basename "$DMG_ASSET").sha256"; shasum -a 256 -c "$(basename "$WIN_ASSET").sha256")
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 python3 scripts/release-audit.py "$STAGE/source"
@@ -64,7 +64,7 @@ else
   exit 1
 fi
 target="$(git rev-parse HEAD)"
-gh release create "v$VERSION" "$PKG_ASSET" "$PKG_ASSET.sha256" "$ASSET" "$ASSET.sha256" "$WIN_ASSET" "$WIN_ASSET.sha256" --repo "$REPO" --target "$target" \
+gh release create "v$VERSION" "$DMG_ASSET" "$DMG_ASSET.sha256" "$ASSET" "$ASSET.sha256" "$WIN_ASSET" "$WIN_ASSET.sha256" --repo "$REPO" --target "$target" \
   --title "Octo v$VERSION for macOS & Windows" \
   --notes "### Octo v$VERSION for macOS, Windows & Mobile
 
@@ -72,10 +72,11 @@ gh release create "v$VERSION" "$PKG_ASSET" "$PKG_ASSET.sha256" "$ASSET" "$ASSET.
 - Mobile App (installable PWA, remote over 4G/5G): https://auth.octodesk.cn/mobile
 
 #### Highlights in v$VERSION
-- **Guided Installers with Bundled Node.js v22 LTS**: Standard next/agree/install wizards for both macOS (\`.pkg\`) and Windows (\`-windows-setup.exe\`), no manual Node.js installation required.
-- **Auto-Sync Owned Projects to Mobile**: Signed-in desktop projects automatically sync to your own Octo account on mobile (still private from uninvited users), with a master toggle & one-click enable/disable all.
+- **macOS Standard \`.dmg\` Disk Image (Bundled Node.js v22 LTS)**: Open \`Octo-$VERSION-macos-arm64.dmg\` and drag \`Octo.app\` into Applications (no manual Node.js setup required).
+- **Windows Guided Setup Wizard (Bundled Node.js v22 LTS)**: Run \`Octo-$VERSION-windows-setup.exe\` (I accept → Next → Install with desktop shortcut).
+- **Project Details Save Guard & Live Rewrite**: Explicit Save button + unsaved confirmation prompt + instant Done/Plan rewrite when saving style sliders.
 
 #### Downloads
-- **macOS (Apple Silicon)**: \`Octo-$VERSION-macos-arm64.pkg\` — double-click to run the guided installer (Continue → Agree → Install into Applications). Bundled Node.js v22 runtime included.
-- **Windows 10 / 11**: \`Octo-$VERSION-windows-setup.exe\` — double-click to run the guided Windows installer (I accept → Next → Install with desktop shortcut). Bundled Node.js v22 runtime included.
+- **macOS (Apple Silicon)**: \`Octo-$VERSION-macos-arm64.dmg\` — open and drag \`Octo.app\` into Applications. (Ad-hoc signed; on first launch click **Done / 完成**, then allow in **System Settings → Privacy & Security → Open Anyway / 仍要打开**.)
+- **Windows 10 / 11**: \`Octo-$VERSION-windows-setup.exe\` — double-click to run the guided installer.
 - **Mobile (iOS / Android)**: Open https://auth.octodesk.cn/mobile in Safari / Chrome and add to Home Screen (no same-Wi-Fi required)."
