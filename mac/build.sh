@@ -20,6 +20,11 @@ swiftc -module-cache-path /tmp/octo-0.1-swift mac/Icon.swift -o "$TMP/icon"
 node mac/icon.mjs "$TMP/Octo.iconset" "$APP/Resources/OctoMonochrome.icns"
 rm -f "$APP/Resources/Octo.icns"
 codesign -f -s - "$APP/Helpers/ReadPDF"
+if [[ -n "${OCTO_MAC_NODE:-}" && -x "$OCTO_MAC_NODE" ]]; then
+  cp "$OCTO_MAC_NODE" "$APP/Helpers/node"
+  chmod +x "$APP/Helpers/node"
+  codesign -f -s - "$APP/Helpers/node"
+fi
 codesign -f -s - Octo.app
 
 # Notify Finder that the application bundle has changed.

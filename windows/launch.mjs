@@ -34,6 +34,11 @@ export function browserLaunchArgs(url, profileDir) {
   ];
 }
 
+export function windowsNodeExecutable(root, execPath = process.execPath, exists = existsSync) {
+  const bundled = join(root, "runtime", "node.exe");
+  return exists(bundled) ? bundled : execPath;
+}
+
 async function main() {
   const major = Number(process.versions.node.split(".")[0]);
   const minor = Number(process.versions.node.split(".")[1]);
@@ -46,7 +51,7 @@ async function main() {
   mkdirSync(dataDir, { recursive: true });
   mkdirSync(profileDir, { recursive: true });
 
-  const server = spawn(process.execPath, [join(root, "src", "server.mjs")], {
+  const server = spawn(windowsNodeExecutable(root), [join(root, "src", "server.mjs")], {
     cwd: root,
     env: { ...process.env, OCTO_DESKTOP: "1", OCTO_HOME: dataDir },
     stdio: ["ignore", "pipe", "pipe"],

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { resolveLaunchSpec, agentSpawnEnv } from "../src/agents.mjs";
-import { findWindowsBrowser, windowsDataDir, browserLaunchArgs } from "../windows/launch.mjs";
+import { findWindowsBrowser, windowsDataDir, browserLaunchArgs, windowsNodeExecutable } from "../windows/launch.mjs";
 
 test("Windows agent launch spec wraps .cmd/.bat safely and spawns .exe directly", () => {
   const cmdSpec = resolveLaunchSpec("C:\\Users\\demo\\AppData\\Roaming\\npm\\codex.cmd", ["exec", "--json"], "win32", { ComSpec: "C:\\Windows\\System32\\cmd.exe" });
@@ -33,6 +34,8 @@ test("Windows launcher detects Edge/Chrome and isolates data directory", () => {
   assert.match(foundChrome, /chrome\.exe$/);
 
   assert.equal(windowsDataDir({ LOCALAPPDATA: "/tmp/localapp" }, "/tmp/home"), "/tmp/localapp/Octo/Projects");
+  assert.equal(windowsNodeExecutable("C:\\Apps\\Octo", "C:\\fallback\\node.exe", (p) => p.endsWith(join("runtime", "node.exe"))), join("C:\\Apps\\Octo", "runtime", "node.exe"));
+  assert.equal(windowsNodeExecutable("C:\\Apps\\Octo", "C:\\fallback\\node.exe", () => false), "C:\\fallback\\node.exe");
   const args = browserLaunchArgs("http://127.0.0.1:1234/#tok", "/tmp/profile");
   assert.ok(args.includes("--app=http://127.0.0.1:1234/#tok"));
   assert.ok(args.includes("--user-data-dir=/tmp/profile"));

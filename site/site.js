@@ -71,8 +71,9 @@
         const m = /^v(\d+\.\d+\.\d+)$/.exec(rel.tag_name || "");
         if (!m) return;
         const ver = m[1];
-        const macAsset = (rel.assets || []).find((a) => a.name === `Octo-${ver}-macos-arm64.zip`);
-        const winAsset = (rel.assets || []).find((a) => a.name === `Octo-${ver}-windows.zip`);
+        const assets = rel.assets || [];
+        const macAsset = assets.find((a) => a.name === `Octo-${ver}-macos-arm64.pkg`) || assets.find((a) => a.name === `Octo-${ver}-macos-arm64.zip`);
+        const winAsset = assets.find((a) => a.name === `Octo-${ver}-windows-setup.exe`) || assets.find((a) => a.name === `Octo-${ver}-windows.zip`);
         if (macAsset?.browser_download_url) dlMac.forEach((a) => a.setAttribute("href", macAsset.browser_download_url));
         if (winAsset?.browser_download_url) dlWin.forEach((a) => a.setAttribute("href", winAsset.browser_download_url));
         if (macAsset || winAsset) verNodes.forEach((n) => { n.textContent = "v" + ver; });

@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+if [ -d "/Applications/Octo.app" ]; then
+  /usr/bin/xattr -dr com.apple.quarantine "/Applications/Octo.app" 2>/dev/null || true
+  /usr/bin/touch "/Applications/Octo.app"
+fi
+exit 0

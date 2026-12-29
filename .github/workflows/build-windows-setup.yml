@@ -1,0 +1,86 @@
+name: Build Windows Setup Installer
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach installer to (e.g. v0.9.7)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Determine target tag
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.inputs.tag }}"
+          if (-not $tag) { $tag = "${{ github.event.release.tag_name }}" }
+          if (-not $tag) { throw "Missing release tag" }
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.24.0"
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Fetch and verify embedded Node.js Windows x64 runtime
+        shell: pwsh
+        run: |
+          $nodeVer = "v22.24.0"
+          $zipName = "node-$nodeVer-win-x64.zip"
+          $expectedSha = "4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366"
+          New-Item -ItemType Directory -Force -Path ".cache", "dist\win-stage\runtime" | Out-Null
+          Invoke-WebRequest -Uri "https://nodejs.org/dist/$nodeVer/$zipName" -OutFile ".cache\$zipName"
+          $actualSha = (Get-FileHash ".cache\$zipName" -Algorithm SHA256).Hash.ToLower()
+          if ($actualSha -ne $expectedSha) { throw "SHA256 mismatch: $actualSha != $expectedSha" }
+          Expand-Archive -Path ".cache\$zipName" -DestinationPath ".cache\node-win" -Force
+          Copy-Item ".cache\node-win\node-$nodeVer-win-x64\node.exe" "dist\win-stage\runtime\node.exe" -Force
+
+      - name: Build Octo.exe launcher and stage files
+        shell: pwsh
+        run: |
+          node windows\make-ico.mjs
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /optimize /win32icon:windows\octo.ico /out:dist\win-stage\Octo.exe windows\OctoLauncher.cs
+          if ($LASTEXITCODE -ne 0) { throw "csc.exe failed" }
+          Copy-Item "package.json", "README.md" "dist\win-stage\"
+          Copy-Item "src", "dist\win-stage\src" -Recurse
+          New-Item -ItemType Directory -Force -Path "dist\win-stage\web", "dist\win-stage\windows" | Out-Null
+          Copy-Item "web\*.html", "web\*.js", "web\*.css" "dist\win-stage\web\"
+          Copy-Item "windows\launch.mjs", "windows\README.md", "windows\Octo.cmd", "windows\Octo.vbs" "dist\win-stage\windows\"
+
+      - name: Compile Inno Setup installer
+        shell: pwsh
+        run: |
+          $ver = node -p "require('./package.json').version"
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          & $iscc "/DMyAppVersion=$ver" "windows\installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC.exe failed" }
+          $exe = "dist\Octo-$ver-windows-setup.exe"
+          if (-not (Test-Path $exe)) { throw "Missing $exe" }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  Octo-$ver-windows-setup.exe" | Out-File -Encoding ascii "$exe.sha256"
+
+      - name: Upload Windows Setup installer to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $ver = node -p "require('./package.json').version"
+          $tag = "${{ steps.meta.outputs.tag }}"
+          gh release upload $tag "dist\Octo-$ver-windows-setup.exe" "dist\Octo-$ver-windows-setup.exe.sha256" --clobber

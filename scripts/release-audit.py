@@ -7,10 +7,12 @@ dest=Path(sys.argv[1]).resolve()
 if dest.exists():
     raise SystemExit("Staging destination must not exist.")
 top={".gitignore","README.md","DEVELOPMENT.md","package.json"}
-allowed={"auth":{".mjs",".example"},"integrations":{".js"},"mac":{".swift",".plist",".mjs",".sh"},"mobile":{".json",".md"},"site":{".html",".css",".js",".svg"},"src":{".mjs"},"test":{".mjs"},"web":{".html",".js",".css"},"windows":{".mjs",".cmd",".vbs",".md"},"scripts":{".py",".sh"}}
+allowed={"auth":{".mjs",".example"},"integrations":{".js"},"mac":{".swift",".plist",".mjs",".sh"},"mac/installer":{".html",".txt",""},"mobile":{".json",".md"},"site":{".html",".css",".js",".svg"},"src":{".mjs"},"test":{".mjs"},"web":{".html",".js",".css"},"windows":{".mjs",".cmd",".vbs",".md",".cs",".iss"},".github/workflows":{".yml"},"scripts":{".py",".sh"}}
 files=[root/f for f in top]
 for directory,exts in allowed.items():
-    for f in (root/directory).iterdir():
+    d=root/directory
+    if not d.is_dir(): continue
+    for f in d.iterdir():
         if f.is_file() and f.suffix in exts and (not f.name.startswith(".") or f.name==".env.example"):
             files.append(f)
 patterns={

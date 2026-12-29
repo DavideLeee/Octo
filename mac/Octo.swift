@@ -46,7 +46,8 @@ class Desk: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate,
         do {
             let fm=FileManager.default
             let data=try fm.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true).appendingPathComponent("Octo/Projects")
-            let node=["/usr/local/bin/node","/opt/homebrew/bin/node"].first(where:fm.isExecutableFile(atPath:))
+            let bundledNode=Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/node").path
+            let node=[bundledNode,"/usr/local/bin/node","/opt/homebrew/bin/node"].first(where:fm.isExecutableFile(atPath:))
             guard let node else {throw NSError(domain:"Octo",code:1,userInfo:[NSLocalizedDescriptionKey:"需要安装 Node.js 22.18 或更高版本"])}
             worker.executableURL=URL(fileURLWithPath:node)
             worker.arguments=[Bundle.main.resourceURL!.appendingPathComponent("src/server.mjs").path]
