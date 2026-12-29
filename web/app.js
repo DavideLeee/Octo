@@ -1174,11 +1174,20 @@ async function mobilePageView(){
       '</section>':
       '<section class="utilitySection"><p class="muted">尚未配置账户服务地址。</p>'+btn("accountConfigDialog","配置账户服务","primary")+'</section>')+
     '<section class="utilitySection"><h3>本机项目的手机远程开关</h3>'+
-      (signedIn?'<p class="muted">开启后，你可以在手机上查看该项目的 Done / Chat / Plan，并发送消息或 /start /stop /restart /steer 指令。</p>':'<p class="muted">请先点击右上角「登录 Octo 账户」，再选择需要开启手机远程的项目。</p>')+
+      (signedIn?'<p class="muted">已开启的项目会安全同步到你自己的 Octo 账号，打开手机即可查看 Done / Chat / Plan 并发送消息或指令；未受邀请的其他人完全无法访问。</p><label class="settingRow switchRow"><div class="mobileProjTitle"><b>自动同步我的项目到手机</b><small>默认开启：本机已有及新建项目自动同步到手机，可随时在下方单独关闭某个项目</small></div><input class="switch" type="checkbox" role="switch" id="mobileAutoSync" '+(relayState.autoSync!==false?'checked ':'')+'aria-label="自动同步我的项目到手机"></label><div class="row" style="margin:8px 0 12px">'+btn("enableAllMobile","全部开启","")+btn("disableAllMobile","全部关闭","flat")+'</div>':'<p class="muted">请先点击右上角「登录 Octo 账户」，再选择需要开启手机远程的项目。</p>')+
       (localRows.length?'<div class="mobileProjectList">'+localRows.map(x=>'<label class="settingRow switchRow"><div class="mobileProjTitle"><b data-user-text>'+esc(x.title)+'</b><small>'+esc(label[x.state]||x.state)+(x.cloud?' · 已同步到手机端':' · 仅本机')+'</small></div><input class="switch" type="checkbox" role="switch" data-mobile-toggle="'+esc(x.id)+'" '+(x.cloud?'checked ':'')+(!signedIn?'disabled ':'')+'aria-label="'+esc(x.title)+'"></label>').join("")+'</div>':'<p class="muted">还没有本地项目。</p>')+
     '</section>'+
     (invitedRows.length?'<section class="utilitySection"><h3>协作共享项目（手机端同步可见）</h3>'+invitedRows.map(x=>'<div class="utilityRow"><span data-user-text>'+esc(x.title)+'</span><small>'+esc(x.accepted?'已加入':'收到邀请')+'</small></div>').join("")+'</section>':'')+
     '</div>';
+  const autoBox=$("#mobileAutoSync");
+  if(autoBox){
+    autoBox.onchange=async()=>{
+      const on=autoBox.checked;autoBox.disabled=true;
+      try{cacheRelay(await api({action:"collabAutoSync",enabled:on}));sidebar();await mobilePageView();toast(on?"已开启自动同步到手机":"已暂停自动同步（仍可手动开启单个项目）");}
+      catch(e){autoBox.checked=!on;fail(e);}
+      finally{if(autoBox.isConnected)autoBox.disabled=false;}
+    };
+  }
   page.querySelectorAll("[data-mobile-toggle]").forEach(el=>{
     el.onchange=async()=>{
       const localId=el.dataset.mobileToggle,on=el.checked;
@@ -1201,10 +1210,12 @@ async function mobilePageView(){
     }catch{}
   }
 }
-async function mobileAccess(){await navigate("mobileAccess");}
+async function mobileAccess(){await navigate("mobileAccess");if(accountState.account){api({action:"collabSync"}).then(r=>{cacheRelay(r);sidebar();if(railView==="mobileAccess")mobilePageView();}).catch(()=>{});}}
 const actions = {
   mobileAccess,
   syncMobile:async()=>{cacheRelay(await api({action:"collabSync"}));sidebar();if(railView==="mobileAccess")await mobilePageView();},
+  enableAllMobile:async()=>{cacheRelay(await api({action:"collabEnableAll"}));sidebar();await mobilePageView();toast("已开启全部项目的手机远程");},
+  disableAllMobile:async()=>{cacheRelay(await api({action:"collabDisableAll"}));sidebar();await mobilePageView();toast("已关闭全部项目的手机远程");},
   openMobileProject:async id=>{await navigate("projects");await actions.open(id);},
   copyMobile:async()=>{const url=$("#mobileUrl")?.value;if(!url)return;const field=$("#mobileUrl");field.select();try{await navigator.clipboard.writeText(url);toast("已复制链接");}catch{if(document.execCommand("copy"))toast("已复制链接");else toast("链接已选中，按 ⌘C 复制");}},
   openMobile:async()=>{const url=$("#mobileUrl")?.value;if(!url)return;if(desk){if(!await desk.postMessage({action:"openMobile",url}))throw Error("无法打开手机工作台");}else window.open(url,"_blank","noopener,noreferrer");},

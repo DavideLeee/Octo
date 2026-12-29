@@ -140,3 +140,49 @@ test('member self-leave and owner removal immediately revoke access and reject p
  assert.ok(!ownerChat.some(m=>m.text==='离开前排队消息'));
  assert.ok(!ownerChat.some(m=>m.text==='被移除前排队消息'));
 });
+
+test('autoSync automatically syncs owned local projects to own account/mobile, stays private from outsiders, and respects per-project opt-out',async t=>{
+ const origin='http://127.0.0.1:8787',mail=new Map();
+ const service=createAuthService({origin,secret:'relay-autosync-secret-not-a-real-key-12',relayEnabled:true,sendEmail:async({email,code})=>mail.set(email,code)});
+ const root=mkdtempSync(join(tmpdir(),'octo-autosync-test-'));
+ t.after(()=>{service.close();rmSync(root,{recursive:true,force:true});});
+ const fetcher=(url,init)=>service.handle(new Request(url,init),'fixture');
+ async function desktop(name,email,relayAuto=true){
+  const dir=join(root,name),d=api(dir,{relayAuto,deviceName:name,accountOptions:{fetcher},wait:1});t.after(()=>d.close());
+  await d({action:'accountConfig',origin});const start=await d({action:'accountStart'});
+  const page=await service.handle(new Request(start.url)),html=await page.text(),cookie=page.headers.get('set-cookie').split(';')[0],csrf=html.match(/name="csrf" value="([^"]+)"/)[1],id=new URL(start.url).searchParams.get('session');
+  const form=(path,body)=>service.handle(new Request(origin+path,{method:'POST',headers:{origin,cookie,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({id,csrf,...body})}));
+  assert.equal((await form('/login/email',{email})).status,200);assert.equal((await form('/login/verify',{code:mail.get(email)})).status,200);
+  await d({action:'accountPoll'});return d;
+ }
+ const owner=await desktop('Owner Mac','owner@example.test',true);
+ const outsider=await desktop('Outsider Mac','outsider@example.test',false);
+ const p1=owner({action:'new',title:'Auto One',goal:'First goal',draft:true,agent:'codex',folder:root}).project;
+ const p2=owner({action:'new',title:'Auto Two',goal:'Second goal',draft:true,agent:'codex',folder:root}).project;
+ const synced=await owner({action:'collabSync'});
+ assert.equal(synced.autoSync,true);
+ assert.equal(synced.projects.length,2);
+ assert.equal((await outsider({action:'collabSync'})).projects.length,0);
+ // Mobile session under same email sees both projects immediately
+ const mstart=await service.handle(new Request(origin+'/mobile/start',{method:'POST',headers:{origin}}));
+ const murl=origin+mstart.headers.get('location'),mPage=await service.handle(new Request(murl)),mHtml=await mPage.text(),mBrowser=mPage.headers.get('set-cookie').split(';')[0],mCsrf=mHtml.match(/name="csrf" value="([^"]+)"/)[1],mId=new URL(murl).searchParams.get('session');
+ const mForm=(path,body)=>service.handle(new Request(origin+path,{method:'POST',headers:{origin,cookie:mBrowser,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({id:mId,csrf:mCsrf,...body})}));
+ await mForm('/login/email',{email:'owner@example.test'});
+ const mVerify=await mForm('/login/verify',{code:mail.get('owner@example.test')});const mCookie=mVerify.headers.get('set-cookie').split(';')[0];
+ const mRes=await (await service.handle(new Request(origin+'/v1/mobile/list',{method:'POST',headers:{origin,cookie:mCookie,'Content-Type':'application/json'},body:'{}'}))).json();
+ assert.equal(mRes.projects.length,2);
+ // Disabling p2 opts out p2 without re-enabling on next sync
+ const c2=synced.projects.find(x=>x.localId===p2.id);
+ await owner({action:'collabDisable',project:c2.id,local:p2.id});
+ const afterOptOut=await owner({action:'collabSync'});
+ assert.equal(afterOptOut.projects.length,1);
+ assert.equal(afterOptOut.projects[0].localId,p1.id);
+ // DisableAll turns off autoSync and removes remaining synced projects; EnableAll restores all
+ await owner({action:'collabDisableAll'});
+ const afterDisableAll=await owner({action:'collabSync'});
+ assert.equal(afterDisableAll.autoSync,false);
+ assert.equal(afterDisableAll.projects.length,0);
+ const afterEnableAll=await owner({action:'collabEnableAll'});
+ assert.equal(afterEnableAll.autoSync,true);
+ assert.equal(afterEnableAll.projects.length,2);
+});

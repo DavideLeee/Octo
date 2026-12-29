@@ -20,11 +20,12 @@ export function sharedSnapshot(p,chatting=false){
   workflow:p.workflow||null,workflowProgress:(p.workflowProgress||[]).slice(-100).map(x=>({nodeId:x.nodeId,state:x.state,time:x.time,role:x.role,agent:x.agent,model:x.model,modelReported:!!x.modelReported,reason:text(x.reason,400)})),deliverables:deliverableView(p,{shared:true}),done:text(p.coreSummary?.text||p.steps?.filter(s=>s.done&&s.result).map(s=>s.title+'：'+s.result).join('\n')),future:text(p.corePlanSummary?.text),requirements:(p.coreRequirements?.length?p.coreRequirements:p.instructions||[]).slice(-30).map(s=>text(s,500)),criteria:(p.criteria||[]).slice(0,20).map(s=>text(s,300)),calls:Math.max(0,Number(p.calls)||0),limit:Math.max(0,Number(p.limit)||0),deadline:Math.max(0,Number(p.deadline)||0),mode:p.mode==='step'?'step':'auto',lastEvent:text((p.events||[]).filter(e=>e.type!=='chat'&&e.type!=='user').at(-1)?.text,300),rev:p.rev,chatting};
 }
 export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,auto=true,deviceName=hostname()}){
- const file=join(dir,'.relay-state'),state=read(file)||{devices:{},links:{},journal:{}};
- state.devices??={};state.links??={};state.journal??={};
+ const file=join(dir,'.relay-state'),state=read(file)||{devices:{},links:{},journal:{},autoSync:{},optedOut:{}};
+ state.devices??={};state.links??={};state.journal??={};state.autoSync??={};state.optedOut??={};
  let cached=[],error='',syncing=null,lastAccount='',registered='',online=false;
  const save=()=>put(file,state);
  const current=()=>accounts.account();
+ const autoSyncEnabled=()=>{const a=current();if(!a)return false;return state.autoSync[a.id]!==undefined?!!state.autoSync[a.id]:!!auto;};
  function device(){
   const a=current();if(!a)throw Error('请先登录 Octo 账户');
   if(!state.devices[a.id]){state.devices[a.id]={device:randomUUID(),secret:randomBytes(32).toString('base64url'),name:text(deviceName,80)};save();}
@@ -41,12 +42,28 @@ export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,au
  const localFor=cloud=>Object.entries(state.links).find(([,l])=>l.cloud===cloud&&l.state!=='retired')?.[0];
  const updateCache=p=>{if(!p)return;lastAccount=current()?.id||'';cached=cached.filter(x=>x.id!==p.id);cached.unshift(p);};
  const view=(p)=>p?{...p,localDevice:current()?device().device:null,localId:localFor(p.id)||null}:null;
- const list=()=>({configured:!!current(),online:!!current()&&online,error,projects:current()?.id===lastAccount?cached.map(view):[]});
+ const list=()=>({configured:!!current(),online:!!current()&&online,autoSync:autoSyncEnabled(),error,projects:current()?.id===lastAccount?cached.map(view):[]});
  const blocked=id=>{const l=linkFor(id);return !!l&&(l.state!=='active'||l.account!==current()?.id);};
  const cloudFor=id=>{const l=linkFor(id);return l&&l.account===current()?.id?view(remote(l.cloud)):null;};
  const hiddenLocal=id=>!!linkFor(id)&&linkFor(id).state==='retired'&&!!remote(linkFor(id).cloud);
  const uploadHistory=async(local,l)=>{const p=engine.items.get(local);engine.chatSequence(p);const pending=(p.chat||[]).filter(m=>m.seq>(l.historySeq||0));for(let i=0;i<pending.length;i+=100){const batch=pending.slice(i,i+100);await call('historyUpload',{project:l.cloud,messages:batch.map(safeChatMsg)});l.historySeq=batch.at(-1).seq;save();}};
  const snapshot=id=>{const p=engine.items.get(id);if(!p)throw Error('找不到项目');engine.chatSequence(p);return sharedSnapshot(p,chatting(id));};
+ async function enableLocal(localId){
+  if(linkFor(localId))throw Error('已共享或正在切换主机');
+  const p=engine.items.get(localId);if(!p)throw Error('找不到项目');
+  const acct=current();if(!acct)throw Error('请先登录 Octo 账户');
+  const cloud=randomUUID(),l={cloud,account:acct.id,state:'staged'};
+  if(state.optedOut[acct.id])delete state.optedOut[acct.id][localId];
+  state.links[localId]=l;save();
+  try{
+   const snap=snapshot(localId),fingerprint=JSON.stringify(snap);
+   const r=await call('create',{project:cloud,snapshot:snap});
+   l.state='active';l.last=fingerprint;save();updateCache(r.project);online=true;return r.project;
+  }catch(e){
+   if(e.status&&e.status<500){delete state.links[localId];save();}
+   throw e;
+  }
+ }
  // Called from one background timer and foreground actions; serialize network operations.
  let chain=Promise.resolve();
  const serial=fn=>{const job=chain.then(fn,fn);chain=job.catch(()=>{});return job;};
@@ -54,6 +71,17 @@ export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,au
   if(!current()){cached=[];online=false;error='';registered='';lastAccount='';return list();}
   if(lastAccount!==current().id){cached=[];registered='';lastAccount=current().id;}
   const r=await call('list');cached=r.projects||[];online=true;error='';
+  for(const [local,l] of Object.entries(state.links)){
+   if(l.account!==current().id)continue;
+   if(!remote(l.cloud)&&(l.state==='staged'||l.state==='active')){delete state.links[local];save();}
+  }
+  if(autoSyncEnabled()){
+   const acct=current();
+   for(const localId of engine.items.keys()){
+    if(linkFor(localId)||blocked(localId)||hiddenLocal(localId)||state.optedOut[acct.id]?.[localId])continue;
+    try{await enableLocal(localId);}catch(e){if(!e.status||e.status>=500)break;}
+   }
+  }
   for(const [local,l] of Object.entries(state.links)){
    if(l.account!==current().id)continue;
    const p=remote(l.cloud);
@@ -93,14 +121,27 @@ export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,au
   return serial(async()=>{
    const op=a.action.slice(6);
    if(op==='List'){await refresh();return list();}
-   if(op==='Enable'){
-    if(linkFor(a.local))throw Error('已共享或正在切换主机');
-    const p=engine.items.get(a.local);if(!p)throw Error('找不到项目');
-    const cloud=randomUUID(),l={cloud,account:current()?.id,state:'staged'};
-    if(!l.account)throw Error('请先登录 Octo 账户');
-    state.links[a.local]=l;save();
-    try{const r=await call('create',{project:cloud,snapshot:snapshot(a.local)});l.state='active';save();updateCache(r.project);online=true;return {project:view(r.project)};}
-    catch(e){if(e.status&&e.status<500){delete state.links[a.local];save();}throw e;}
+   if(op==='Enable'){return {project:view(await enableLocal(a.local))};}
+   if(op==='AutoSync'){
+    const acct=current();if(!acct)throw Error('请先登录 Octo 账户');
+    state.autoSync[acct.id]=!!a.enabled;
+    if(a.enabled&&a.clearOptOut&&state.optedOut[acct.id])delete state.optedOut[acct.id];
+    save();await refresh();return list();
+   }
+   if(op==='EnableAll'){
+    const acct=current();if(!acct)throw Error('请先登录 Octo 账户');
+    state.autoSync[acct.id]=true;delete state.optedOut[acct.id];save();
+    await refresh();return list();
+   }
+   if(op==='DisableAll'){
+    const acct=current();if(!acct)throw Error('请先登录 Octo 账户');
+    state.autoSync[acct.id]=false;save();
+    for(const [localId,l] of Object.entries(state.links)){
+     if(l.account!==acct.id||l.state!=='active')continue;
+     try{await call('disable',{project:l.cloud});}catch(e){if(e.status!==404)throw e;}
+     delete state.links[localId];cached=cached.filter(p=>p.id!==l.cloud);
+    }
+    save();return list();
    }
    if(op==='Get'){const r=await call('get',{project:a.project});updateCache(r.project);return {project:view(r.project)};}
    if(op==='Accept'||op==='Decline'){const r=await call(op.toLowerCase(),{project:a.project});if(r.project)updateCache(r.project);else cached=cached.filter(p=>p.id!==a.project);return r;}
@@ -109,7 +150,7 @@ export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,au
    if(op==='Command'){return call('command',{project:a.project,command:a.command||randomUUID(),action:a.commandAction,text:a.text});}
    if(op==='Receipts')return call('receipts',{project:a.project});
    if(op==='History')return call('history',{project:a.project,before:a.before});
-   if(op==='Disable'){const l=a.local?ownLink(a.local):null;if(l&&l.state!=='active')throw Error('主机切换中');const cloud=l?.cloud||a.project;await call('disable',{project:cloud});if(l){delete state.links[a.local];save();}cached=cached.filter(p=>p.id!==cloud);return {ok:true};}
+   if(op==='Disable'){const l=a.local?ownLink(a.local):null;if(l&&l.state!=='active')throw Error('主机切换中');const localId=a.local||localFor(a.project);const cloud=l?.cloud||a.project;await call('disable',{project:cloud});if(l)delete state.links[a.local];const acct=current();if(localId&&acct){state.optedOut[acct.id]??={};state.optedOut[acct.id][localId]=true;}save();cached=cached.filter(p=>p.id!==cloud);return {ok:true};}
    if(op==='Offer'){
     const l=ownLink(a.local);if(l.state!=='active'||!canFreeze(a.local))throw Error('请先暂停项目并等待当前工作结束');
     l.state='offering';save(); // durable freeze BEFORE asking relay to change ownership
