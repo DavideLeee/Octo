@@ -2140,3 +2140,473 @@ footer {
   .home .ed-matrix-card th,
   .home .ed-matrix-card td { padding: 10px 8px; font-size: 13px; }
 }
+
+/* =========================================================
+   Active nav + Hero secondary link
+   ========================================================= */
+.nav-links a.active {
+  color: var(--ink);
+  font-weight: 560;
+}
+.home .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+}
+.home .hero-sublink {
+  font-size: 14.5px;
+  color: var(--muted);
+  border-bottom: 1px solid transparent;
+  padding: 2px 0;
+  transition: color 0.15s, border-color 0.15s;
+}
+.home .hero-sublink:hover {
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+/* =========================================================
+   Homepage Concise Overview (#overview)
+   ========================================================= */
+.home-overview {
+  padding-block: clamp(48px, 6vw, 84px);
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: clamp(48px, 6vw, 76px);
+}
+.ov-block {
+  display: grid;
+  gap: 24px;
+}
+.ov-head {
+  max-width: 680px;
+}
+.ov-head .ed-kicker {
+  margin-bottom: 12px;
+}
+.ov-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(25px, 3vw, 36px);
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.ov-head p {
+  margin: 14px 0 0;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+.ov-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.ov-card {
+  padding: 24px 24px 26px;
+  border-radius: 18px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.ov-card:hover {
+  border-color: var(--border-strong);
+}
+.ov-num {
+  font: 500 11.5px/1 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+.ov-card h3 {
+  margin: 2px 0 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.ov-card p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+.ov-benefit-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 540;
+  color: var(--muted);
+}
+
+/* How It Works Flow Box */
+.ov-how-box {
+  padding: clamp(22px, 3vw, 32px);
+  border-radius: 22px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 24px;
+}
+.ov-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  gap: 18px;
+  align-items: stretch;
+}
+.ov-flow-main {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding-bottom: 34px;
+}
+.ov-flow-side {
+  padding-bottom: 34px;
+}
+.ov-flow-node {
+  height: 100%;
+  padding: 16px 16px;
+  border-radius: 14px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.ov-flow-node.is-core {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+}
+.ov-flow-node.is-chat {
+  background: color-mix(in srgb, var(--sage-soft) 65%, var(--bg-soft));
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--sage) 35%, var(--border));
+}
+.ov-flow-node strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.ov-flow-node span {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.ov-flow-arrow {
+  color: var(--faint);
+  font-size: 16px;
+  user-select: none;
+}
+.ov-flow-loop {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 0;
+  height: 24px;
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+  border-left: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+  border-right: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+  border-radius: 0 0 12px 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.ov-flow-loop span {
+  transform: translateY(50%);
+  padding: 2px 12px;
+  background: var(--bg-elevated);
+  border-radius: 99px;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 540;
+}
+.ov-harnesses {
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.ov-harnesses-label {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-right: 4px;
+}
+.ov-harness-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+.ov-harness-list span {
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.ov-harnesses-link {
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 540;
+  white-space: nowrap;
+}
+.ov-harnesses-link:hover {
+  text-decoration: underline;
+}
+
+/* Bridge Callout to /philosophy */
+.ov-philosophy-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  padding: clamp(24px, 3.2vw, 34px) clamp(24px, 3.5vw, 38px);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-elevated));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+.ov-philosophy-bar > div {
+  max-width: 660px;
+}
+.ov-philosophy-bar .ed-kicker {
+  margin-bottom: 10px;
+}
+.ov-philosophy-bar h3 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: clamp(20px, 2.2vw, 25px);
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.ov-philosophy-bar p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.ov-philosophy-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 22px;
+  border-radius: 99px;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-size: 14px;
+  font-weight: 560;
+  white-space: nowrap;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.ov-philosophy-btn:hover {
+  opacity: 0.88;
+  transform: translateY(-1px);
+}
+
+.home .showcase {
+  border-top: 1px solid var(--border);
+  padding-top: clamp(48px, 6vw, 76px);
+}
+
+/* =========================================================
+   Dedicated Philosophy Page (/philosophy)
+   ========================================================= */
+.philosophy-hero {
+  padding-block: clamp(54px, 8vh, 96px) clamp(36px, 5vh, 56px);
+  max-width: 880px;
+}
+.philosophy-hero .ed-kicker {
+  margin-bottom: 16px;
+}
+.philosophy-hero h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(34px, 5vw, 56px);
+  line-height: 1.15;
+  letter-spacing: -0.032em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.philosophy-sub {
+  margin: 20px 0 0;
+  max-width: 680px;
+  font-size: clamp(16px, 1.8vw, 18.5px);
+  line-height: 1.78;
+  color: var(--ink-2);
+}
+.philosophy-motto {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font: italic 15.5px/1.5 Georgia, serif;
+}
+.philosophy-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 30px;
+}
+.philosophy-toc a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-size: 13px;
+  color: var(--ink-2);
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.philosophy-toc a span:first-child {
+  font: 500 11px/1 var(--mono);
+  color: var(--accent);
+}
+.philosophy-toc a:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+  background: var(--bg-soft);
+}
+.philosophy-page .downloads.philosophy-cta {
+  border-top: 1px solid var(--border);
+  padding-top: clamp(52px, 6vw, 84px);
+}
+
+/* =========================================================
+   Unified Multi-Column Editorial Footer
+   ========================================================= */
+footer.site-footer {
+  margin-top: clamp(28px, 4vw, 56px);
+  border-top: 1px solid var(--border);
+  padding: clamp(48px, 6vw, 72px) 0 36px;
+  background: color-mix(in srgb, var(--bg-soft) 52%, var(--bg));
+}
+.site-footer .brand svg .eyes {
+  fill: color-mix(in srgb, var(--bg-soft) 52%, var(--bg));
+}
+.site-footer .foot-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.75fr) repeat(3, minmax(0, 1fr));
+  gap: 32px clamp(20px, 3vw, 48px);
+}
+.site-footer .foot-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.site-footer .foot-motto {
+  margin: 0;
+  font: italic 14.5px/1.5 Georgia, serif;
+  color: var(--ink);
+}
+.site-footer .foot-desc {
+  margin: 0;
+  max-width: 300px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.site-footer .foot-col h4 {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.03em;
+}
+.site-footer .foot-col a {
+  display: block;
+  width: fit-content;
+  font-size: 13.5px;
+  color: var(--muted);
+  padding: 4.5px 0;
+  transition: color 0.15s;
+}
+.site-footer .foot-col a:hover {
+  color: var(--ink);
+}
+.site-footer .foot-mail {
+  word-break: break-all;
+}
+.foot-bottom {
+  margin-top: clamp(32px, 4.5vw, 52px);
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.foot-bottom-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.foot-bottom-links a:hover {
+  color: var(--ink);
+}
+
+@media (max-width: 960px) {
+  .ov-grid-3 { grid-template-columns: 1fr; }
+  .ov-flow { grid-template-columns: 1fr; }
+  .site-footer .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .ov-flow-side {
+    padding-bottom: 0;
+  }
+  .ov-flow-main {
+    grid-template-columns: 1fr;
+    padding-bottom: 0;
+    gap: 8px;
+  }
+  .ov-flow-arrow {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+  .ov-flow-loop {
+    position: static;
+    height: auto;
+    border: none;
+    margin-top: 4px;
+    justify-content: flex-start;
+  }
+  .ov-flow-loop span {
+    transform: none;
+    background: var(--accent-soft);
+    padding: 4px 12px;
+  }
+  .ov-philosophy-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 600px) {
+  .site-footer .foot-grid { grid-template-columns: 1fr; gap: 28px; }
+  .foot-bottom { flex-direction: column; align-items: flex-start; }
+  .home .hero-actions { justify-content: center; }
+  .philosophy-hero { padding-top: 40px; }
+}

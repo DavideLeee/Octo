@@ -3,7 +3,7 @@
 set -euo pipefail
 base=$(cd "$(dirname "$0")/.." && pwd)
 site_dir="$base/site"
-required=(index.html docs.html privacy.html style.css site.js octo.svg)
+required=(index.html philosophy.html docs.html privacy.html style.css site.js octo.svg)
 for f in "${required[@]}"; do
   [[ -f "$site_dir/$f" ]] || { echo "Missing site file: site/$f" >&2; exit 1; }
 done
@@ -63,7 +63,7 @@ systemctl is-active --quiet caddy
 
 install -d -m 755 /var/www/octodesk
 tar -xzf "$stage/octo-site.tar.gz" -C "$stage"
-for f in index.html docs.html privacy.html style.css site.js octo.svg; do
+for f in index.html philosophy.html docs.html privacy.html style.css site.js octo.svg; do
   install -m 644 "$stage/$f" "/var/www/octodesk/$f"
 done
 

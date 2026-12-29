@@ -28,10 +28,13 @@ problems=[]
 for f in files:
     if not f.is_file() or f.is_symlink():raise SystemExit("Unexpected file: "+str(f.relative_to(root)))
     data=f.read_text(encoding="utf-8")
+    rel=str(f.relative_to(root))
     for label,pattern in patterns.items():
         if f.name=="release-audit.py":continue
         for match in re.finditer(pattern,data,re.I):
-            problems.append((str(f.relative_to(root)),data[:match.start()].count("\n")+1,label))
+            if label=="personal email" and rel.startswith("site/") and match.group(0).lower()=="helmordavid@gmail.com":
+                continue
+            problems.append((rel,data[:match.start()].count("\n")+1,label))
 if problems:
     for item in problems:print(*item,sep=":")
     raise SystemExit("Potential sensitive content detected. Inspect manually; no staging created.")

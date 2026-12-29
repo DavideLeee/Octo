@@ -6,7 +6,7 @@
   <title>隐私政策 · Octo Privacy Policy</title>
   <meta name="description" content="Octo 隐私政策与数据说明：本地优先、最小权限账号验证、登录后的项目同步与控制权说明。">
   <link rel="icon" type="image/svg+xml" href="/octo.svg">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=site5">
 </head>
 <body>
   <header class="topbar">
@@ -20,6 +20,7 @@
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="/"><span class="zh">首页</span><span class="en">Home</span></a>
+        <a href="/philosophy"><span class="zh">理念</span><span class="en">Philosophy</span></a>
         <a href="/docs"><span class="zh">文档</span><span class="en">Docs</span></a>
         <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机端</span><span class="en">Mobile</span></a>
         <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a>
@@ -55,34 +56,58 @@
         <p><span class="zh">客户端、手机端与云端账户服务之间的全部连接均采用 HTTPS 加密传输。<strong>协同中继不采用端到端加密（not end-to-end encrypted）</strong>：已接受邀请的项目成员可以读取共享信息，服务运维方在技术上亦可访问服务器侧数据库。你所选择的本地 Agent 与第三方大模型服务商适用其各自的隐私政策。</span><span class="en">All connections use HTTPS. <strong>The collaboration relay is not end-to-end encrypted</strong>: accepted project members can read shared project snapshots, and the service operator has server-side database access. Your chosen local Agents and model providers are governed by their own privacy policies.</span></p>
 
         <h2><span class="zh">5. 你的控制权与数据删除</span><span class="en">5. Your Control &amp; Data Deletion</span></h2>
-        <p><span class="zh">你可以随时退出登录以立即撤销当前会话。项目主持人可随时移除成员或关闭群聊；成员可随时主动退出共享项目并立即失去访问权限。关闭群聊会立即撤销访问权限，但不会自动清除服务器历史记录。如需彻底删除你的账户或云端中继数据，请通过 <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener" style="border-bottom:1px solid var(--line)">Octo GitHub 仓库</a> 联系项目维护者（请勿在公开 Issue 中粘贴私人邮箱或项目内容）。</span><span class="en">You can sign out at any time to revoke your session. Owners can remove members or disable sharing, and members can leave at any time for immediate revocation. Disabling sharing revokes access immediately without automatically erasing historical server records. To request deletion of your account or cloud data, contact the maintainer via the <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener" style="border-bottom:1px solid var(--line)">Octo GitHub repository</a> (do not post private emails or project content in public issues).</span></p>
+        <p><span class="zh">你可以随时退出登录以立即撤销当前会话。项目主持人可随时移除成员或关闭群聊；成员可随时主动退出共享项目并立即失去访问权限。关闭群聊会立即撤销访问权限，但不会自动清除服务器历史记录。如需彻底删除你的账户或云端中继数据，请发邮件至 <a href="mailto:helmordavid@gmail.com" style="border-bottom:1px solid var(--line)">helmordavid@gmail.com</a> 或通过 <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener" style="border-bottom:1px solid var(--line)">Octo GitHub 仓库</a> 联系项目维护者（请勿在公开 Issue 中粘贴私人邮箱或项目内容）。</span><span class="en">You can sign out at any time to revoke your session. Owners can remove members or disable sharing, and members can leave at any time for immediate revocation. Disabling sharing revokes access immediately without automatically erasing historical server records. To request deletion of your account or cloud data, email <a href="mailto:helmordavid@gmail.com" style="border-bottom:1px solid var(--line)">helmordavid@gmail.com</a> or contact the maintainer via the <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener" style="border-bottom:1px solid var(--line)">Octo GitHub repository</a> (do not post private emails or project content in public issues).</span></p>
       </article>
     </div>
   </main>
 
-  <footer>
-    <div class="wrap foot-grid">
-      <div class="foot-brand">
-        <a class="brand" href="/"><span>Octo</span></a>
-        <p>One Creator. Thousandfold Output.</p>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div class="foot-brand">
+          <a class="brand" href="/">
+            <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path d="M12 34V25C12 0 52 0 52 25V34Q52 42 59 41Q58 57 43 46Q43 50 48 54Q37 63 32 49Q27 63 16 54Q21 50 21 46Q6 57 5 41Q12 42 12 34Z" fill="currentColor"/>
+              <g class="eyes"><ellipse cx="25" cy="31" rx="3.1" ry="4.4"/><ellipse cx="39" cy="31" rx="3.1" ry="4.4"/></g>
+            </svg>
+            <span>Octo</span>
+          </a>
+          <p class="foot-motto">One Creator. Thousandfold Output.</p>
+          <p class="foot-desc"><span class="zh">本地优先的开源 AI 项目工作台。把计划、调度、审核与返工交给 AI，把注意力还给人。</span><span class="en">Local-first, open-source AI project workspace. Hand off planning, delegation, review, and rework.</span></p>
+        </div>
+        <div class="foot-col">
+          <h4><span class="zh">产品</span><span class="en">Product</span></h4>
+          <a href="/"><span class="zh">首页</span><span class="en">Home</span></a>
+          <a href="/philosophy"><span class="zh">产品理念</span><span class="en">Philosophy</span></a>
+          <a href="/#philosophy"><span class="zh">工作台演示</span><span class="en">Live demo</span></a>
+          <a href="/#download"><span class="zh">下载桌面端</span><span class="en">Download</span></a>
+          <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机远程控制</span><span class="en">Mobile remote</span></a>
+        </div>
+        <div class="foot-col">
+          <h4><span class="zh">资源</span><span class="en">Resources</span></h4>
+          <a href="/docs"><span class="zh">使用文档</span><span class="en">Documentation</span></a>
+          <a href="/docs#install"><span class="zh">安装说明</span><span class="en">Installation</span></a>
+          <a href="/docs#harnesses"><span class="zh">本地 Agent 接入</span><span class="en">Local harnesses</span></a>
+          <a href="/privacy"><span class="zh">隐私政策</span><span class="en">Privacy policy</span></a>
+        </div>
+        <div class="foot-col">
+          <h4><span class="zh">开源与联系</span><span class="en">Connect</span></h4>
+          <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/DavideLeee/Octo/releases" target="_blank" rel="noopener"><span class="zh">版本发布</span><span class="en">Releases</span></a>
+          <a href="https://github.com/DavideLeee/Octo/issues" target="_blank" rel="noopener"><span class="zh">问题反馈</span><span class="en">Issues</span></a>
+          <a class="foot-mail" href="mailto:helmordavid@gmail.com">helmordavid@gmail.com</a>
+        </div>
       </div>
-      <div class="foot-col">
-        <h4><span class="zh">产品</span><span class="en">Product</span></h4>
-        <a href="/"><span class="zh">首页</span><span class="en">Home</span></a>
-        <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机远程工作台</span><span class="en">Mobile Remote</span></a>
-      </div>
-      <div class="foot-col">
-        <h4><span class="zh">开源与下载</span><span class="en">Downloads</span></h4>
-        <a href="https://github.com/DavideLeee/Octo/releases" target="_blank" rel="noopener">Releases</a>
-        <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a>
-      </div>
-      <div class="foot-col">
-        <h4><span class="zh">文档与隐私</span><span class="en">Resources</span></h4>
-        <a href="/docs"><span class="zh">使用文档</span><span class="en">Docs</span></a>
-        <a href="/privacy"><span class="zh">隐私政策</span><span class="en">Privacy</span></a>
+      <div class="foot-bottom">
+        <span>© 2026 Octo · <span class="zh">本地优先 · 开源项目</span><span class="en">Local-first · Open Source</span></span>
+        <span class="foot-bottom-links">
+          <a href="https://octodesk.cn">octodesk.cn</a>
+          <span aria-hidden="true">·</span>
+          <a href="mailto:helmordavid@gmail.com">helmordavid@gmail.com</a>
+        </span>
       </div>
     </div>
   </footer>
-  <script src="/site.js" defer></script>
+  <script src="/site.js?v=octo4" defer></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
   <title>Octo — One Creator. Thousandfold Output.</title>
   <meta name="description" content="给每一个想法配一个从头到尾对它负责的 AI。Octo 自主制定计划、寻找帮手、检查成果、要求返工，释放你的时间和注意力。">
   <link rel="icon" type="image/svg+xml" href="/octo.svg">
-  <link rel="stylesheet" href="/style.css?v=editorial3">
+  <link rel="stylesheet" href="/style.css?v=site5">
 </head>
 <body class="home">
   <header class="topbar">
@@ -19,10 +19,9 @@
         <span>Octo</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#why" class="hide-sm"><span class="zh">理念</span><span class="en">Why Octo</span></a>
-        <a href="#philosophy" class="hide-sm"><span class="zh">工作台演示</span><span class="en">Demo</span></a>
-        <a href="#capabilities" class="hide-sm"><span class="zh">常见问题</span><span class="en">FAQ</span></a>
-        <a href="/docs.html"><span class="zh">文档</span><span class="en">Docs</span></a>
+        <a href="/philosophy"><span class="zh">理念</span><span class="en">Philosophy</span></a>
+        <a href="#philosophy" class="hide-sm"><span class="zh">演示</span><span class="en">Demo</span></a>
+        <a href="/docs"><span class="zh">文档</span><span class="en">Docs</span></a>
         <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机端</span><span class="en">Mobile</span></a>
         <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a>
       </nav>
@@ -34,665 +33,214 @@
     </div>
   </header>
 
-<main>
-<section class="wrap intro">
-<div class="pitch">
-<h1><span class="zh">如果你有一百个想法，<br><em>为什么不能同时开始？</em></span><span class="en">A hundred ideas.<br><em>Why not start them all?</em></span></h1>
-<div class="hero-copy">
-<p><span class="zh">给每一个想法，配一个从头到尾对它负责的 AI。</span><span class="en">Give every idea an AI that takes responsibility from start to finish.</span></p>
-<p><span class="zh">它会制定计划、寻找帮手、检查成果、要求返工，直到把最终的结果交到你手上。</span><span class="en">It plans the work, finds helpers, reviews their results and requests revisions until it can deliver the finished work to you.</span></p>
-<p class="hero-last"><span class="zh">你可以去做下一件事了。</span><span class="en">You're free to move on to your next idea.</span></p>
-</div>
-<div class="hero-actions"><a class="solid" href="#download"><span class="zh">下载 Octo</span><span class="en">Download Octo</span></a><a href="#philosophy"><span class="zh">体验一下</span><span class="en">Try the demo</span> ↓</a></div>
-<p class="hero-motto">One Creator. Thousandfold Output.</p>
-</div>
-<canvas id="ocean" width="1200" height="980" role="img" aria-label="一只章鱼，八条触手分别牵着八个项目"></canvas>
-</section>
-<section class="wrap chapter ed-chapter ed-why" id="why">
-<div class="zh ed-spread">
-  <div class="ed-rail">
-    <span class="ed-kicker">01 · WHY OCTO</span>
-    <h2>我们为什么要做 Octo？</h2>
-    <div class="ed-contrast-card">
-      <div class="ed-contrast-pair">
-        <div><span class="ed-stat">2 秒</span><small>回复「可以，继续」</small></div>
-        <div class="ed-contrast-sep">→</div>
-        <div><span class="ed-stat ed-accent">20 分钟</span><small>建立足够把握</small></div>
+  <main>
+    <section class="wrap intro">
+      <div class="pitch">
+        <h1><span class="zh">如果你有一百个想法，<br><em>为什么不能同时开始？</em></span><span class="en">A hundred ideas.<br><em>Why not start them all?</em></span></h1>
+        <div class="hero-copy">
+          <p><span class="zh">给每一个想法，配一个从头到尾对它负责的 AI。</span><span class="en">Give every idea an AI that takes responsibility from start to finish.</span></p>
+          <p><span class="zh">它会制定计划、寻找帮手、检查成果、要求返工，直到把最终的结果交到你手上。</span><span class="en">It plans the work, finds helpers, reviews their results and requests revisions until it can deliver the finished work to you.</span></p>
+          <p class="hero-last"><span class="zh">你可以去做下一件事了。</span><span class="en">You're free to move on to your next idea.</span></p>
+        </div>
+        <div class="hero-actions">
+          <a class="solid" href="#download"><span class="zh">下载 Octo</span><span class="en">Download Octo</span></a>
+          <a href="#philosophy"><span class="zh">体验工作台</span><span class="en">Try the demo</span> ↓</a>
+          <a class="hero-sublink" href="/philosophy" target="_blank" rel="noopener"><span class="zh">阅读产品理念</span><span class="en">Read philosophy</span> ↗</a>
+        </div>
+        <p class="hero-motto">One Creator. Thousandfold Output.</p>
       </div>
-      <p class="ed-pull-quote">为了有把握说出这句话，我可能得花上二十分钟。</p>
-    </div>
-  </div>
-  <div class="ed-body">
-    <p class="ed-lead">AI 已经可以同时为我做很多事情了。</p>
-    <p>我可以打开六个窗口，让一个 AI 写论文，一个开发软件，一个研究投资策略，一个制作网站，还有两个去验证我昨天刚想到的点子。</p>
-    <div class="ed-window-strip" aria-hidden="true">
-      <span class="ed-win is-wait"><i></i>论文初稿 · 等审阅</span>
-      <span class="ed-win is-wait"><i></i>软件开发 · 等决策</span>
-      <span class="ed-win is-warn"><i></i>投资策略 · 需核数据</span>
-      <span class="ed-win is-warn"><i></i>网站制作 · 改第三遍</span>
-      <span class="ed-win is-idle"><i></i>新点子 A · 未打开</span>
-      <span class="ed-win is-idle"><i></i>新点子 B · 未打开</span>
-    </div>
-    <p>但很快，我就会发现一个有趣的现象。</p>
-    <p>第一个 AI 写完了初稿，等我审阅。第二个遇到了几个技术问题，等我做决定。第三个跑出了漂亮的结果，但我得检查它有没有用错数据。第四个已经改了三遍，还是没有理解我的意思。</p>
-    <p>剩下两个，我今天甚至没来得及打开。</p>
-    <p>每个 AI 都在帮我节省时间。可它们工作得越快，堆在我面前等待审核的东西就越多。</p>
-    <p>更麻烦的是，每次打开一个窗口，我都得重新想起这个项目的来龙去脉，当初为什么这么做，上一次哪里出了问题，现在这份结果究竟好不好。</p>
-    <p>回复一句「可以，继续」只需要两秒钟。</p>
-    <p class="ed-close-line">当 AI 的执行能力可以不断扩张，人的注意力就成了整个系统中最稀缺的资源。<br><strong>这就是 Octo 想解决的问题。</strong></p>
-  </div>
-</div>
-<div class="en ed-spread">
-  <div class="ed-rail">
-    <span class="ed-kicker">01 · WHY OCTO</span>
-    <h2>Why are we building Octo?</h2>
-    <div class="ed-contrast-card">
-      <div class="ed-contrast-pair">
-        <div><span class="ed-stat">2 sec</span><small>Typing “Looks good”</small></div>
-        <div class="ed-contrast-sep">→</div>
-        <div><span class="ed-stat ed-accent">20 min</span><small>Being confident enough</small></div>
+      <canvas id="ocean" width="1200" height="980" role="img" aria-label="一只章鱼，八条触手分别牵着八个项目"></canvas>
+    </section>
+
+    <section class="wrap home-overview" id="overview">
+      <!-- 1. What Octo does -->
+      <div class="ov-block">
+        <div class="ov-head">
+          <span class="ed-kicker">01 · <span class="zh">它是干什么的</span><span class="en">WHAT IT IS</span></span>
+          <h2><span class="zh">把项目管理交给 AI，把注意力留给自己。</span><span class="en">Hand off project management. Keep your focus.</span></h2>
+          <p><span class="zh">多开几个 AI 窗口并不难，难的是审阅、记上下文和反复返工。Octo 把每一个项目收进一个独立负责的 AI 里。</span><span class="en">Opening six AI windows is easy. Reviewing every draft, rebuilding context, and driving revisions is the bottleneck. Octo solves that layer.</span></p>
+        </div>
+        <div class="ov-grid-3">
+          <article class="ov-card">
+            <span class="ov-num">01</span>
+            <h3><span class="zh">从头管到尾的负责人</span><span class="en">End-to-end ownership</span></h3>
+            <p><span class="zh">每个项目配一位长期负责的 Core Agent，自主制定计划、验收交付、不达标就退回返工，不必你逐轮盯着。</span><span class="en">Every project has a dedicated Core Agent that plans, verifies deliverables, and triggers revisions without constant babysitting.</span></p>
+          </article>
+          <article class="ov-card">
+            <span class="ov-num">02</span>
+            <h3><span class="zh">直接复用已有 AI 工具</span><span class="en">Bring your existing tools</span></h3>
+            <p><span class="zh">不重复造轮子、不额外买额度。直接组织你电脑上已登录的 Codex、Claude Code、Gemini 等本地工具协同干活。</span><span class="en">No duplicate subscriptions. Octo orchestrates the Codex, Claude Code, Gemini, and other local tools already signed in on your machine.</span></p>
+          </article>
+          <article class="ov-card">
+            <span class="ov-num">03</span>
+            <h3><span class="zh">一个人同时推进多个项目</span><span class="en">Scale one creator</span></h3>
+            <p><span class="zh">研究、软件、写作、新点子并排收在左侧栏，你只在定方向和看最终结果时出现，不再被琐碎过程淹没。</span><span class="en">Keep research, code, writing, and fresh bets side by side. Step in only for direction and final judgment.</span></p>
+          </article>
+        </div>
       </div>
-      <p class="ed-pull-quote">Being confident enough to say it might take twenty minutes.</p>
-    </div>
-  </div>
-  <div class="ed-body">
-    <p class="ed-lead">AI can already do many things for me at once.</p>
-    <p>I can open six windows. One AI writes a paper, another develops software, another researches an investment strategy, another builds a website, and two more explore ideas I had yesterday.</p>
-    <div class="ed-window-strip" aria-hidden="true">
-      <span class="ed-win is-wait"><i></i>Paper · Needs review</span>
-      <span class="ed-win is-wait"><i></i>Software · Needs decision</span>
-      <span class="ed-win is-warn"><i></i>Strategy · Check data</span>
-      <span class="ed-win is-warn"><i></i>Website · Revision 3</span>
-      <span class="ed-win is-idle"><i></i>Idea A · Unopened</span>
-      <span class="ed-win is-idle"><i></i>Idea B · Unopened</span>
-    </div>
-    <p>Before long, something interesting happens.</p>
-    <p>The first AI has a draft and needs my review. The second has technical questions and is waiting for a decision. The third has impressive results, but I need to check its data. The fourth has revised its work three times and still hasn't understood what I meant.</p>
-    <p>I haven't even opened the last two windows today.</p>
-    <p>Every AI is saving me time. Yet the faster they work, the more things pile up for me to review.</p>
-    <p>Every time I open a window, I have to reconstruct the project in my head: why we took this direction, what went wrong last time, and whether this result is good enough.</p>
-    <p>Typing “Looks good, keep going” takes two seconds.</p>
-    <p class="ed-close-line">When AI's capacity to execute can keep expanding, human attention becomes the scarcest resource in the system.<br><strong>That is the problem Octo is trying to solve.</strong></p>
-  </div>
-</div>
-</section>
 
-<section class="wrap chapter ed-chapter ed-smith" id="division-of-labor">
-<div class="zh">
-  <div class="ed-intro-split">
-    <div class="ed-intro-left">
-      <span class="ed-kicker">02 · ORGANIZATION</span>
-      <h2>为什么我们没有给你组建一家 AI 公司？</h2>
-      <p class="ed-thesis-inline"><strong>对人类如此有效的组织方式，对人工智能依然有效吗？</strong></p>
-    </div>
-    <div class="ed-intro-right">
-      <p>今天，许多 AI 产品正在尝试复刻人类的组织形式。</p>
-      <p>给你一个 AI 产品经理，一个 AI 程序员，一个 AI 设计师，再配上一个 AI 测试员。让它们在一个群聊里讨论、分工、协作，最后向你汇报。</p>
-      <p>这个想法非常自然。毕竟，人类文明在过去几百年里取得的巨大进步，很大程度上得益于分工。</p>
-      <p>但有一个问题值得重新思考。</p>
-      <div class="ed-smith-box">
-        <span class="ed-sub-kicker">重新读一遍亚当·斯密</span>
-        <p>1776 年，亚当·斯密在《国富论》的第一章里，讲述了一家制针厂的故事。</p>
-        <p>一个工人独立完成所有工序，一天可能连二十枚针都做不出来。十个工人分工合作，却可以在一天内生产四万八千枚针。</p>
-        <p>他将分工带来的巨大收益归结为三个原因。两百五十年后，当我们把工人换成 AI，这三个原因发生了一些微妙的变化。</p>
+      <!-- 2. How it works -->
+      <div class="ov-block">
+        <div class="ov-head">
+          <span class="ed-kicker">02 · <span class="zh">通过什么干的</span><span class="en">HOW IT WORKS</span></span>
+          <h2><span class="zh">四类角色分工，组织你本机的 AI 帮手。</span><span class="en">Four focused roles orchestrating your local harnesses.</span></h2>
+        </div>
+        <div class="ov-how-box">
+          <div class="ov-flow" aria-label="Octo 4-agent workflow">
+            <div class="ov-flow-main">
+              <div class="ov-flow-node is-core">
+                <strong>Core Agent</strong>
+                <span><span class="zh">规划与审核 · 保持干净上下文</span><span class="en">Plans &amp; reviews · Clean context</span></span>
+              </div>
+              <span class="ov-flow-arrow" aria-hidden="true">→</span>
+              <div class="ov-flow-node">
+                <strong>Dispatcher</strong>
+                <span><span class="zh">匹配帮手与模型 · 失败切换策略</span><span class="en">Routes helpers · Adapts on failure</span></span>
+              </div>
+              <span class="ov-flow-arrow" aria-hidden="true">→</span>
+              <div class="ov-flow-node">
+                <strong>Sub Agents</strong>
+                <span><span class="zh">并行执行 · 交付后退出</span><span class="en">Parallel workers · Exit on delivery</span></span>
+              </div>
+              <div class="ov-flow-loop">
+                <span>↺ <span class="zh">不达标自动返工</span><span class="en">Auto-rework until verified</span></span>
+              </div>
+            </div>
+            <div class="ov-flow-side">
+              <div class="ov-flow-node is-chat">
+                <strong>Chat Agent</strong>
+                <span><span class="zh">随时答疑与解释进展 · 普通聊天绝不打断主线</span><span class="en">Explains progress anytime · Never interrupts Core</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="ov-harnesses">
+            <span class="ov-harnesses-label"><span class="zh">支持接入的本地工具</span><span class="en">Works with</span></span>
+            <div class="ov-harness-list">
+              <span>Codex</span>
+              <span>Claude Code</span>
+              <span>Gemini</span>
+              <span>DeepSeek Harness</span>
+              <span>WorkBuddy</span>
+              <span>OpenCode</span>
+            </div>
+            <a class="ov-harnesses-link" href="/docs#harnesses"><span class="zh">接入说明</span><span class="en">Setup guide</span> ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Benefits -->
+      <div class="ov-block">
+        <div class="ov-head">
+          <span class="ed-kicker">03 · <span class="zh">有什么好处</span><span class="en">WHY IT'S BETTER</span></span>
+          <h2><span class="zh">像聊天一样简单，却能撑住数天的复杂任务。</span><span class="en">Simple as a chat app. Built for multi-day work.</span></h2>
+        </div>
+        <div class="ov-grid-3">
+          <article class="ov-card ov-benefit">
+            <div class="ov-benefit-tag"><i class="ed-dot sage"></i><span>Done · Chat · Plan</span></div>
+            <h3><span class="zh">一眼看清过去、现在和未来</span><span class="en">Past, present, and next</span></h3>
+            <p><span class="zh">Done 用大白话突出核心成果与重点文件；Chat 随时追问不打断运行；Plan 用动态流程图展示并行分支与返工轨迹。</span><span class="en">Plain-language Done summaries, non-interrupting Chat, and dynamic Plan graphs with branches and revision loops.</span></p>
+          </article>
+          <article class="ov-card ov-benefit">
+            <div class="ov-benefit-tag"><i class="ed-dot accent"></i><span><span class="zh">长周期自主</span><span class="en">Long-running</span></span></div>
+            <h3><span class="zh">断网、限流、重启都能接续</span><span class="en">Resilient across days</span></h3>
+            <p><span class="zh">额度耗尽自动切换帮手，短时断网自动退避重试，遇到休眠或重启保留已验收成果与检查点，支持并发与预算控制。</span><span class="en">Quota cooldowns swap helpers, retries absorb hiccups, and checkpoints survive restarts with budget caps.</span></p>
+          </article>
+          <article class="ov-card ov-benefit">
+            <div class="ov-benefit-tag"><i class="ed-dot slate"></i><span><span class="zh">远程与协同</span><span class="en">Remote &amp; Team</span></span></div>
+            <h3><span class="zh">文件留在本机，随时随地指挥</span><span class="en">Local-first, reachable anywhere</span></h3>
+            <p><span class="zh">出门用手机查看进展与发送指令；也可通过邮箱邀请同事跨网络共同推进同一个项目，并支持安全的主机交接。</span><span class="en">Check and steer from your phone over any network, or invite teammates by email with safe host handoff.</span></p>
+          </article>
+        </div>
+      </div>
+
+      <!-- Bridge to full philosophy essay -->
+      <div class="ov-philosophy-bar">
+        <div>
+          <span class="ed-kicker">OCTO ESSAY</span>
+          <h3><span class="zh">想看背后的第一性原理与完整推导？</span><span class="en">Curious about the first principles behind Octo?</span></h3>
+          <p><span class="zh">为什么多开 AI 窗口反而让人更累、为什么不组建「AI 公司」、上下文如何保持干净，以及「一人千倍产出」的十章完整思考。</span><span class="en">Read the full 10-chapter essay on attention scarcity, context hygiene, why we skip org charts, and scaling one creator.</span></p>
+        </div>
+        <a class="ov-philosophy-btn" href="/philosophy" target="_blank" rel="noopener"><span class="zh">阅读产品理念</span><span class="en">Read philosophy</span> ↗</a>
+      </div>
+    </section>
+
+    <section class="wrap showcase" id="philosophy">
+      <div class="sectiontop">
+        <h2><span class="zh">亲自试试看。</span><span class="en">Try it for yourself.</span></h2>
+        <small><span class="zh">互动演示 · 示例数据</span><span class="en">Interactive demo · Sample data</span></small>
+      </div>
+      <p class="guide"><span class="zh">选择左侧的任意一个项目，在 Done、Chat 和 Plan 之间切换。</span><span class="en">Choose any project on the left and switch between Done, Chat and Plan.</span></p>
+      <div id="desk"></div>
+    </section>
+
+    <section class="wrap faq" id="capabilities">
+      <h2><span class="zh">开始之前</span><span class="en">Before you start</span></h2>
+      <div>
+        <details><summary><span class="zh">我需要一直盯着吗？</span><span class="en">Do I have to supervise every step?</span></summary><p><span class="zh">可以选连续推进，也可以让 Octo 每做完一步等你确认。打开项目，Done 看成果，Chat 问进度，Plan 看下一步。普通提问不会打断任务。重要结论仍建议你亲自复核。</span><span class="en">Let Octo continue or wait for approval after each step. See results in Done, ask questions in Chat without interrupting work, and check Plan for next steps. Review important conclusions yourself.</span></p></details>
+        <details><summary><span class="zh">电脑上要先装什么？</span><span class="en">What do I need?</span></summary><p><span class="zh">先装好并登录至少一个支持的 AI 工具。Octo 负责安排它们干活，模型用量仍计入你自己的账号。<a href="/docs#harnesses">查看接入说明 ↗</a></span><span class="en">Install and sign in to at least one supported AI tool. Model usage counts toward your own account. <a href="/docs#harnesses">Setup guide ↗</a></span></p></details>
+        <details><summary><span class="zh">我出门了，项目还能继续吗？</span><span class="en">Can I step away?</span></summary><p><span class="zh">电脑要保持联网、唤醒，Octo 也要开着。用手机登录同一个账号，就能查看已同步项目、补充要求或暂停任务。邀请同事加入后，他们也能查看聊天并下达项目指令。</span><span class="en">Keep Octo running and your computer awake and online. Sign in on your phone to view synced projects, add instructions or pause work. Invited teammates can see the conversation and send commands.</span></p></details>
+        <details><summary><span class="zh">哪些内容会同步？</span><span class="en">What gets synced?</span></summary><p><span class="zh">不登录 Octo 也能在本机做项目。登录后默认同步已有和新建项目的聊天、目标、计划和成果说明。你可以在手机远程控制页关闭同步。工作文件留在电脑上，所用 AI 工具会按各自的设置处理数据。</span><span class="en">You can use Octo locally without signing in. Signing in enables sync for existing and new projects by default, including messages, goals, plans and result summaries. Manage sync in Mobile Remote. Files stay on your computer. Your AI tools process data according to their settings.</span></p></details>
+      </div>
+    </section>
+
+    <section class="wrap downloads" id="download">
+      <h2><span class="zh">现在，去开始那个<br>一直没时间做的项目。</span><span class="en">Start the project you have never had time for.</span></h2>
+      <p><span class="zh">免费 · 开源 · 使用你已经拥有的 AI 工具<br>请先装好一个支持的 AI 工具。模型用量由你的 AI 账号承担。</span><span class="en">Free · Open source · Bring your existing AI tools<br>Install a supported AI tool first. Usage is billed to your own AI account.</span></p>
+      <div>
+        <a class="solid" data-download-mac href="https://github.com/DavideLeee/Octo/releases/download/v0.9.20/Octo-0.9.20-macos-arm64.dmg">macOS · Apple Silicon (.dmg) ↓</a>
+        <a class="solid" data-download-win href="https://github.com/DavideLeee/Octo/releases/download/v0.9.20/Octo-0.9.20-windows-setup.exe">Windows 10 / 11 ↓</a>
+      </div>
+      <p><a href="/docs#install"><span class="zh">安装说明</span><span class="en">Installation</span> ↗</a>　<a href="https://auth.octodesk.cn/mobile"><span class="zh">打开手机端</span><span class="en">Open mobile</span> ↗</a></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div class="foot-brand">
+          <a class="brand" href="/">
+            <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path d="M12 34V25C12 0 52 0 52 25V34Q52 42 59 41Q58 57 43 46Q43 50 48 54Q37 63 32 49Q27 63 16 54Q21 50 21 46Q6 57 5 41Q12 42 12 34Z" fill="currentColor"/>
+              <g class="eyes"><ellipse cx="25" cy="31" rx="3.1" ry="4.4"/><ellipse cx="39" cy="31" rx="3.1" ry="4.4"/></g>
+            </svg>
+            <span>Octo</span>
+          </a>
+          <p class="foot-motto">One Creator. Thousandfold Output.</p>
+          <p class="foot-desc"><span class="zh">本地优先的开源 AI 项目工作台。把计划、调度、审核与返工交给 AI，把注意力还给人。</span><span class="en">Local-first, open-source AI project workspace. Hand off planning, delegation, review, and rework.</span></p>
+        </div>
+        <div class="foot-col">
+          <h4><span class="zh">产品</span><span class="en">Product</span></h4>
+          <a href="/"><span class="zh">首页</span><span class="en">Home</span></a>
+          <a href="/philosophy"><span class="zh">产品理念</span><span class="en">Philosophy</span></a>
+          <a href="/#philosophy"><span class="zh">工作台演示</span><span class="en">Live demo</span></a>
+          <a href="/#download"><span class="zh">下载桌面端</span><span class="en">Download</span></a>
+          <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机远程控制</span><span class="en">Mobile remote</span></a>
+        </div>
+        <div class="foot-col">
+          <h4><span class="zh">资源</span><span class="en">Resources</span></h4>
+          <a href="/docs"><span class="zh">使用文档</span><span class="en">Documentation</span></a>
+          <a href="/docs#install"><span class="zh">安装说明</span><span class="en">Installation</span></a>
+          <a href="/docs#harnesses"><span class="zh">本地 Agent 接入</span><span class="en">Local harnesses</span></a>
+          <a href="/privacy"><span class="zh">隐私政策</span><span class="en">Privacy policy</span></a>
+        </div>
+        <div class="foot-col">
+          <h4><span class="zh">开源与联系</span><span class="en">Connect</span></h4>
+          <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/DavideLeee/Octo/releases" target="_blank" rel="noopener"><span class="zh">版本发布</span><span class="en">Releases</span></a>
+          <a href="https://github.com/DavideLeee/Octo/issues" target="_blank" rel="noopener"><span class="zh">问题反馈</span><span class="en">Issues</span></a>
+          <a class="foot-mail" href="mailto:helmordavid@gmail.com">helmordavid@gmail.com</a>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <span>© 2026 Octo · <span class="zh">本地优先 · 开源项目</span><span class="en">Local-first · Open Source</span></span>
+        <span class="foot-bottom-links">
+          <a href="https://octodesk.cn">octodesk.cn</a>
+          <span aria-hidden="true">·</span>
+          <a href="mailto:helmordavid@gmail.com">helmordavid@gmail.com</a>
+        </span>
       </div>
     </div>
-  </div>
-  <div class="ed-grid-3">
-    <article class="ed-card">
-      <span class="ed-num">01</span>
-      <h4>熟能生巧</h4>
-      <p>一个人连续十年只做一道工序，自然会比偶尔做一次的人更加熟练。</p>
-      <p>但你让一个通用大模型扮演一万次程序员，它并不会因此自动成为一个更优秀的程序员。明天再启动一个相同的模型，它依然拥有近乎相同的基础能力。</p>
-      <p>AI 当然可以积累经验。我们可以为它保存记忆，提供专业知识，教给它经过验证的方法，甚至重新训练它。</p>
-      <p class="ed-card-note">但这些能力可以被复制、保存和随时调用。我们没有必要为了保留一项技能，永久雇用一个独立的智能体。</p>
-    </article>
-    <article class="ed-card">
-      <span class="ed-num">02</span>
-      <h4>减少工作切换的损耗</h4>
-      <p>一个工人从锻造切换到打磨，需要放下工具、移动位置、重新进入状态。</p>
-      <p>而一个 AI 刚刚读完一份财务报表，下一秒就可以开始编写分析程序。它甚至已经知道自己为什么要写这段程序。</p>
-      <p>如果此时换一个 AI 接手呢？你需要告诉它研究的目的、数据的含义、之前做过哪些尝试、哪些方案已经被否决，以及为什么。</p>
-      <p class="ed-card-note">人类通过分工节省了切换工作的时间。AI 却可能因为分工，额外承担了一次昂贵的交接。</p>
-    </article>
-    <article class="ed-card">
-      <span class="ed-num">03</span>
-      <h4>发明和使用更好的工具</h4>
-      <p>长期从事同一项工作的人，更容易发现改进工序的方法，并发明专门的机器。</p>
-      <p>这一点，在 AI 时代依然成立。</p>
-      <p>只不过，当我们找到一种更好的方法时，可以直接把它写成一段程序、一套操作流程，或者一项 Skill。</p>
-      <p class="ed-card-note">从此，任何需要它的 AI 都可以使用它。</p>
-    </article>
-  </div>
-  <div class="ed-banner-quote">
-    <strong>工具可以高度专业化，使用工具的智能体却不必被永久固定在某一个岗位上。</strong>
-  </div>
-</div>
-<div class="en">
-  <div class="ed-intro-split">
-    <div class="ed-intro-left">
-      <span class="ed-kicker">02 · ORGANIZATION</span>
-      <h2>Why haven't we built you an AI company?</h2>
-      <p class="ed-thesis-inline"><strong>Does an organizational model that works so well for humans work equally well for AI?</strong></p>
-    </div>
-    <div class="ed-intro-right">
-      <p>Many AI products are trying to replicate human organizations.</p>
-      <p>An AI product manager, an AI developer, an AI designer, an AI tester. They discuss, divide the work, collaborate in a group chat, and report back to you.</p>
-      <p>It's a natural idea. Much of the progress of human civilization over the past few centuries has come from the division of labor.</p>
-      <p>But one question deserves another look.</p>
-      <div class="ed-smith-box">
-        <span class="ed-sub-kicker">Rereading Adam Smith</span>
-        <p>In 1776, in the first chapter of The Wealth of Nations, Adam Smith described a pin factory.</p>
-        <p>A worker completing every stage alone might make fewer than twenty pins a day. Ten workers dividing the work could produce 48,000 pins in a day.</p>
-        <p>Smith attributed this extraordinary gain to three causes. Two hundred and fifty years later, replacing the workers with AI changes the economics of each.</p>
-      </div>
-    </div>
-  </div>
-  <div class="ed-grid-3">
-    <article class="ed-card">
-      <span class="ed-num">01</span>
-      <h4>Practice</h4>
-      <p>Someone who spends ten years on a single operation naturally becomes more proficient than someone who does it occasionally.</p>
-      <p>But asking a general-purpose language model to play the role of a programmer ten thousand times does not automatically make it a better programmer. Start another instance of the same model tomorrow and its underlying capabilities are almost the same.</p>
-      <p>AI can certainly accumulate experience. We can save memories, provide specialized knowledge, teach proven methods and even retrain a model.</p>
-      <p class="ed-card-note">Those capabilities can be copied, saved and invoked on demand. We needn't keep a permanent agent employed to preserve a skill.</p>
-    </article>
-    <article class="ed-card">
-      <span class="ed-num">02</span>
-      <h4>Less time lost switching tasks</h4>
-      <p>A worker moving from forging to polishing needs to put down the tools, move and get back into the rhythm.</p>
-      <p>An AI that has finished reading a financial statement can begin writing an analysis program a moment later. It already knows why the program is needed.</p>
-      <p>What if another AI takes over at that point? You have to explain the research objective, the meaning of the data, previous attempts, rejected approaches, and the reasons behind those decisions.</p>
-      <p class="ed-card-note">Humans save time through specialization. AI may incur a costly extra handoff.</p>
-    </article>
-    <article class="ed-card">
-      <span class="ed-num">03</span>
-      <h4>Better tools and machinery</h4>
-      <p>Someone who spends years on one task is more likely to find a better way to do it and invent dedicated machinery.</p>
-      <p>That benefit still exists in the AI era.</p>
-      <p>Once we discover a better method, we can turn it into a program, a workflow or a reusable skill.</p>
-      <p class="ed-card-note">Any AI that needs it can then use it.</p>
-    </article>
-  </div>
-  <div class="ed-banner-quote">
-    <strong>Tools can be highly specialized without permanently assigning the agents that use them to a particular role.</strong>
-  </div>
-</div>
-</section>
-
-<section class="wrap chapter ed-chapter ed-context" id="context">
-<div class="zh">
-  <div class="ed-header-wide">
-    <span class="ed-kicker">03 · CONTEXT</span>
-    <h2>AI 有自己的工作规律</h2>
-    <p class="ed-sublead">理解 AI 的组织方式，还需要理解一件人类工作中很少遇到的事情——上下文。</p>
-  </div>
-  <div class="ed-grid-2">
-    <article class="ed-card ed-card-tall">
-      <h3>知道得越来越多，未必想得越来越清楚。</h3>
-      <div class="ed-micro-viz" aria-hidden="true">
-        <div class="ed-bar-row"><span>1 小时</span><div class="ed-bar-track"><i class="sig" style="width:78%"></i><i class="noi" style="width:22%"></i></div><small>清晰</small></div>
-        <div class="ed-bar-row"><span>30 小时</span><div class="ed-bar-track"><i class="sig" style="width:16%"></i><i class="noi" style="width:84%"></i></div><small>噪音淹没</small></div>
-        <div class="ed-viz-legend"><span><i class="sig"></i>有效结论</span><span><i class="noi"></i>废案 / 报错 / 闲聊</span></div>
-      </div>
-      <p>一个项目运行了三十个小时，期间可能产生几十万字的对话、数百次工具调用、大量报错记录、失败的实验，以及早已被推翻的方案。</p>
-      <p>这些信息在产生的那一刻，可能都很重要。但在三十个小时之后呢？</p>
-      <p>假如我们最终决定使用过去二十年的数据进行研究，模型的上下文里却还保留着最初的五年方案、中途尝试的十年方案，以及围绕这三种方案展开的几十轮讨论。</p>
-      <p>它就需要在越来越多的历史信息中，辨认什么仍然有效，什么已经作废。随着项目变长，真正重要的信息所占的比例反而可能越来越低。</p>
-      <p class="ed-card-note">这也是为什么，有时候一个 AI 在项目刚开始时表现得非常聪明，工作了很久之后，却开始犯一些令人费解的错误。</p>
-    </article>
-    <article class="ed-card ed-card-tall">
-      <h3>交接，也远比想象中昂贵。</h3>
-      <div class="ed-micro-viz" aria-hidden="true">
-        <div class="ed-cache-row"><span>同一模型</span><div class="ed-cache-solid">KV Cache 持续复用</div></div>
-        <div class="ed-cache-row"><span>频繁交接</span><div class="ed-cache-broken"><i>重算</i><i>遗漏</i><i>噪音</i></div></div>
-      </div>
-      <p>大模型在阅读一段文字时，会产生大量计算结果。其中一部分可以暂时保存下来，供后续对话重复使用。这就是所谓的 KV Cache。</p>
-      <p>当同一个模型沿着已有的对话继续工作，并且缓存仍然有效时，它可以复用之前的部分计算。</p>
-      <p>但当我们频繁更换模型、重新组织上下文，或者把任务交给另一个独立的智能体时，这些计算往往无法完整复用。更重要的是，计算可以重新做，判断的依据却未必能完整传递。</p>
-      <p>一份简短的交接报告，可能遗漏当初做出某个决定的关键原因。而如果把全部历史记录都交给下一个智能体，我们又把原来的混乱一并交了过去。</p>
-      <p class="ed-card-note">当多个智能体不断相互交接，这个问题也会不断重复。</p>
-    </article>
-  </div>
-  <div class="ed-banner-quote">
-    <strong>交接得太少，它不了解这个项目。交接得太多，它又要面对整个项目积累下来的噪音。</strong>
-  </div>
-</div>
-<div class="en">
-  <div class="ed-header-wide">
-    <span class="ed-kicker">03 · CONTEXT</span>
-    <h2>AI has its own way of working</h2>
-    <p class="ed-sublead">To understand how AI should be organized, we need to understand something that rarely appears in human work in quite the same form — context.</p>
-  </div>
-  <div class="ed-grid-2">
-    <article class="ed-card ed-card-tall">
-      <h3>Knowing more does not always make thinking clearer.</h3>
-      <div class="ed-micro-viz" aria-hidden="true">
-        <div class="ed-bar-row"><span>1 hr</span><div class="ed-bar-track"><i class="sig" style="width:78%"></i><i class="noi" style="width:22%"></i></div><small>Clear</small></div>
-        <div class="ed-bar-row"><span>30 hrs</span><div class="ed-bar-track"><i class="sig" style="width:16%"></i><i class="noi" style="width:84%"></i></div><small>Cluttered</small></div>
-        <div class="ed-viz-legend"><span><i class="sig"></i>Active signal</span><span><i class="noi"></i>Old drafts / logs</span></div>
-      </div>
-      <p>Over thirty hours, a project may generate hundreds of thousands of words, hundreds of tool calls, errors, failed experiments and plans that have long since been abandoned.</p>
-      <p>Each piece of information may matter when it is created. What about thirty hours later?</p>
-      <p>Suppose we settled on twenty years of research data, while the context still contains the original five-year plan, a ten-year alternative, and dozens of discussions about all three.</p>
-      <p>The model must distinguish what remains valid from what has been discarded. As the project grows, the truly important information can become a smaller proportion of everything it sees.</p>
-      <p class="ed-card-note">That is one reason an AI that seems remarkably capable at the beginning can start making puzzling mistakes after hours of work.</p>
-    </article>
-    <article class="ed-card ed-card-tall">
-      <h3>Handoffs cost more than they seem.</h3>
-      <div class="ed-micro-viz" aria-hidden="true">
-        <div class="ed-cache-row"><span>Single lead</span><div class="ed-cache-solid">KV Cache reused</div></div>
-        <div class="ed-cache-row"><span>Handoffs</span><div class="ed-cache-broken"><i>Recompute</i><i>Lossy</i><i>Noise</i></div></div>
-      </div>
-      <p>When a language model reads text, it performs a great deal of computation. Some intermediate results can be saved and reused in later turns. This is known as the KV cache.</p>
-      <p>When the same model continues with an existing conversation and the cache is available, it can reuse some of that work.</p>
-      <p>When we frequently switch models, reshape the context, or send work to another independent agent, those calculations often cannot be fully reused. More importantly, computation can be repeated, but the reasons behind a judgment may not survive the transfer.</p>
-      <p>A concise handoff can omit the key reason an earlier decision was made. Send the complete history instead, and the accumulated noise travels with it.</p>
-      <p class="ed-card-note">With repeated handoffs, the problem repeats too.</p>
-    </article>
-  </div>
-  <div class="ed-banner-quote">
-    <strong>Too little context and the next agent doesn't understand the project. Too much and it inherits all the project's clutter.</strong>
-  </div>
-</div>
-</section>
-
-<section class="wrap chapter ed-chapter ed-arch" id="architecture">
-<div class="zh ed-statement-panel">
-  <span class="ed-kicker">04 · ARCHITECTURE</span>
-  <h2>那么，一个项目究竟需要几个 AI？</h2>
-  <p class="ed-centerpiece"><strong>一个负责人，和任意数量的临时帮手。</strong></p>
-  <p class="ed-statement-sub">Octo 的答案是：</p>
-  <div class="ed-arch-diagram" aria-hidden="true">
-    <div class="ed-arch-main">
-      <div class="ed-node is-core"><b>Core</b><small>长期负责 · 保持清醒</small></div>
-      <span class="ed-arrow">→</span>
-      <div class="ed-node"><b>Dispatcher</b><small>动态挑选帮手与模型</small></div>
-      <span class="ed-arrow">→</span>
-      <div class="ed-node is-helpers"><b>Sub Agents</b><small>并行执行 · 交付即走</small></div>
-      <span class="ed-arrow ed-loop">↺ 审核返工</span>
-    </div>
-    <div class="ed-arch-side">
-      <div class="ed-node is-chat"><b>Chat Agent</b><small>随时交流进度 · 不打断后台运行</small></div>
-    </div>
-  </div>
-  <div class="ed-grid-2 ed-statement-cols">
-    <p>我们希望一个项目从诞生到完成，始终由同一个主智能体负责。它最清楚你最初想要什么，为什么选择了现在的方向，过去犯过哪些错误，以及什么样的结果才值得交付。</p>
-    <p>但我们不会让它亲自处理每一个细节。恰恰相反——<strong>越是需要它长期保持清醒，就越应该让它远离那些繁琐的工作过程。</strong></p>
-  </div>
-</div>
-<div class="en ed-statement-panel">
-  <span class="ed-kicker">04 · ARCHITECTURE</span>
-  <h2>How many AIs does a project really need?</h2>
-  <p class="ed-centerpiece"><strong>One project lead, and as many temporary helpers as the work requires.</strong></p>
-  <p class="ed-statement-sub">Octo's answer:</p>
-  <div class="ed-arch-diagram" aria-hidden="true">
-    <div class="ed-arch-main">
-      <div class="ed-node is-core"><b>Core</b><small>Owns goal · Clean context</small></div>
-      <span class="ed-arrow">→</span>
-      <div class="ed-node"><b>Dispatcher</b><small>Picks helper &amp; model</small></div>
-      <span class="ed-arrow">→</span>
-      <div class="ed-node is-helpers"><b>Sub Agents</b><small>Parallel · Exit when done</small></div>
-      <span class="ed-arrow ed-loop">↺ Review</span>
-    </div>
-    <div class="ed-arch-side">
-      <div class="ed-node is-chat"><b>Chat Agent</b><small>Answers questions · Never interrupts Core</small></div>
-    </div>
-  </div>
-  <div class="ed-grid-2 ed-statement-cols">
-    <p>We want the same core agent to remain responsible for a project from its inception to completion. It understands what you originally wanted, why this direction was chosen, what mistakes have been made, and what would make a result worth delivering.</p>
-    <p>But we won't ask it to handle every detail itself. Quite the opposite — <strong>the longer we need it to think clearly, the more we should protect it from the noise of routine execution.</strong></p>
-  </div>
-</div>
-</section>
-
-<section class="wrap chapter ed-chapter ed-example" id="example">
-<div class="zh ed-spread">
-  <div class="ed-rail">
-    <span class="ed-kicker">05 · IN PRACTICE</span>
-    <h2>假设你想复现一篇金融学论文。</h2>
-    <p class="ed-rail-note">你只需要告诉 Octo 一句话。</p>
-    <blockquote class="ed-prompt-card">帮我复现这篇论文里的核心结论，看看它在今天的中国股票市场上是否依然成立。</blockquote>
-    <p class="ed-rail-note">接下来，Octo 会这样工作。</p>
-  </div>
-  <div class="ed-body">
-    <div class="ed-grid-2 ed-stage-grid">
-      <article class="ed-card ed-stage">
-        <span class="ed-num">01</span>
-        <h4>理解你真正想知道什么</h4>
-        <p>主智能体阅读论文，理解研究方法，明确需要哪些数据，如何设计实验，以及什么样的结果才能支持或推翻原来的结论。</p>
-        <p class="ed-card-note">它会先想清楚，怎样才算把这件事做好。</p>
-      </article>
-      <article class="ed-card ed-stage">
-        <span class="ed-num">02</span>
-        <h4>把具体工作交出去</h4>
-        <p>数据需要清洗，它就临时找一个帮手清洗数据。需要编写回测程序，它就找一个擅长编程的帮手。需要核对论文中的某个细节，它可以再找一个帮手，逐页检查原文。</p>
-        <p class="ed-card-note">这些帮手各自拥有独立的工作空间，反复尝试、运行程序、解决报错，交回成果、依据和问题后离开。</p>
-      </article>
-      <article class="ed-card ed-stage">
-        <span class="ed-num">03</span>
-        <h4>替你审阅每一份成果</h4>
-        <p>一个帮手交回了一条非常漂亮的收益曲线。主智能体检查之后，发现它使用了当时还没有公开的财务数据——实验中的投资者提前知道了未来。</p>
-        <p class="ed-card-note">于是它拒绝这份结果，要求按实际披露日期重算，并安排另一个帮手排查类似问题。整个过程你不需要打开电脑。</p>
-      </article>
-      <article class="ed-card ed-stage">
-        <span class="ed-num">04</span>
-        <h4>继续推进，直到交付</h4>
-        <p>数据通过检查之后，主智能体开始下一轮实验。结果不稳健就找原因；与原论文不同就排查差异来源，必要时修改原来的计划。</p>
-        <p class="ed-card-note">这可能持续几小时或几十小时。最终你收到研究报告、完整程序、实验结果，以及每个结论背后的证据。</p>
-      </article>
-    </div>
-  </div>
-</div>
-<div class="en ed-spread">
-  <div class="ed-rail">
-    <span class="ed-kicker">05 · IN PRACTICE</span>
-    <h2>Imagine you want to reproduce a finance paper.</h2>
-    <p class="ed-rail-note">You only need to tell Octo one thing.</p>
-    <blockquote class="ed-prompt-card">Reproduce the central findings of this paper and see whether they still hold in today's Chinese equity market.</blockquote>
-    <p class="ed-rail-note">Here is how Octo would approach the work.</p>
-  </div>
-  <div class="ed-body">
-    <div class="ed-grid-2 ed-stage-grid">
-      <article class="ed-card ed-stage">
-        <span class="ed-num">01</span>
-        <h4>Understand what you really want</h4>
-        <p>The core agent reads the paper, understands its methodology, identifies the data and experimental design, and decides what evidence would support or challenge the original findings.</p>
-        <p class="ed-card-note">It first defines what good work looks like.</p>
-      </article>
-      <article class="ed-card ed-stage">
-        <span class="ed-num">02</span>
-        <h4>Delegate concrete tasks</h4>
-        <p>If data needs cleaning, it hires a temporary helper. If it needs backtesting code, it finds a helper good at coding. If a detail needs checking, another helper reads the source page by page.</p>
-        <p class="ed-card-note">Each helper works independently, fixes errors, returns deliverables, evidence and open questions, then leaves.</p>
-      </article>
-      <article class="ed-card ed-stage">
-        <span class="ed-num">03</span>
-        <h4>Review work on your behalf</h4>
-        <p>A helper returns a beautiful performance curve. The core agent checks it and discovers it used financial data not yet public at the time — the simulated investor knew the future.</p>
-        <p class="ed-card-note">It rejects the result, requests a recalculation using actual disclosure dates, and audits for similar issues while you step away.</p>
-      </article>
-      <article class="ed-card ed-stage">
-        <span class="ed-num">04</span>
-        <h4>Keep going to delivery</h4>
-        <p>After data passes review, the core agent runs the next experiments. Fragile findings are investigated; differences from the original paper are traced; the plan evolves when needed.</p>
-        <p class="ed-card-note">Over hours or tens of hours, you receive the report, code, results and evidence behind every significant conclusion.</p>
-      </article>
-    </div>
-  </div>
-</div>
-</section>
-
-<section class="wrap chapter ed-chapter ed-memory" id="long-running">
-<div class="zh ed-intro-split">
-  <div class="ed-intro-left">
-    <span class="ed-kicker">06 · LONG-TERM MEMORY</span>
-    <h2>三十个小时之后，它还应该记得什么？</h2>
-    <p>这是我们设计 Octo 时，最在意的问题之一。</p>
-    <p>我们希望，随着项目不断推进，已经解决的问题越来越多，而主智能体每一步需要面对的信息，依然足够精炼。</p>
-    <p class="ed-thesis-inline">这就是 Octo 对上下文的设计原则：<br><strong>让经验留下来，让过程退到后台。</strong></p>
-  </div>
-  <div class="ed-intro-right ed-memory-stack">
-    <div class="ed-mem-card is-keep">
-      <div class="ed-mem-head"><i class="ed-dot sage"></i><b>留在主脑里</b><small>始终清晰</small></div>
-      <ul>
-        <li>你的研究目标与验收标准</li>
-        <li>为什么选择了这套方法</li>
-        <li>哪一轮实验出了问题、原因是什么</li>
-        <li>哪些结论已经得到真实证据验证</li>
-      </ul>
-    </div>
-    <div class="ed-mem-card is-bg">
-      <div class="ed-mem-head"><i class="ed-dot muted"></i><b>退到后台存档</b><small>需要时再查阅</small></div>
-      <ul>
-        <li>某个帮手是如何安装依赖软件的</li>
-        <li>第三十七行代码报了什么错</li>
-        <li>为了下载一份文件重试了多少次</li>
-        <li>已完成并验收通过的零碎执行日志</li>
-      </ul>
-    </div>
-    <p class="ed-quiet-note">这些过程可以被完整保存，在需要时重新查阅。但它们不必始终占据主智能体的注意力。</p>
-  </div>
-</div>
-<div class="en ed-intro-split">
-  <div class="ed-intro-left">
-    <span class="ed-kicker">06 · LONG-TERM MEMORY</span>
-    <h2>What should it remember thirty hours later?</h2>
-    <p>This is one of our central design questions.</p>
-    <p>As a project progresses, we want the number of solved problems to increase while the information needed for the next decision stays focused.</p>
-    <p class="ed-thesis-inline">This is Octo's principle for managing context:<br><strong>Keep the lessons. Move the process into the background.</strong></p>
-  </div>
-  <div class="ed-intro-right ed-memory-stack">
-    <div class="ed-mem-card is-keep">
-      <div class="ed-mem-head"><i class="ed-dot sage"></i><b>Kept in Core context</b><small>Always crisp</small></div>
-      <ul>
-        <li>The research objective and acceptance criteria</li>
-        <li>Why this methodology was chosen</li>
-        <li>Which experiments failed and why</li>
-        <li>Which conclusions have verified evidence</li>
-      </ul>
-    </div>
-    <div class="ed-mem-card is-bg">
-      <div class="ed-mem-head"><i class="ed-dot muted"></i><b>Moved to background</b><small>Archived on demand</small></div>
-      <ul>
-        <li>How a helper installed software packages</li>
-        <li>The syntax error on line 37</li>
-        <li>How many times a download was retried</li>
-        <li>Verbose execution logs from completed runs</li>
-      </ul>
-    </div>
-    <p class="ed-quiet-note">Those records can be preserved and revisited when needed. They don't need to occupy the core agent's attention all the time.</p>
-  </div>
-</div>
-</section>
-
-<section class="wrap chapter ed-chapter ed-human" id="human-role">
-<div class="zh ed-intro-split ed-human-split">
-  <div class="ed-intro-left">
-    <span class="ed-kicker">07 · HUMAN ROLE</span>
-    <h2>我们把人往上移了一层。</h2>
-    <p>过去，人提出需求，AI 完成工作，人检查结果，指出问题，再交给 AI 修改。在这个过程中，人一直扮演着项目负责人的角色。</p>
-    <p>而在 Octo 里，我们把这部分职责也交给了 AI。</p>
-    <p>当然，你依然可以随时介入，改变方向，或者要求它停下来。当遇到超出授权范围、缺少关键条件，或者确实需要你做价值判断的事情时，它也应该主动来找你。</p>
-    <p class="ed-thesis-inline">除此之外，我们希望你可以放心地离开。<br><strong>你负责决定什么值得做。Octo 负责想办法把它做好。</strong></p>
-  </div>
-  <div class="ed-intro-right">
-    <div class="role-table ed-matrix-card">
-      <table>
-        <thead><tr><th scope="col">环节</th><th scope="col">过去</th><th scope="col">Octo</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">提出想法</th><td>你</td><td><span class="ed-pill you">你</span></td></tr>
-          <tr><th scope="row">制定计划</th><td>你和 AI</td><td><span class="ed-pill ai">主智能体</span></td></tr>
-          <tr><th scope="row">分配工作</th><td>你</td><td><span class="ed-pill ai">主智能体与调度智能体</span></td></tr>
-          <tr><th scope="row">执行任务</th><td>AI</td><td><span class="ed-pill ai">临时帮手</span></td></tr>
-          <tr><th scope="row">检查成果</th><td>你</td><td><span class="ed-pill ai">主智能体</span></td></tr>
-          <tr><th scope="row">要求返工</th><td>你</td><td><span class="ed-pill ai">主智能体</span></td></tr>
-          <tr><th scope="row">决定下一步</th><td>你</td><td><span class="ed-pill ai">主智能体</span></td></tr>
-          <tr><th scope="row">接收最终成果</th><td>你</td><td><span class="ed-pill you">你</span></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
-<div class="en ed-intro-split ed-human-split">
-  <div class="ed-intro-left">
-    <span class="ed-kicker">07 · HUMAN ROLE</span>
-    <h2>We move the human one level higher.</h2>
-    <p>Until now, a person makes a request, an AI does the work, the person checks it, points out problems and sends it back for revision. The person has been the project lead throughout.</p>
-    <p>In Octo, we give these responsibilities to AI as well.</p>
-    <p>You can still intervene whenever you like, change direction or stop work. When a task goes beyond your authorization, lacks something essential, or genuinely needs a value judgment, it should come back to you.</p>
-    <p class="ed-thesis-inline">Otherwise, we want you to be able to step away.<br><strong>You decide what is worth doing. Octo works out how to do it well.</strong></p>
-  </div>
-  <div class="ed-intro-right">
-    <div class="role-table ed-matrix-card">
-      <table>
-        <thead><tr><th scope="col">Stage</th><th scope="col">Before</th><th scope="col">Octo</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Propose ideas</th><td>You</td><td><span class="ed-pill you">You</span></td></tr>
-          <tr><th scope="row">Make a plan</th><td>You and AI</td><td><span class="ed-pill ai">Core agent</span></td></tr>
-          <tr><th scope="row">Assign tasks</th><td>You</td><td><span class="ed-pill ai">Core and dispatcher</span></td></tr>
-          <tr><th scope="row">Execute</th><td>AI</td><td><span class="ed-pill ai">Temporary helpers</span></td></tr>
-          <tr><th scope="row">Review results</th><td>You</td><td><span class="ed-pill ai">Core agent</span></td></tr>
-          <tr><th scope="row">Request revisions</th><td>You</td><td><span class="ed-pill ai">Core agent</span></td></tr>
-          <tr><th scope="row">Decide next steps</th><td>You</td><td><span class="ed-pill ai">Core agent</span></td></tr>
-          <tr><th scope="row">Receive deliverables</th><td>You</td><td><span class="ed-pill you">You</span></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
-</section>
-
-<section class="wrap chapter ed-chapter ed-interface" id="interface">
-<div class="zh">
-  <div class="ed-header-wide">
-    <span class="ed-kicker">08 · INTERFACE</span>
-    <h2>像使用微信一样，管理你的所有项目。</h2>
-    <p class="ed-sublead">每一个项目，就是一个对话。左边是你正在推进的所有事情，右边是你当前关心的那一件。不需要学习复杂的工作流，不需要搭建一支 AI 团队，也不需要在十几个智能体的聊天记录里寻找答案。打开任何一个项目，你只需要关心三个问题。</p>
-  </div>
-  <div class="ed-grid-3 ed-triptych">
-    <article class="ed-card ed-tri">
-      <div class="ed-tri-head"><i class="ed-dot sage"></i><span>Done</span><small>已经做了什么？</small></div>
-      <p>过去几个小时取得了哪些进展？得出了什么结论？生成了哪些可以直接使用的文件？</p>
-      <p>Octo 会把重要的成果放在最前面。你可以直接打开报告、查看图表、运行程序，也可以展开每一项工作的详细记录，追溯一个结论是怎么得出来的。</p>
-    </article>
-    <article class="ed-card ed-tri">
-      <div class="ed-tri-head"><i class="ed-dot accent"></i><span>Chat</span><small>现在发生了什么？</small></div>
-      <div class="ed-mini-quotes">
-        <span>「昨天那组实验为什么没有通过？」</span>
-        <span>「现在遇到什么困难了吗？」</span>
-        <span>「如果换一种方法，结果会不会更好？」</span>
-      </div>
-      <p>Octo 有一个专门负责与你交流的智能体。它了解项目进展，可以向你解释正在发生的一切。普通讨论不会打断后台工作，当你真正决定改变方向时，再把新指令交给项目负责人。</p>
-    </article>
-    <article class="ed-card ed-tri">
-      <div class="ed-tri-head"><i class="ed-dot slate"></i><span>Plan</span><small>接下来准备做什么？</small></div>
-      <p>你可以看到整个项目未来的路线。哪些工作可以同时展开，哪些必须等待前一步完成，每一步准备调用什么帮手，如何验收，如果失败又会回到哪里重新尝试。</p>
-      <p>计划会随着实际进展不断变化。你随时可以知道，它准备怎样抵达你想要的结果。</p>
-    </article>
-  </div>
-</div>
-<div class="en">
-  <div class="ed-header-wide">
-    <span class="ed-kicker">08 · INTERFACE</span>
-    <h2>Manage all your projects as easily as chats.</h2>
-    <p class="ed-sublead">Each project is a conversation. Your active projects are on the left. The one you care about right now is on the right. You don't need to learn complicated workflows, assemble an AI team, or hunt through a dozen chat histories. Open any project and consider three simple questions.</p>
-  </div>
-  <div class="ed-grid-3 ed-triptych">
-    <article class="ed-card ed-tri">
-      <div class="ed-tri-head"><i class="ed-dot sage"></i><span>Done</span><small>What's accomplished?</small></div>
-      <p>What progress has been made over the last few hours? What conclusions were reached? Which files are ready to use?</p>
-      <p>Octo puts the most important deliverables first. Open reports, view charts and run programs, or expand the detailed records to trace how each conclusion was reached.</p>
-    </article>
-    <article class="ed-card ed-tri">
-      <div class="ed-tri-head"><i class="ed-dot accent"></i><span>Chat</span><small>What's happening now?</small></div>
-      <div class="ed-mini-quotes">
-        <span>“Why didn't yesterday's experiment pass?”</span>
-        <span>“Is anything getting in the way?”</span>
-        <span>“Would a different approach work better?”</span>
-      </div>
-      <p>A dedicated chat agent understands project progress and explains what is happening. Ordinary conversation does not interrupt background work; send formal instructions to the project lead only when you decide to change direction.</p>
-    </article>
-    <article class="ed-card ed-tri">
-      <div class="ed-tri-head"><i class="ed-dot slate"></i><span>Plan</span><small>What happens next?</small></div>
-      <p>See the road ahead for the entire project: parallel tasks, dependencies, which helpers it intends to call, acceptance criteria, and where it loops back if something fails.</p>
-      <p>The plan evolves as the project progresses, so you always know how it intends to reach the result you want.</p>
-    </article>
-  </div>
-</div>
-</section>
-
-<section class="wrap showcase" id="philosophy">
-<div class="sectiontop"><h2><span class="zh">亲自试试看。</span><span class="en">Try it for yourself.</span></h2><small><span class="zh">互动演示 · 示例数据</span><span class="en">Interactive demo · Sample data</span></small></div>
-<p class="guide"><span class="zh">选择左侧的任意一个项目，在 Done、Chat 和 Plan 之间切换。</span><span class="en">Choose any project on the left and switch between Done, Chat and Plan.</span></p>
-<div id="desk"></div>
-</section>
-
-<section class="wrap chapter ed-chapter ed-vision" id="vision">
-<div class="zh ed-spread">
-  <div class="ed-rail">
-    <span class="ed-kicker">09 · VISION</span>
-    <h2>如果你有一百个想法。</h2>
-    <p class="ed-pull-quote ed-vision-quote">我们希望有一天，你的第七个想法，不必等到前六个完成之后，才有机会开始。</p>
-  </div>
-  <div class="ed-body">
-    <p class="ed-lead">今天，当我们想到一件很想做的事情时，经常会先问自己一个问题——我最近有时间吗？</p>
-    <p>想研究一个有趣的问题，要等手头的论文写完。想开发一个自己的软件，要等这段时间忙完。想验证一个商业想法，又担心它会占据未来几个月的精力。</p>
-    <p>于是，我们把它们记进备忘录。很多想法就这样永远留在了那里。</p>
-    <p>我们认为，AI 最令人兴奋的可能性，是改变这一切。</p>
-    <p>当一个项目可以独立地制定计划、执行、检查、返工和交付，当增加一个项目不再意味着增加一整份管理负担，一个人能够同时探索的事情就会发生根本性的变化。</p>
-    <div class="ed-scale-row" aria-hidden="true">
-      <div><span>1</span><small>个想法 · 手动盯着</small></div>
-      <i>→</i>
-      <div><span>10</span><small>个项目 · 自主推进</small></div>
-      <i>→</i>
-      <div><strong class="ed-accent">100</strong><small>个验证 · 只做判断</small></div>
-    </div>
-    <p>当然，一百个想法里，可能只有几个真正值得继续。但在亲自验证之前，谁知道是哪几个呢？</p>
-  </div>
-</div>
-<div class="en ed-spread">
-  <div class="ed-rail">
-    <span class="ed-kicker">09 · VISION</span>
-    <h2>If you have a hundred ideas.</h2>
-    <p class="ed-pull-quote ed-vision-quote">We hope that one day, your seventh idea won't have to wait for the first six to finish before it gets a chance to begin.</p>
-  </div>
-  <div class="ed-body">
-    <p class="ed-lead">Today, when we think of something we would really love to do, we often ask ourselves a question — do I have time right now?</p>
-    <p>A fascinating research question must wait until the current paper is finished. A piece of software you've wanted to build must wait until work eases up. A business idea could consume months of your attention.</p>
-    <p>So we write them down. Many ideas stay in those notes forever.</p>
-    <p>We believe the most exciting possibility of AI is changing that.</p>
-    <p>When a project can plan, execute, review, revise and deliver independently, and adding another project no longer necessarily adds an entire new management burden, the number of things one person can explore fundamentally changes.</p>
-    <div class="ed-scale-row" aria-hidden="true">
-      <div><span>1</span><small>idea · manual supervision</small></div>
-      <i>→</i>
-      <div><span>10</span><small>projects · autonomous</small></div>
-      <i>→</i>
-      <div><strong class="ed-accent">100</strong><small>bets · pure judgment</small></div>
-    </div>
-    <p>Perhaps only a handful of those hundred ideas will ultimately deserve to continue. But how can you know which ones until you have tested them?</p>
-  </div>
-</div>
-</section>
-
-<section class="wrap chapter ed-chapter ed-name" id="name">
-<div class="zh ed-manifesto">
-  <div class="ed-manifesto-copy">
-    <span class="ed-kicker">10 · WHY OCTO</span>
-    <h2>为什么叫 Octo？</h2>
-    <p>章鱼拥有一个中央大脑，和八条具有相当独立行动能力的触手。它可以同时探索不同的方向，处理不同的事情，又始终知道自己要去哪里。</p>
-    <p>这也是我们想象中，未来一个人的工作状态。</p>
-    <p>一个人，可以同时拥有自己的研究项目、软件产品、创作计划，以及许许多多正在被验证的想法。它们各自向前推进，而你依然拥有自己的时间。</p>
-  </div>
-  <div class="ed-manifesto-mark">
-    <svg class="ed-big-octo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <path d="M12 34V25C12 0 52 0 52 25V34Q52 42 59 41Q58 57 43 46Q43 50 48 54Q37 63 32 49Q27 63 16 54Q21 50 21 46Q6 57 5 41Q12 42 12 34Z" fill="currentColor"/>
-      <g class="ed-big-eyes"><ellipse cx="25" cy="31" rx="3.1" ry="4.4"/><ellipse cx="39" cy="31" rx="3.1" ry="4.4"/></g>
-    </svg>
-    <p class="ed-wordmark-kicker">Octo 也代表了四个单词</p>
-    <h3 class="wordmark"><strong>O</strong>ne <strong>C</strong>reator.<br><strong>T</strong>housandfold <strong>O</strong>utput.</h3>
-    <p class="ed-wordmark-zh">一人创造，千倍产出。</p>
-  </div>
-</div>
-<div class="en ed-manifesto">
-  <div class="ed-manifesto-copy">
-    <span class="ed-kicker">10 · WHY OCTO</span>
-    <h2>Why Octo?</h2>
-    <p>An octopus has a central brain and eight arms with a considerable degree of independent control. It can explore in different directions and handle different things at the same time, while retaining a sense of where it wants to go.</p>
-    <p>That is how we imagine a person working in the future.</p>
-    <p>One person can have research projects, software products, creative plans and many more ideas being tested. They each keep moving forward, and you still have your own time.</p>
-  </div>
-  <div class="ed-manifesto-mark">
-    <svg class="ed-big-octo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <path d="M12 34V25C12 0 52 0 52 25V34Q52 42 59 41Q58 57 43 46Q43 50 48 54Q37 63 32 49Q27 63 16 54Q21 50 21 46Q6 57 5 41Q12 42 12 34Z" fill="currentColor"/>
-      <g class="ed-big-eyes"><ellipse cx="25" cy="31" rx="3.1" ry="4.4"/><ellipse cx="39" cy="31" rx="3.1" ry="4.4"/></g>
-    </svg>
-    <p class="ed-wordmark-kicker">Octo also stands for four words</p>
-    <h3 class="wordmark"><strong>O</strong>ne <strong>C</strong>reator.<br><strong>T</strong>housandfold <strong>O</strong>utput.</h3>
-    <p class="ed-wordmark-zh">One person. A thousandfold output.</p>
-  </div>
-</div>
-</section>
-<section class="wrap faq" id="capabilities"><h2><span class="zh">开始之前</span><span class="en">Before you start</span></h2><div><details><summary><span class="zh">我需要一直盯着吗？</span><span class="en">Do I have to supervise every step?</span></summary><p><span class="zh">可以选连续推进，也可以让 Octo 每做完一步等你确认。打开项目，Done 看成果，Chat 问进度，Plan 看下一步。普通提问不会打断任务。重要结论仍建议你亲自复核。</span><span class="en">Let Octo continue or wait for approval after each step. See results in Done, ask questions in Chat without interrupting work, and check Plan for next steps. Review important conclusions yourself.</span></p></details><details><summary><span class="zh">电脑上要先装什么？</span><span class="en">What do I need?</span></summary><p><span class="zh">先装好并登录至少一个支持的 AI 工具。Octo 负责安排它们干活，模型用量仍计入你自己的账号。<a href="/docs.html#harnesses">查看接入说明 ↗</a></span><span class="en">Install and sign in to at least one supported AI tool. Model usage counts toward your own account. <a href="/docs.html#harnesses">Setup guide ↗</a></span></p></details><details><summary><span class="zh">我出门了，项目还能继续吗？</span><span class="en">Can I step away?</span></summary><p><span class="zh">电脑要保持联网、唤醒，Octo 也要开着。用手机登录同一个账号，就能查看已同步项目、补充要求或暂停任务。邀请同事加入后，他们也能查看聊天并下达项目指令。</span><span class="en">Keep Octo running and your computer awake and online. Sign in on your phone to view synced projects, add instructions or pause work. Invited teammates can see the conversation and send commands.</span></p></details><details><summary><span class="zh">哪些内容会同步？</span><span class="en">What gets synced?</span></summary><p><span class="zh">不登录 Octo 也能在本机做项目。登录后默认同步已有和新建项目的聊天、目标、计划和成果说明。你可以在手机远程控制页关闭同步。工作文件留在电脑上，所用 AI 工具会按各自的设置处理数据。</span><span class="en">You can use Octo locally without signing in. Signing in enables sync for existing and new projects by default, including messages, goals, plans and result summaries. Manage sync in Mobile Remote. Files stay on your computer. Your AI tools process data according to their settings.</span></p></details></div></section><section class="wrap downloads" id="download"><h2><span class="zh">现在，去开始那个一直没时间做的项目。</span><span class="en">Start the project you have never had time for.</span></h2><p><span class="zh">免费 · 开源 · 使用你已经拥有的 AI 工具<br>请先装好一个支持的 AI 工具。模型用量由你的 AI 账号承担。</span><span class="en">Free · Open source · Bring your existing AI tools<br>Install a supported AI tool first. Usage is billed to your own AI account.</span></p><div><a class="solid" data-download-mac href="https://github.com/DavideLeee/Octo/releases/download/v0.9.19/Octo-0.9.19-macos-arm64.dmg">macOS · Apple Silicon (.dmg) ↓</a><a class="solid" data-download-win href="https://github.com/DavideLeee/Octo/releases/download/v0.9.19/Octo-0.9.19-windows-setup.exe">Windows 10 / 11 ↓</a></div><p><a href="/docs.html#install"><span class="zh">安装说明</span><span class="en">Installation</span> ↗</a>　<a href="https://auth.octodesk.cn/mobile"><span class="zh">打开手机端</span><span class="en">Open mobile</span> ↗</a></p></section>
-</main><footer class="wrap end"><i>One Creator. Thousandfold Output.</i><a href="/privacy.html"><span class="zh">隐私政策</span><span class="en">Privacy</span></a><a href="https://github.com/DavideLeee/Octo/releases">GitHub ↗</a></footer>
-<script src="/site.js?v=octo4"></script></body></html>
+  </footer>
+  <script src="/site.js?v=octo4" defer></script>
+</body>
+</html>
