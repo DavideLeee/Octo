@@ -36,7 +36,11 @@ export function api(dir, options = {}) {
     if(typeof a.action==="string"&&a.action.startsWith("collab"))return collab.action(a);
     if(a.id&&collab?.blocked(a.id)&&!["get","browserTranscript","projectMeta"].includes(a.action))throw Error("此项目的本地主机已冻结或转移，请从群聊中的当前主机操作。");
     if(a.action==="deleteProject"&&collab?.linkFor(a.id))throw Error("请先关闭群聊或保留交接后的原始项目记录。");
-    if (typeof a.action==="string"&&a.action.startsWith("account"))return accounts(a);
+    if (typeof a.action==="string"&&a.action.startsWith("account")){
+      const res=accounts(a);
+      if(a.action==="accountSignOut")return Promise.resolve(res).then(v=>{void collab?.sync();return v;});
+      return res;
+    }
     if (a.action === "version") return versionInfo();
     if (a.action === "checkUpdate") return onlineVersionInfo({fetcher:options.versionFetcher});
     if (a.action === "layout") {
@@ -51,7 +55,7 @@ export function api(dir, options = {}) {
       try{const {width}=JSON.parse(readFileSync(path,"utf8"));return {width:Number.isInteger(width)&&width>=170&&width<=520?width:null};}catch{return {width:null};}
     }
     if(a.action==="runtimePreferences"){
-      if(a.patch){const patch={...a.patch};if(Object.hasOwn(patch,"defaultAgent")&&patch.defaultAgent!==runtime.defaultAgent&&!Object.hasOwn(patch,"defaultModel"))patch.defaultModel="";const chosen=patch.defaultAgent??runtime.defaultAgent;if(patch.defaultModel&&!catalog().find(x=>x.id===chosen&&x.ready)?.models?.includes(patch.defaultModel))throw Error("请选择已发现的默认模型");runtime=saveRuntime(dir,runtime,patch);engine.maxProjects=runtime.maxProjects;engine.keepAwake=runtime.keepAwake;engine.drain();}
+      if(a.patch){const patch={...a.patch};if(Object.hasOwn(patch,"defaultAgent")&&patch.defaultAgent!==runtime.defaultAgent&&!Object.hasOwn(patch,"defaultModel"))patch.defaultModel="";const chosen=patch.defaultAgent??runtime.defaultAgent;if(patch.defaultModel&&!catalog().find(x=>x.id===chosen&&x.ready)?.models?.includes(patch.defaultModel))throw Error("请选择已发现的默认模型");runtime=saveRuntime(dir,runtime,patch);engine.maxProjects=runtime.maxProjects;engine.keepAwake=runtime.keepAwake;engine.updateKeepAwake?.();engine.drain();}
       return {preferences:runtime};
     }
     if(a.action==="preferencesUI"){
@@ -212,7 +216,7 @@ export function api(dir, options = {}) {
               data.self=invocation;
             }
             if(chatCfg) {
-              project.calls++;project.chatCalls=(project.chatCalls||0)+1;engine.save(project);
+              project.calls++;project.chatCalls=(project.chatCalls||0)+1;project.usage??={core:0,dispatcher:0,sub:0,chat:0,retries:0,elapsedMs:0};project.usage.chat++;engine.save(project);
             }
             if(cfg) {
               const cwd=realpathSync(mkdtempSync(join(tmpdir(),"octo-chat-")));
@@ -305,6 +309,7 @@ export function api(dir, options = {}) {
         chatActivity:conversations.get(item.id)||null,
         room: room ? { status: room.status, url: room.url } : null,
         canUndo: !!versions.length,
+        queuePosition: engine.queuePosition(item.id),
         collaboration:collab?.cloudFor(item.id)||null,
         hostFrozen:collab?.blocked(item.id)||false,
       };
@@ -332,7 +337,12 @@ export function api(dir, options = {}) {
         const p=engine.create({title:c.snapshot.title,goal:c.snapshot.goal,folder:c.folder,roles:r,draft:true},model);
         p.chat=c.snapshot.chat||[];p.chatSequence=Math.max(0,...p.chat.map(m=>Number(m.seq)||0));
         p.instructions=[...(c.snapshot.requirements||[]),"从另一台 Mac 交接：请核对原有聊天及计划，工作文件不会自动迁移；根据目标机已提供的材料重新规划、重新验收。"+(c.snapshot.done?" 原主机总结："+c.snapshot.done:"")];
-        p.superPlan=c.snapshot.plan||[];if(c.snapshot.workflow){try{p.workflow=normalizeWorkflow(c.snapshot.workflow);}catch{}}p.coreSummary=c.snapshot.done?{text:c.snapshot.done,stale:true,time:Date.now()}:null;
+        p.superPlan=c.snapshot.plan||[];if(c.snapshot.workflow){try{p.workflow=normalizeWorkflow(c.snapshot.workflow);}catch{}}
+        if(Array.isArray(c.snapshot.workflowProgress)&&c.snapshot.workflowProgress.length){p.workflowProgress=c.snapshot.workflowProgress.slice(-100);for(const n of p.workflow?.nodes||[]){if(p.workflowProgress.some(x=>x.nodeId===n.id&&x.state==="accepted"))p.workflowProgress.push({nodeId:n.id,state:"recheck",time:Date.now(),reason:"项目已交接至新主机，成果待在新工作区核对。"});}}
+        if(Array.isArray(c.snapshot.criteria))p.criteria=c.snapshot.criteria;
+        if(c.snapshot.deliverables?.overview)p.doneOverview={...c.snapshot.deliverables.overview,stale:true,time:Date.now()};
+        if(Number.isInteger(c.snapshot.limit)&&c.snapshot.limit>=10&&c.snapshot.limit<=5000)p.limit=c.snapshot.limit;
+        p.coreSummary=c.snapshot.done?{text:c.snapshot.done,stale:true,time:Date.now()}:null;
         p.corePlanSummary=c.snapshot.future?{text:c.snapshot.future,stale:true,time:Date.now()}:null;
         engine.save(p);return p.id;
       }

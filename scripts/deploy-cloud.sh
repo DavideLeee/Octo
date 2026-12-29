@@ -3,7 +3,7 @@
 set -euo pipefail
 base=$(cd "$(dirname "$0")/.." && pwd)
 # Explicit allowlist, preserving the relative import layout. No local data or credentials.
-files=(package.json auth/service.mjs auth/relay.mjs auth/mobile.mjs src/workflow.mjs web/workflow-view.js web/deliverable-view.js)
+files=(package.json auth/service.mjs auth/relay.mjs auth/mobile.mjs auth/smtp.mjs src/workflow.mjs web/workflow-view.js web/deliverable-view.js)
 local_stage=$(mktemp -d "${TMPDIR:-/tmp}/octo-cloud.XXXXXXXX")
 trap 'rm -rf -- "$local_stage"' EXIT
 bundle="$local_stage/octo-cloud.tar.gz"
@@ -62,7 +62,7 @@ install -d -m 755 /opt/octo-auth /opt/octo-auth/auth /opt/octo-auth/src /opt/oct
 install -d -m 700 -o octo-auth -g octo-auth /var/lib/octo-auth
 tar -xzf "$stage/octo-cloud.tar.gz" -C "$stage"
 install -m 644 "$stage/package.json" /opt/octo-auth/
-install -m 644 "$stage/auth/service.mjs" "$stage/auth/relay.mjs" "$stage/auth/mobile.mjs" /opt/octo-auth/auth/
+install -m 644 "$stage/auth/service.mjs" "$stage/auth/relay.mjs" "$stage/auth/mobile.mjs" "$stage/auth/smtp.mjs" /opt/octo-auth/auth/
 install -m 644 "$stage/src/workflow.mjs" /opt/octo-auth/src/
 install -m 644 "$stage/web/workflow-view.js" "$stage/web/deliverable-view.js" /opt/octo-auth/web/
 install -d -m 700 /etc/octo-auth

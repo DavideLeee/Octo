@@ -1,6 +1,7 @@
 // Standalone Octo account and opt-in collaboration relay. Only explicitly shared chat/progress enters the relay.
 import {mobileManifest,mobileIcon,mobilePage,mobileScript} from './mobile.mjs';
 import {relayRoutes} from './relay.mjs';
+import {sendSmtpMail} from './smtp.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash,createHmac,randomBytes,randomInt,timingSafeEqual,createPublicKey,verify} from 'node:crypto';
 import {mkdirSync,chmodSync,appendFileSync} from 'node:fs';
@@ -19,7 +20,8 @@ export function validateOrigin(value){
  const u=new URL(String(value));if(u.username||u.password||u.search||u.hash||u.pathname!=='/'||!(u.protocol==='https:'||u.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(u.hostname)))throw Error('Account origin must be HTTPS or HTTP loopback, without a path');
  return u.origin;
 }
-const css=`*{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f6f2;color:#292725;font:15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;padding:24px}main{width:min(100%,390px);padding:34px 30px;background:#fff;border:1px solid #dedbd5;border-radius:18px}h1{font:400 34px Georgia,serif;margin:0 0 12px;letter-spacing:-1px}p{color:#6d6963;line-height:1.5}label{display:block;margin:14px 0 6px}input:not([type=hidden]),button{width:100%;height:44px;border:1px solid #dcd9d3;border-radius:8px;background:transparent;color:inherit;padding:10px;font:inherit}button{cursor:pointer;background:#33312f;color:white;border:0;margin-top:12px;font-weight:550}button.secondary{background:transparent;color:inherit;border:1px solid #dcd9d3}button:disabled{opacity:.5}small{color:#777}code{font-size:19px;letter-spacing:2px}hr{border:0;border-top:1px solid #e3e0db;margin:20px 0}.error{color:#a63434}@media(prefers-color-scheme:dark){body{background:#1d1d1d;color:#ece9e4}main{background:#262626;border-color:#464646}p,small{color:#aaa}input:not([type=hidden]),button.secondary{border-color:#555}button{background:#e6e2da;color:#222}button.secondary{color:#ece9e4}hr{border-color:#484848}.error{color:#f49d9d}}`;
+const brandMark='<svg class="mark" viewBox="0 0 64 64" width="36" height="36" fill="none" aria-hidden="true"><path d="M12 34V25C12 0 52 0 52 25V34Q52 42 59 41Q58 57 43 46Q43 50 48 54Q37 63 32 49Q27 63 16 54Q21 50 21 46Q6 57 5 41Q12 42 12 34Z" fill="currentColor"/><g class="eyes"><ellipse cx="25" cy="31" rx="3.1" ry="4.4"/><ellipse cx="39" cy="31" rx="3.1" ry="4.4"/></g></svg>';
+const css=`*{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f6f2;color:#292725;font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",system-ui,sans-serif;padding:24px}main{width:min(100%,420px);padding:34px 30px;background:#fffdfa;border:1px solid #dedbd5;border-radius:18px}.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;color:#292725}.brand span{font-weight:600;letter-spacing:-.02em;font-size:17px}.mark .eyes{fill:#fffdfa}h1{font:400 30px/1.2 Georgia,"Songti SC",serif;margin:0 0 12px;letter-spacing:-.03em}h2{font-size:16px;font-weight:600;margin:22px 0 8px}p{color:#6d6963;line-height:1.6;margin:0 0 12px}a{color:#3c5e4e;text-decoration:none;border-bottom:1px solid currentColor}label{display:block;margin:14px 0 6px;font-size:13px;color:#55514b}input:not([type=hidden]),button{width:100%;height:44px;border:1px solid #dcd9d3;border-radius:9px;background:transparent;color:inherit;padding:10px 12px;font:inherit}button{cursor:pointer;background:#2f2d2a;color:#faf9f6;border:0;margin-top:12px;font-weight:550}button.secondary{background:transparent;color:inherit;border:1px solid #d4d0c8}button:disabled{opacity:.48;cursor:not-allowed}small{color:#7a756e}code{display:inline-block;font-size:20px;letter-spacing:3px;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:7px;background:#f1efe9;color:#292725}hr{border:0;border-top:1px solid #e5e2dc;margin:22px 0}.error{color:#a63434}.note{font-size:13px;color:#7a756e}.links{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px;font-size:13px}@media(prefers-color-scheme:dark){body{background:#1b1a18;color:#ece9e4}main{background:#252422;border-color:#3d3b37}.brand{color:#ece9e4}.mark .eyes{fill:#252422}p,small,.note,label{color:#a7a39b}a{color:#9db7a8}code{background:#312f2c;color:#f3f0ea}input:not([type=hidden]),button.secondary{border-color:#4e4b46}button{background:#e6e2da;color:#22201d}button.secondary{color:#ece9e4}hr{border-color:#3d3b37}.error{color:#f49d9d}}`;
 export function createAuthService(opts={}){
  const origin=validateOrigin(opts.origin||'http://127.0.0.1:8787');
  const secret=String(opts.secret||'');
@@ -29,6 +31,8 @@ export function createAuthService(opts={}){
  const db=new DatabaseSync(dbPath);
  if(dbPath!==':memory:')chmodSync(dbPath,0o600);
  db.exec(`PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, identity TEXT UNIQUE NOT NULL,email TEXT NOT NULL,name TEXT NOT NULL,provider TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS account_identities(identity TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,provider TEXT NOT NULL);
+ INSERT OR IGNORE INTO account_identities(identity,account,provider) SELECT identity,id,provider FROM accounts;
  CREATE TABLE IF NOT EXISTS flows(id TEXT PRIMARY KEY,poll TEXT NOT NULL,pair TEXT NOT NULL,expires INTEGER NOT NULL,browser TEXT,email TEXT,otp TEXT,otp_exp INTEGER,attempts INTEGER DEFAULT 0,sent INTEGER DEFAULT 0,state TEXT UNIQUE,verifier TEXT,nonce TEXT,account TEXT,consumed INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES accounts(id),expires INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS limits(key TEXT PRIMARY KEY,until INTEGER NOT NULL,count INTEGER NOT NULL);
@@ -38,7 +42,7 @@ export function createAuthService(opts={}){
  const relay=relayRoutes(db,{now,enabled:!!opts.relayEnabled});
  const emailEnabled=!!opts.sendEmail,googleEnabled=!!(opts.googleClientId&&opts.googleClientSecret);
  const callback=origin+'/oauth/google/callback';
- const get=(sql,...v)=>db.prepare(sql).get(...v),run=(sql,...v)=>db.prepare(sql).run(...v);
+ const get=(sql,...v)=>db.prepare(sql).get(...v),all=(sql,...v)=>db.prepare(sql).all(...v),run=(sql,...v)=>db.prepare(sql).run(...v);
  const otpHash=(id,email,code)=>createHmac('sha256',secret).update(id+'\0'+email+'\0'+code).digest('hex');
  const limit=(key,max,ms)=>{
   const t=now(),k=hash(key),l=get('SELECT * FROM limits WHERE key=?',k);
@@ -50,7 +54,7 @@ export function createAuthService(opts={}){
  const cookie=req=>req.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('octo_browser='))?.slice(13)||'';
  const browser=(req,f,csrf)=>{const key=cookie(req);if(!key||!equal(hash(key),f.browser)||csrf!==undefined&&!equal(key,csrf))throw bad('This browser is not linked to the sign-in.',403);return key;};
  const hidden=(f,key)=>'<input type="hidden" name="id" value="'+escape(f.id)+'"><input type="hidden" name="csrf" value="'+escape(key)+'">';
- const doc=(body,status=200,extra={})=>new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Octo · Sign in</title><style>'+css+'</style><body><main>'+body+'</main></body></html>',{status,headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'",...extra}});
+ const doc=(body,status=200,extra={})=>new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Octo · Sign in</title><style>'+css+'</style><body><main><div class="brand">'+brandMark+'<span>Octo</span></div>'+body+'</main></body></html>',{status,headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'",...extra}});
  const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8'}});
  const mobileFlow=id=>!!get('SELECT id FROM mobile_flows WHERE id=?',id);
  const mobileCookie=req=>req.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('octo_mobile='))?.slice(12)||'';
@@ -58,14 +62,35 @@ export function createAuthService(opts={}){
  const mobileSession=req=>{const token=mobileCookie(req);const s=token&&get('SELECT * FROM mobile_sessions WHERE token=? AND expires>?',hash(token),now());return s?{...s,raw:token}:null;};
  const redirect=(where,headers={})=>new Response(null,{status:303,headers:{Location:where,...headers}});
  const finishPage=(f)=>{if(!mobileFlow(f.id))return completePage();const token=rnd();db.exec('BEGIN IMMEDIATE');try{run('UPDATE flows SET consumed=1 WHERE id=?',f.id);run('INSERT INTO mobile_sessions VALUES(?,?,?,?)',hash(token),f.account,rnd(),now()+30*86400000);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}return redirect('/mobile',{'Set-Cookie':cookieHeader(token,30*86400)});};
- const completePage=()=>doc('<h1>Signed in.</h1><p>You can close this tab and return to Octo.</p>');
- const page=(f,key,error='')=>doc('<h1>Sign in to Octo</h1>'+(opts.dev?'<p class="error">Development mode · codes are written to the local test outbox; no email is sent.</p>':'')+(mobileFlow(f.id)?'<p>Sign in using the same Octo account as your Mac.</p>':'<p>Confirm the code shown in your Octo app: <code>'+escape(f.pair)+'</code></p>')+(error?'<p class="error">'+escape(error)+'</p>':'')+
-   (f.email&&f.otp_exp>now()?'<form method="post" action="/login/verify">'+hidden(f,key)+'<p>Enter the code sent to '+escape(f.email)+'.</p><label for="code">Email code</label><input id="code" name="code" required maxlength="8" inputmode="numeric" autocomplete="one-time-code"><button>Verify and sign in</button></form><hr>':'')+
-   (emailEnabled?'<form method="post" action="/login/email">'+hidden(f,key)+'<label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"><button>Continue with email</button></form>':'<p>Email delivery is not configured.</p>')+
-   (googleEnabled?'<form method="post" action="/login/google">'+hidden(f,key)+'<button class="secondary">Continue with Google</button></form>':'<button class="secondary" disabled>Google · Not configured</button>'));
+ const completePage=()=>doc('<h1>Signed in.</h1><p>登录已完成，可以关闭此页面并返回 Octo 桌面客户端。</p><p class="note">You can close this tab and return to Octo.</p>');
+ const page=(f,key,error='')=>doc('<h1>Sign in to Octo</h1>'+(opts.dev?'<p class="error">Development mode · codes are written to the local test outbox; no email is sent.</p>':'')+(mobileFlow(f.id)?'<p>使用与 Mac 端相同的 Octo 账号登录手机远程工作台。</p>':'<p>请确认桌面端 Octo 显示的 6 位配对码一致：<code>'+escape(f.pair)+'</code></p>')+(error?'<p class="error">'+escape(error)+'</p>':'')+
+   (f.email&&f.otp_exp>now()?'<form method="post" action="/login/verify">'+hidden(f,key)+'<p>验证码已发送至 <b>'+escape(f.email)+'</b>（5 分钟内有效）。</p><label for="code">8 位邮箱验证码 · Email code</label><input id="code" name="code" required maxlength="8" inputmode="numeric" autocomplete="one-time-code" placeholder="输入 8 位数字验证码"><button>验证并登录 · Verify and sign in</button></form><hr>':'')+
+   (emailEnabled?'<form method="post" action="/login/email">'+hidden(f,key)+'<label for="email">'+(f.email&&f.otp_exp>now()?'更换邮箱或重新发送 · Email address':'邮箱验证码注册 / 登录 · Email address')+'</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" value="'+escape(f.email||'')+'"><button>获取验证码 · Continue with email</button></form>':'<p class="note">邮箱验证码服务暂未配置，请先使用 Google 账号登录。</p>')+
+   (googleEnabled?'<form method="post" action="/login/google">'+hidden(f,key)+'<button class="secondary">Continue with Google</button></form>':'<button class="secondary" disabled>Google · Not configured</button>')+
+   '<div class="links"><a href="https://octodesk.cn">octodesk.cn</a><a href="/privacy">隐私政策 · Privacy</a></div>');
+ // Unify verified identities sharing the exact same verified email so Google & Email OTP share one account and invites resolve cleanly.
  const account=(provider,identity,email,name)=>{
-   const old=get('SELECT * FROM accounts WHERE identity=?',identity);if(old){run('UPDATE accounts SET name=?,email=? WHERE id=?',name,email,old.id);return old.id;}
-   const id=rnd();run('INSERT INTO accounts VALUES(?,?,?,?,?)',id,identity,email,name,provider);return id;
+   const normalized=email.trim().toLowerCase();
+   const linked=get('SELECT account FROM account_identities WHERE identity=?',identity);
+   if(linked){
+     run('UPDATE accounts SET name=?,email=? WHERE id=?',name,normalized,linked.account);
+     return linked.account;
+   }
+   const sameEmail=all('SELECT id,name,provider FROM accounts WHERE lower(email)=?',normalized);
+   if(sameEmail.length===1){
+     const target=sameEmail[0];
+     run('INSERT OR IGNORE INTO account_identities(identity,account,provider) VALUES(?,?,?)',identity,target.id,provider);
+     if(provider==='google'&&name&&target.name===normalized.split('@')[0])run('UPDATE accounts SET name=? WHERE id=?',name,target.id);
+     return target.id;
+   }
+   const id=rnd();
+   db.exec('BEGIN IMMEDIATE');
+   try{
+     run('INSERT INTO accounts VALUES(?,?,?,?,?)',id,identity,normalized,name,provider);
+     run('INSERT INTO account_identities(identity,account,provider) VALUES(?,?,?)',identity,id,provider);
+     db.exec('COMMIT');
+   }catch(e){db.exec('ROLLBACK');throw e;}
+   return id;
  };
  const publicAccount=id=>get('SELECT id,email,name,provider FROM accounts WHERE id=?',id);
  const finish=(id,user)=>{const f=flow(id);if(f.account)throw bad('Sign-in already approved.',409);run('UPDATE flows SET account=?,otp=NULL,state=NULL,verifier=NULL,nonce=NULL WHERE id=?',user,id);};
@@ -85,16 +110,16 @@ export function createAuthService(opts={}){
    return c;
  }
  async function route(req,ip='local'){
-  const url=new URL(req.url),path=url.pathname,method=req.method;
+  const url=new URL(req.url),path=url.pathname,rawMethod=req.method,isHead=rawMethod==='HEAD',method=isHead?'GET':rawMethod;
   const web=!path.startsWith('/v1/');
   let result;
   try{
    if(url.origin!==origin)throw bad('Invalid origin',403);
    if(method==='POST'&&web&&req.headers.get('origin')!==origin)throw bad('Invalid origin',403);
    if(method==='GET'&&path==='/'){
-    result=doc('<h1>Octo</h1><p>One Creator. Thousandfold Output.</p><p>Octo is a local-first AI project workspace for Mac. Your chosen local Agents do the work. Sign in to explicitly share projects with colleagues or manage them from your phone.</p><p><a href="/mobile">Mobile workbench</a></p><p><a href="https://github.com/DavideLeee/Octo/releases">Download Octo for Mac</a></p><p><a href="/privacy">Privacy information</a></p>');
+    result=doc('<h1>Octo Account</h1><p>One Creator. Thousandfold Output.</p><p>Octo 是本地优先的 macOS AI 项目工作台。此域名提供账号授权、跨网络协同中继与手机远程工作台服务。</p><div class="links"><a href="https://octodesk.cn">官网 octodesk.cn</a><a href="/mobile">手机远程工作台</a><a href="https://github.com/DavideLeee/Octo/releases">下载 macOS 版</a><a href="/privacy">Privacy information</a></div>');
    }else if(method==='GET'&&path==='/privacy'){
-    result=doc('<h1>Octo privacy information</h1><p>Octo is a local-first project application. Signing in is optional for local projects.</p><h2>Account data</h2><p>When you sign in, the account service stores your verified email address, display name, provider and an account identifier. For Google sign-in, Octo requests only OpenID, email and basic profile information, and verifies the resulting identity. Octo does not request access to your Google Drive, Gmail, contacts or calendar.</p><h2>Shared projects</h2><p>When you enable cross-network collaboration, project titles, goals, chat history, plan and progress summaries, file names and descriptions, participant accounts, device names, and project commands are synchronized through the Octo account service. Local documents, file contents, model API keys, and local Agent sessions are not uploaded automatically by this collaboration service. Project chat may contain information you or an Agent choose to include, so do not share confidential material unless you have permission.</p><h2>Storage and access</h2><p>Connections use HTTPS. The relay is not end-to-end encrypted. Accepted project members can read shared project information, and the service operator can access server-side data. The account service stores session-token hashes and retains shared records on its server. Local Agents and model providers have their own data practices. Octo does not sell account data or use Google identity data for advertising.</p><h2>Control</h2><p>Sign out to revoke the current session. Project owners can remove members and disable sharing; disabling sharing revokes access but does not automatically delete historical cloud records. To request account or cloud-data deletion, contact the project operator through the <a href="https://github.com/DavideLeee/Octo">Octo repository</a>. Do not post private account information or project contents in public issues.</p><p><a href="/">Back to Octo</a></p>');
+    result=doc('<h1>Octo privacy information</h1><p>Octo is a local-first project application. Signing in is optional for local projects.</p><h2>Account data</h2><p>When you sign in, the account service stores your verified email address, display name, provider and an account identifier. Verified Google and email sign-ins using the same verified email address link to the same Octo account. For Google sign-in, Octo requests only OpenID, email and basic profile information, and verifies the resulting identity. Octo does not request access to your Google Drive, Gmail, contacts or calendar.</p><h2>Shared projects</h2><p>When you enable cross-network collaboration, project titles, goals, chat history, plan and progress summaries, file names and descriptions, participant accounts, device names, and project commands are synchronized through the Octo account service. Local documents, file contents, model API keys, and local Agent sessions are not uploaded automatically by this collaboration service. Project chat may contain information you or an Agent choose to include, so do not share confidential material unless you have permission.</p><h2>Storage and access</h2><p>Connections use HTTPS. The relay is not end-to-end encrypted. Accepted project members can read shared project information, and the service operator can access server-side data. The account service stores session-token hashes and retains shared records on its server. Local Agents and model providers have their own data practices. Octo does not sell account data or use Google identity data for advertising.</p><h2>Control</h2><p>Sign out to revoke the current session. Project owners can remove members and disable sharing, and members can leave a project at any time; disabling sharing revokes access but does not automatically delete historical cloud records. To request account or cloud-data deletion, contact the project operator through the <a href="https://github.com/DavideLeee/Octo">Octo repository</a>. Do not post private account information or project contents in public issues.</p><div class="links"><a href="https://octodesk.cn">octodesk.cn</a><a href="/">Back to Octo</a></div>');
    }else if(method==='GET'&&path==='/mobile'){
     result=new Response(mobilePage(!!mobileSession(req)),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
    }else if(method==='GET'&&path==='/mobile/app.js'){
@@ -111,7 +136,7 @@ export function createAuthService(opts={}){
     const op=path.slice('/v1/mobile/'.length);
     if(op==='logout'){run('DELETE FROM mobile_sessions WHERE token=?',s.token);result=json({signedOut:true});result.headers.set('Set-Cookie',cookieHeader('',0));}
     else{
-     if(!['list','get','accept','decline','command','history','receipts'].includes(op))throw bad('Unsupported mobile action',403);
+     if(!['list','get','accept','decline','leave','command','history','receipts'].includes(op))throw bad('Unsupported mobile action',403);
      const data=await parse(req);const d={device:s.device,secret:createHmac('sha256',secret).update('mobile:'+s.raw).digest('base64url')};
      await relay('/v1/relay/register',s.account,{...d,name:'Mobile',kind:'mobile'});
      const response=await relay('/v1/relay/'+op,s.account,{...data,...d});
@@ -175,7 +200,9 @@ export function createAuthService(opts={}){
     finish(f.id,account('google','google:'+c.sub,c.email.toLowerCase(),cleanName(c.name,c.email)));result=finishPage(flow(f.id));
    }else result=web?doc('<h1>Octo</h1><p>Start sign-in from your desktop app.</p>',404):json({error:'Not found'},404);
   }catch(e){const message=e.status?e.message:'Account service temporarily unavailable';result=web?doc('<h1>Sign-in unavailable</h1><p class="error">'+escape(message)+'</p><p>Return to Octo and try again.</p>',e.status||500):json({error:message},e.status||500);}
-  result.headers.set('Cache-Control','no-store');result.headers.set('Referrer-Policy','same-origin');result.headers.set('X-Content-Type-Options','nosniff');if(origin.startsWith('https:'))result.headers.set('Strict-Transport-Security','max-age=31536000');return result;
+  result.headers.set('Cache-Control','no-store');result.headers.set('Referrer-Policy','same-origin');result.headers.set('X-Content-Type-Options','nosniff');if(origin.startsWith('https:'))result.headers.set('Strict-Transport-Security','max-age=31536000');
+  if(isHead)return new Response(null,{status:result.status,headers:result.headers});
+  return result;
  }
  return {handle:route,close:()=>db.close(),origin};
 }
@@ -185,14 +212,21 @@ export function authOptions(env=process.env){
  const dev=env.OCTO_AUTH_DEV==='1';
  if(dev&&!origin.startsWith('http://127.0.0.1:')&&!origin.startsWith('http://localhost:'))throw Error('Development outbox is permitted only on HTTP loopback');
  const outbox=env.OCTO_AUTH_DEV_OUTBOX||'.data/auth-dev/outbox.jsonl';
+ const otpText=code=>'你的 Octo 登录验证码为 '+code+'，5 分钟内有效。如非本人操作请忽略。\n\nYour Octo verification code is '+code+'. It expires in 5 minutes. If you did not request it, ignore this email.';
  let sendEmail;
  if(dev){
   mkdirSync(dirname(outbox),{recursive:true,mode:0o700});
   sendEmail=async ({email,code})=>{appendFileSync(outbox,JSON.stringify({email,code,created:new Date().toISOString()})+'\n',{mode:0o600});chmodSync(outbox,0o600);};
  }else if(env.OCTO_RESEND_API_KEY&&env.OCTO_EMAIL_FROM){
   sendEmail=async ({email,code})=>{
-   const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.OCTO_RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.OCTO_EMAIL_FROM,to:[email],subject:'Your Octo sign-in code',text:'Your Octo verification code is '+code+'. It expires in 5 minutes. If you did not request it, ignore this email.'}),signal:AbortSignal.timeout(8000),redirect:'error'});
+   const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.OCTO_RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.OCTO_EMAIL_FROM,to:[email],subject:'Octo 登录验证码 · Your sign-in code',text:otpText(code)}),signal:AbortSignal.timeout(8000),redirect:'error'});
    if(!r.ok)throw Error('Delivery failed');
+  };
+ }else if(env.OCTO_SMTP_HOST&&env.OCTO_SMTP_USER&&env.OCTO_SMTP_PASS&&env.OCTO_EMAIL_FROM){
+  const port=Number(env.OCTO_SMTP_PORT||465);
+  const secure=env.OCTO_SMTP_SECURE==='1'?true:env.OCTO_SMTP_SECURE==='0'?false:port===465;
+  sendEmail=async ({email,code})=>{
+   await sendSmtpMail({host:env.OCTO_SMTP_HOST,port,user:env.OCTO_SMTP_USER,pass:env.OCTO_SMTP_PASS,from:env.OCTO_EMAIL_FROM,to:email,subject:'Octo 登录验证码 · Your sign-in code',text:otpText(code),secure});
   };
  }
  if(!dev&&!origin.startsWith('https:'))throw Error('Production auth requires an HTTPS public origin');

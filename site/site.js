@@ -1,0 +1,77 @@
+(() => {
+  const root = document.documentElement;
+  const savedTheme = localStorage.getItem("octo-site-theme");
+  if (savedTheme === "dark" || savedTheme === "light") root.dataset.theme = savedTheme;
+
+  const savedLang = localStorage.getItem("octo-site-lang");
+  const initialLang = savedLang === "en" || savedLang === "zh"
+    ? savedLang
+    : (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "zh";
+  root.dataset.lang = initialLang;
+  root.lang = initialLang === "en" ? "en" : "zh-CN";
+
+  const themeBtn = document.querySelector("[data-toggle-theme]");
+  const langBtn = document.querySelector("[data-toggle-lang]");
+
+  function syncButtons() {
+    if (themeBtn) {
+      const dark = root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+      themeBtn.textContent = dark ? "☀" : "☾";
+      themeBtn.title = dark ? "Light / 浅色" : "Dark / 深色";
+    }
+    if (langBtn) {
+      langBtn.textContent = root.dataset.lang === "en" ? "中文" : "EN";
+    }
+  }
+
+  themeBtn?.addEventListener("click", () => {
+    const dark = root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+    const next = dark ? "light" : "dark";
+    root.dataset.theme = next;
+    localStorage.setItem("octo-site-theme", next);
+    syncButtons();
+  });
+
+  langBtn?.addEventListener("click", () => {
+    const next = root.dataset.lang === "en" ? "zh" : "en";
+    root.dataset.lang = next;
+    root.lang = next === "en" ? "en" : "zh-CN";
+    localStorage.setItem("octo-site-lang", next);
+    syncButtons();
+  });
+
+  syncButtons();
+
+  // Interactive Done / Chat / Plan preview tabs on home page
+  const tabs = document.querySelectorAll("[data-preview-tab]");
+  const panes = document.querySelectorAll("[data-preview-pane]");
+  tabs.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.previewTab;
+      tabs.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+      panes.forEach((p) => { p.hidden = p.dataset.previewPane !== key; });
+    });
+  });
+
+  // Progressive enhancement: quietly check latest official release tag from GitHub without blocking page paint
+  const dlLink = document.querySelector("[data-download-latest]");
+  const verNodes = document.querySelectorAll("[data-latest-version]");
+  if (dlLink) {
+    fetch("https://api.github.com/repos/DavideLeee/Octo/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((rel) => {
+        if (!rel || rel.draft || rel.prerelease) return;
+        const m = /^v(\d+\.\d+\.\d+)$/.exec(rel.tag_name || "");
+        if (!m) return;
+        const ver = m[1];
+        const asset = (rel.assets || []).find((a) => a.name === `Octo-${ver}-macos-arm64.zip`);
+        if (asset?.browser_download_url) {
+          dlLink.setAttribute("href", asset.browser_download_url);
+          verNodes.forEach((n) => { n.textContent = "v" + ver; });
+        }
+      })
+      .catch(() => {});
+  }
+})();

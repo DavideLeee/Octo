@@ -21,7 +21,9 @@ export function relayRoutes(db,{now=Date.now,enabled=false}={}){
  const project=(account,pid,{pending=false}={})=>{const p=get('SELECT * FROM relay_projects WHERE id=?',pid);check(p&&p.enabled,'Project unavailable',404);const m=get('SELECT * FROM relay_members WHERE project=? AND account=?',pid,account);check(m&&(pending||m.accepted),'Project unavailable',404);return {...p,accepted:!!m.accepted};};
  const host=(p,d)=>check(p.host===d.id,'Only the current host can do this',403);
  const owner=(p,a)=>check(p.owner===a,'Only the project owner can do this',403);
- const message=m=>({by:txt(m.by,100),text:txt(m.text),time:Number(m.time)||0,seq:Number(m.seq)||0,account:txt(m.account,100)});
+ const safeInvocation=inv=>inv&&typeof inv==='object'?{role:txt(inv.role,40),agentName:txt(inv.agentName,40),reportedModel:txt(inv.reportedModel,150),requested:txt(inv.requested,150),configured:txt(inv.configured,150)}:undefined;
+ const safeActivity=act=>act&&typeof act==='object'&&Number.isFinite(act.started)?{started:Number(act.started),finished:Number.isFinite(act.finished)?Number(act.finished):undefined,status:txt(act.status,24),mode:txt(act.mode,16)}:undefined;
+ const message=m=>{const out={by:txt(m.by,100),text:txt(m.text),time:Number(m.time)||0,seq:Number(m.seq)||0,account:txt(m.account,100)};const inv=safeInvocation(m.invocation);if(inv)out.invocation=inv;const act=safeActivity(m.activity);if(act)out.activity=act;return out;};
  const sharedFiles=raw=>Array.isArray(raw)?raw.slice(0,80).map(f=>({name:txt(f?.name,180),title:txt(f?.title,120),purpose:txt(f?.purpose,500),evidence:txt(f?.evidence,500),primary:f?.primary===true,verified:f?.verified===true,annotated:f?.annotated===true,automatic:f?.automatic===true,group:txt(f?.group,64)})):[];
  const sharedDeliverables=v=>{
    if(!v||typeof v!=="object")return null;
@@ -36,7 +38,7 @@ export function relayRoutes(db,{now=Date.now,enabled=false}={}){
   const workflowProgress=Array.isArray(v.workflowProgress)?v.workflowProgress.slice(-100).map(x=>({nodeId:txt(x?.nodeId,48),state:txt(x?.state,24),time:Number(x?.time)||0,role:txt(x?.role,60),agent:txt(x?.agent,40),model:txt(x?.model,150),modelReported:!!x?.modelReported,reason:txt(x?.reason,400)})):[];
   return {workflow,workflowProgress,deliverables:sharedDeliverables(v.deliverables),title:txt(v.title,60),goal:txt(v.goal),state:['draft','running','queued','pausing','paused','waiting','done','error','ended'].includes(v.state)?v.state:'paused',
    chat:v.chat.map(message),
-   plan:v.plan.map(x=>txt(x,500)),done:txt(v.done,4000),future:txt(v.future,4000),requirements:(Array.isArray(v.requirements)?v.requirements:[]).slice(-30).map(x=>txt(x,500)),chatting:!!v.chatting,rev:Number(v.rev)||0};
+   plan:v.plan.map(x=>txt(x,500)),done:txt(v.done,4000),future:txt(v.future,4000),requirements:(Array.isArray(v.requirements)?v.requirements:[]).slice(-30).map(x=>txt(x,500)),criteria:(Array.isArray(v.criteria)?v.criteria:[]).slice(0,20).map(x=>txt(x,300)),calls:Math.max(0,Number(v.calls)||0),limit:Math.max(0,Number(v.limit)||0),deadline:Math.max(0,Number(v.deadline)||0),mode:v.mode==='step'?'step':'auto',lastEvent:txt(v.lastEvent,300),chatting:!!v.chatting,rev:Number(v.rev)||0};
  };
  const info=(p,account,d)=>{
   const members=all('SELECT a.id,a.email,a.name,m.accepted FROM relay_members m JOIN accounts a ON a.id=m.account WHERE m.project=? ORDER BY m.accepted DESC,a.email',p.id);
@@ -86,8 +88,14 @@ export function relayRoutes(db,{now=Date.now,enabled=false}={}){
   }
   if(path==='/v1/relay/remove'){
    owner(p,account);check(data.account!==p.owner,'Cannot remove owner');const h=get('SELECT account FROM relay_devices WHERE id=?',p.host);check(data.account!==h?.account,'Transfer host first',409);
-   run('DELETE FROM relay_members WHERE project=? AND account=?',p.id,data.account);run("UPDATE relay_commands SET status='rejected',receipt='Member removed' WHERE project=? AND sender=? AND status='pending'",p.id,data.account);
+   run('DELETE FROM relay_members WHERE project=? AND account=?',p.id,data.account);run("UPDATE relay_commands SET status='rejected',receipt='Member removed' WHERE project=? AND sender=? AND status IN ('pending','claimed')",p.id,data.account);
    return {project:info(p,account,d)};
+  }
+  if(path==='/v1/relay/leave'){
+   check(account!==p.owner,'Owner cannot leave; disable sharing instead',409);
+   const h=get('SELECT account FROM relay_devices WHERE id=?',p.host);check(account!==h?.account,'Transfer host first',409);
+   run('DELETE FROM relay_members WHERE project=? AND account=?',p.id,account);run("UPDATE relay_commands SET status='rejected',receipt='Member left' WHERE project=? AND sender=? AND status IN ('pending','claimed')",p.id,account);
+   return {left:true};
   }
   if(path==='/v1/relay/disable'){
    owner(p,account);check(!p.target,'Cancel transfer first',409);

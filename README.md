@@ -1,6 +1,8 @@
-# Octo 0.9.3 · Mac 开发预览
+# Octo 0.9.4 · Mac 桌面工作台
 
-**打开项目里的 Octo.app。** 当前为 Apple Silicon 本机开发版，使用已安装在 /usr/local/bin 或 /opt/homebrew/bin 的 Node.js 22.18 及以上版本。桌面窗口通过本机进程直接交换数据，仅手动开启群聊时监听所选局域网地址。无需安装 Orca。
+**官方网站：** https://octodesk.cn （使用文档：https://octodesk.cn/docs · 手机远程工作台：https://auth.octodesk.cn/mobile）
+
+**打开项目里的 Octo.app。** 当前为 Apple Silicon macOS 版，使用已安装在 /usr/local/bin 或 /opt/homebrew/bin 的 Node.js 22.18 及以上版本。桌面窗口通过本机进程直接交换数据，仅手动开启群聊时监听所选局域网地址或连接云端中继。无需安装 Orca。
 
 ## 从旧版升级
 
@@ -203,10 +205,21 @@ npm run auth:dev
 - 运行 `npm test` 检查流程图、真实并行调度、轮数、交付记录、安全路径和设置持久性；桌面与手机交互测试使用模拟 Harness，不需要消耗模型额度。生产部署的 OAuth / SMTP / 中继仍由运营者配置。
 
 
-## 0.9.3 · Hosted account service and public updates
+## 0.9.4 · 正式官网、长周期稳健运行与协同增强
 
-- Default account service: https://auth.octodesk.cn. A custom service or offline-only mode remains available in Settings. Google login has passed a real HTTPS mobile browser sign-in. OAuth audience restrictions still depend on Google Cloud configuration; email codes need an email delivery provider.
-- Mobile workbench: https://auth.octodesk.cn/mobile . Sign in with the same verified account on Mac and mobile, then explicitly enable cross-network group chat for the desired project.
-- General settings checks the official GitHub Releases endpoint. An unavailable GitHub connection is not reported as up to date. The release link opens GitHub without automatic installation.
-- The Apple Silicon macOS package is ad-hoc signed but not Apple notarized; Node.js 22.18+ and the chosen Agent are required.
-- Deployment preserves the existing account database and server credentials. Never commit credentials or local data.
+- **官方网站（`site/`）**：极简、克制的 `octodesk.cn` 官网，包含品牌哲学、四类 Agent 架构、macOS 最新版下载、GitHub 开源仓库、使用文档（`/docs`）、手机远程工作台入口与隐私政策（`/privacy`），支持深浅色与中英文切换。通过 `scripts/deploy-site.sh` 部署至 Caddy，与 `auth.octodesk.cn` 独立运行互不干扰。
+- **长周期自主运行**：
+  - 为本地 Agent 调用增加看门狗超时与错误分类（瞬时网络/超时、限流/额度不足、认证失败、格式异常）。
+  - Core / Dispatcher / Sub 均支持断网/超时指数退避重试与 JSON 格式自愈重试。
+  - Sub Agent 额度受限时自动记录冷却并通知 Dispatcher 切换其他可用帮手；Core/Dispatcher 额度受限时安全暂停为「等待处理」而非崩溃。
+  - 并行批次部分失败时保留已成功分支的交付，重试只重跑失败分支；持久化跨项目 Dispatcher 经验统计。
+  - 全局单一 `caffeinate` 防休眠（不设期限的长任务同样生效）、重启检查点恢复、旧版项目自动兼容迁移、多日运行状态自动精简（保留所有已验收/复核记录）、置顶优先的公平多项目队列，以及按项目调整调用预算与期限。
+- **Done / Chat / Plan 增强**：
+  - Done 增加 Core 审核状态徽章与更清晰的通俗总结、重点成果与折叠归档。
+  - Plan 交互式动态 SVG 流程图：区分任务/Core 审核关口/里程碑卡片，独立多循环右侧通道与配色箭头，支持点击节点定位验收标准与返工轨迹，支持 AlphaLab 风格多轮量化研究与验证流程。
+- **账号、异地协同与手机工作台**：
+  - 同一已验证邮箱下的 Google 登录与邮箱验证码登录自动统一为同一 Octo 账号，解决同名邀请冲突与双端一致访问。
+  - 除 Resend API 外新增零依赖 SMTP（TLS 465 / STARTTLS 587）发信支持及 `scripts/configure-email.py` 配置脚本（生产环境配置发信凭据后即开启邮箱验证码）。
+  - 新增成员主动退出共享项目（`/v1/relay/leave`、`/v1/mobile/leave`），退出或被移除后立即失效并拒绝排队指令。
+  - 手机远程工作台内置项目详情/成员/预算/指令回执面板，显示实际模型身份与处理耗时，支持交互式流程图节点查看。
+- **发布与打包**：新增 `npm run package`（`scripts/package-mac.sh`）校验版本并生成 `dist/Octo-0.9.4-macos-arm64.zip` 与 `.sha256`；修复 `scripts/publish.sh` 动态校验远端最新正式版标签，不强制推送、不覆盖已有历史与发布。

@@ -8,10 +8,16 @@ const read=p=>{try{return JSON.parse(readFileSync(p,'utf8'));}catch{return null;
 const put=(p,v)=>{writeFileSync(p+'.tmp',JSON.stringify(v),{mode:0o600});chmodSync(p+'.tmp',0o600);renameSync(p+'.tmp',p);};
 const text=(v,n=4000)=>String(v??'').slice(0,n);
 const stopped=p=>!['running','pausing','queued'].includes(p.state);
+const safeChatMsg=m=>{
+ const out={by:text(m.by,100),text:text(m.text),time:m.time,seq:m.seq,account:m.account||''};
+ if(m.invocation&&typeof m.invocation==='object')out.invocation={role:text(m.invocation.role,40),agentName:text(m.invocation.agentName,40),reportedModel:text(m.invocation.reportedModel,150),requested:text(m.invocation.requested,150),configured:text(m.invocation.configured,150)};
+ if(m.activity&&typeof m.activity==='object'&&Number.isFinite(m.activity.started))out.activity={started:m.activity.started,finished:m.activity.finished,status:text(m.activity.status,24),mode:text(m.activity.mode,16)};
+ return out;
+};
 export function sharedSnapshot(p,chatting=false){
- return {title:text(p.title,60),goal:text(p.goal),state:p.state,chat:(p.chat||[]).slice(-100).map(m=>({by:text(m.by,100),text:text(m.text),time:m.time,seq:m.seq,account:m.account||''})),
+ return {title:text(p.title,60),goal:text(p.goal),state:p.state,chat:(p.chat||[]).slice(-100).map(safeChatMsg),
   plan:(p.superPlan?.length?p.superPlan:p.steps?.map(s=>s.title)||[]).slice(0,100).map(s=>text(typeof s==='string'?s:s.title,500)),
-  workflow:p.workflow||null,workflowProgress:(p.workflowProgress||[]).slice(-100).map(x=>({nodeId:x.nodeId,state:x.state,time:x.time,role:x.role,agent:x.agent,model:x.model,modelReported:!!x.modelReported,reason:text(x.reason,400)})),deliverables:deliverableView(p,{shared:true}),done:text(p.coreSummary?.text||p.steps?.filter(s=>s.done&&s.result).map(s=>s.title+'：'+s.result).join('\n')),future:text(p.corePlanSummary?.text),requirements:(p.coreRequirements?.length?p.coreRequirements:p.instructions||[]).slice(-30).map(s=>text(s,500)),rev:p.rev,chatting};
+  workflow:p.workflow||null,workflowProgress:(p.workflowProgress||[]).slice(-100).map(x=>({nodeId:x.nodeId,state:x.state,time:x.time,role:x.role,agent:x.agent,model:x.model,modelReported:!!x.modelReported,reason:text(x.reason,400)})),deliverables:deliverableView(p,{shared:true}),done:text(p.coreSummary?.text||p.steps?.filter(s=>s.done&&s.result).map(s=>s.title+'：'+s.result).join('\n')),future:text(p.corePlanSummary?.text),requirements:(p.coreRequirements?.length?p.coreRequirements:p.instructions||[]).slice(-30).map(s=>text(s,500)),criteria:(p.criteria||[]).slice(0,20).map(s=>text(s,300)),calls:Math.max(0,Number(p.calls)||0),limit:Math.max(0,Number(p.limit)||0),deadline:Math.max(0,Number(p.deadline)||0),mode:p.mode==='step'?'step':'auto',lastEvent:text((p.events||[]).filter(e=>e.type!=='chat'&&e.type!=='user').at(-1)?.text,300),rev:p.rev,chatting};
 }
 export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,auto=true,deviceName=hostname()}){
  const file=join(dir,'.relay-state'),state=read(file)||{devices:{},links:{},journal:{}};
@@ -39,7 +45,7 @@ export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,au
  const blocked=id=>{const l=linkFor(id);return !!l&&(l.state!=='active'||l.account!==current()?.id);};
  const cloudFor=id=>{const l=linkFor(id);return l&&l.account===current()?.id?view(remote(l.cloud)):null;};
  const hiddenLocal=id=>!!linkFor(id)&&linkFor(id).state==='retired'&&!!remote(linkFor(id).cloud);
- const uploadHistory=async(local,l)=>{const p=engine.items.get(local);engine.chatSequence(p);const pending=(p.chat||[]).filter(m=>m.seq>(l.historySeq||0));for(let i=0;i<pending.length;i+=100){const batch=pending.slice(i,i+100);await call('historyUpload',{project:l.cloud,messages:batch.map(m=>({by:m.by,text:m.text,time:m.time,seq:m.seq,account:m.account||''}))});l.historySeq=batch.at(-1).seq;save();}};
+ const uploadHistory=async(local,l)=>{const p=engine.items.get(local);engine.chatSequence(p);const pending=(p.chat||[]).filter(m=>m.seq>(l.historySeq||0));for(let i=0;i<pending.length;i+=100){const batch=pending.slice(i,i+100);await call('historyUpload',{project:l.cloud,messages:batch.map(safeChatMsg)});l.historySeq=batch.at(-1).seq;save();}};
  const snapshot=id=>{const p=engine.items.get(id);if(!p)throw Error('找不到项目');engine.chatSequence(p);return sharedSnapshot(p,chatting(id));};
  // Called from one background timer and foreground actions; serialize network operations.
  let chain=Promise.resolve();
@@ -98,6 +104,7 @@ export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,au
    }
    if(op==='Get'){const r=await call('get',{project:a.project});updateCache(r.project);return {project:view(r.project)};}
    if(op==='Accept'||op==='Decline'){const r=await call(op.toLowerCase(),{project:a.project});if(r.project)updateCache(r.project);else cached=cached.filter(p=>p.id!==a.project);return r;}
+   if(op==='Leave'){const r=await call('leave',{project:a.project});cached=cached.filter(p=>p.id!==a.project);return r;}
    if(op==='Invite'||op==='Remove'){const r=await call(op.toLowerCase(),{project:a.project,email:a.email,account:a.account});updateCache(r.project);return {project:view(r.project)};}
    if(op==='Command'){return call('command',{project:a.project,command:a.command||randomUUID(),action:a.commandAction,text:a.text});}
    if(op==='Receipts')return call('receipts',{project:a.project});

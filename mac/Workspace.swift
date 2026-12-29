@@ -76,6 +76,8 @@ final class Workspace: NSObject, WKScriptMessageHandlerWithReply {
             reply(true,nil)
         case "openReleases":
             reply(NSWorkspace.shared.open(URL(string:"https://github.com/DavideLeee/Octo/releases")!),nil)
+        case "openWebsite":
+            reply(NSWorkspace.shared.open(URL(string:"https://octodesk.cn")!),nil)
         case "openAuth":
             guard let raw=params["url"],let url=URL(string:raw),
                   let parts=URLComponents(url:url,resolvingAgainstBaseURL:false),

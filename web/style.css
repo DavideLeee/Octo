@@ -1995,7 +1995,33 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","H
 :root[data-theme=light] .chatCompose{background:#fffdfa;border-color:#dcd7ce}
 :root[data-theme=light] #page,.panel.standalone{color:var(--octo-ink)}
 .flowCard.recheck i{background:var(--octo-warn)}
+.flowCard{cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .12s}
+.flowCard:hover,.flowCard:focus-visible{border-color:var(--octo-ink);outline:none}
+.flowCard.selectedNode{border-color:var(--octo-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--octo-accent) 26%,transparent)}
+.flowCard.kind-decision{border-style:dashed;background:color-mix(in srgb,var(--octo-surface) 88%,var(--octo-accent) 12%)}
+.flowCard.kind-milestone{border-radius:16px;background:color-mix(in srgb,var(--octo-surface) 92%,var(--octo-ink) 8%)}
+.flowCard.passed,.flowCard.reached{border-color:var(--octo-accent)}
+.flowCard.passed i,.flowCard.reached i{background:var(--octo-accent)}
+.flowCard.returned{border-color:var(--octo-warn)}
+.flowCard.returned i{background:var(--octo-warn)}
+.flowRework{padding:1px 6px;border-radius:99px;background:color-mix(in srgb,var(--octo-warn) 18%,transparent);color:var(--octo-warn);font-size:calc(10px * var(--flow-scale,1))}
+.flowLegend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0 4px;font-size:calc(11px * var(--font-scale,1));color:var(--octo-muted)}
+.flowLegend span{display:inline-flex;align-items:center;gap:6px}
+.legLine{display:inline-block;width:18px;height:0;border-top:2px solid var(--octo-muted)}
+.legLine.branch{border-top-color:var(--octo-accent)}
+.legLine.loop{border-top-color:var(--octo-warn);border-top-style:dashed}
+.flowTimeline{margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--octo-canvas);border:1px solid var(--octo-line)}
+.flowTimeline b{display:block;font-size:calc(12px * var(--font-scale,1));margin-bottom:5px;color:var(--octo-muted)}
+.flowTimeline ul{margin:0;padding-left:16px;font-size:calc(12px * var(--font-scale,1));line-height:1.65;color:var(--octo-ink)}
+.doneFileHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.doneBadge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:calc(11px * var(--font-scale,1));font-weight:520;border:1px solid var(--octo-line);color:var(--octo-muted);background:var(--octo-surface)}
+.doneBadge.verified{border-color:color-mix(in srgb,var(--octo-accent) 45%,transparent);color:var(--octo-accent);background:color-mix(in srgb,var(--octo-accent) 12%,transparent)}
+.doneBadge.pending{border-color:color-mix(in srgb,var(--octo-warn) 45%,transparent);color:var(--octo-warn);background:color-mix(in srgb,var(--octo-warn) 12%,transparent)}
+.doneFile.isPrimary{padding:16px 14px;border:1px solid var(--octo-line);border-radius:11px;background:var(--octo-surface);margin:10px 0}
+.budgetPill{margin-left:auto;padding:2px 8px;border-radius:99px;border:1px solid var(--octo-line);color:var(--octo-muted);font-size:calc(11px * var(--font-scale,1));font-variant-numeric:tabular-nums;white-space:nowrap}
+#projectLimit{width:92px;text-align:center;padding:5px 8px}
 .flowCard>small{font-size:calc(11px * var(--flow-scale,1))}
 .flowCard>strong{font-size:calc(14px * var(--flow-scale,1))}
 .flowCardBottom{font-size:calc(10px * var(--flow-scale,1))}
 .flowEdgeLabel{font-size:calc(10px * var(--flow-scale,1))}
+.flowEdgeLabel.loop{fill:var(--octo-warn)}

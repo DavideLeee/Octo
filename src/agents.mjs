@@ -308,23 +308,43 @@ export function parseEvent(id, v, state, progress) {
     if (v.type === "assistant") progress("正在处理任务");
   }
 }
-function failure(detail) {
-  if (/MISSING_CREDENTIAL/.test(detail))
-    return "DeepSeek Harness 后台缺少模型凭据。请在 Harness 中配置官方模型后重试，或点「更换主 Agent」选择 Codex。Octo 不会自动转交其他服务的密钥。";
+export function classifyError(detail) {
+  const s = String(detail || "");
+  if (/MISSING_CREDENTIAL/.test(s))
+    return {
+      kind: "auth",
+      message:
+        "DeepSeek Harness 后台缺少模型凭据。请在 Harness 中配置官方模型后重试，或点「更换主 Agent」选择 Codex。Octo 不会自动转交其他服务的密钥。",
+    };
   if (
-    /MISSING_CREDENTIAL|authentication required|unauthorized|login|log in|sign in|401|api.key/i.test(
-      detail,
+    /MISSING_CREDENTIAL|authentication required|unauthorized|login|log in|sign in|401|api.?key/i.test(
+      s,
     )
   )
-    return "请在对应 Agent 中登录或配置模型，再继续。";
-  if (/session.*not found|unknown session|no rollout/i.test(detail))
-    return "原会话已找不到，请在主 Agent 设置中重建会话。";
-  if (/permission denied|not permitted|access denied/i.test(detail))
-    return "本地 Agent 缺少权限，请检查项目目录和 Agent 设置。";
-  if (/quota|rate limit|429/i.test(detail)) return "本地 Agent 的可用额度不足或调用过快。";
-  return "本地 Agent 未正常交付，请检查它自己的登录、网络与默认模型。";
+    return { kind: "auth", message: "请在对应 Agent 中登录或配置模型，再继续。" };
+  if (/session.*not found|unknown session|no rollout/i.test(s))
+    return { kind: "session", message: "原会话已找不到，请在主 Agent 设置中重建会话。" };
+  if (/permission denied|not permitted|access denied/i.test(s))
+    return { kind: "permission", message: "本地 Agent 缺少权限，请检查项目目录和 Agent 设置。" };
+  if (
+    /quota|rate.?limit|429|too many requests|insufficient.?quota|insufficient.?balance|credit.*exhaust|额度不足|调用过快/i.test(
+      s,
+    )
+  )
+    return { kind: "quota", message: "本地 Agent 的可用额度不足或调用过快。" };
+  if (
+    /fetch failed|econnreset|etimedout|enotfound|econnrefused|ehostunreach|network|socket hang up|50[0234]|timeout|timed out|overloaded|temporarily unavailable|连接暂时失败|执行超时/i.test(
+      s,
+    )
+  )
+    return { kind: "transient", message: "网络或模型服务暂时不可用，可自动重试。" };
+  return { kind: "error", message: "本地 Agent 未正常交付，请检查它自己的登录、网络与默认模型。" };
 }
-export function runAgent({ id, cwd, session, prompt, signal, progress, model, readOnly = false, launch = spawn }) {
+function failure(detail) {
+  const info = classifyError(detail);
+  return Object.assign(Error(info.message), { octoError: info.kind });
+}
+export function runAgent({ id, cwd, session, prompt, signal, progress, model, readOnly = false, launch = spawn, timeoutMs = 900000, idleTimeoutMs }) {
   signal.throwIfAborted();
   const file = binary(id);
   if (!file || realpathSync(cwd) !== cwd || !statSync(cwd).isDirectory())
@@ -381,9 +401,17 @@ export function runAgent({ id, cwd, session, prompt, signal, progress, model, re
     });
     let buffer = "",
       diagnostics = "",
-      stopped = false;
+      stopped = false,
+      timedOut = false,
+      maxTimer = null,
+      idleTimer = null;
     const state = {};
+    function clearTimers() {
+      if (maxTimer) { clearTimeout(maxTimer); maxTimer = null; }
+      if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+    }
     function stop(force = false) {
+      clearTimers();
       if (stopped && force !== true) return;
       stopped = true;
       if (child.pid) {
@@ -397,6 +425,23 @@ export function runAgent({ id, cwd, session, prompt, signal, progress, model, re
         setTimeout(() => kill("SIGKILL"), 1500).unref();
       }
     }
+    const onTimeout = () => {
+      timedOut = true;
+      stop();
+    };
+    const maxMs = Number(timeoutMs) > 0 ? Number(timeoutMs) : 0;
+    const idleMs = Number(idleTimeoutMs) > 0 ? Number(idleTimeoutMs) : maxMs ? Math.min(maxMs, 600000) : 0;
+    const bumpIdle = () => {
+      if (!idleMs || stopped) return;
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(onTimeout, idleMs);
+      idleTimer.unref?.();
+    };
+    if (maxMs) {
+      maxTimer = setTimeout(onTimeout, maxMs);
+      maxTimer.unref?.();
+    }
+    bumpIdle();
     jobs.add(stop);
     signal.addEventListener("abort", stop, { once: true });
     const line = (s) => {
@@ -413,6 +458,7 @@ export function runAgent({ id, cwd, session, prompt, signal, progress, model, re
     };
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (s) => {
+      bumpIdle();
       buffer += s;
       if (id === "gemini") {
         if (buffer.length > 4000000) stop();
@@ -425,11 +471,18 @@ export function runAgent({ id, cwd, session, prompt, signal, progress, model, re
     });
     child.stderr.setEncoding("utf8");
     child.stderr.on("data", (s) => {
+      bumpIdle();
       diagnostics = (diagnostics + s).slice(-4000);
     });
     child.stdin.on("error", () => {});
-    child.on("error", () => reject(Error("无法启动本地 Agent，请检查安装。")));
+    child.on("error", () => {
+      clearTimers();
+      jobs.delete(stop);
+      signal.removeEventListener("abort", stop);
+      reject(Error("无法启动本地 Agent，请检查安装。"));
+    });
     child.on("close", (code) => {
+      clearTimers();
       if (inputFile)
         try {
           rmSync(inputFile, { force: true });
@@ -437,6 +490,14 @@ export function runAgent({ id, cwd, session, prompt, signal, progress, model, re
       if (scratch) rmSync(scratch, { recursive: true, force: true });
       jobs.delete(stop);
       signal.removeEventListener("abort", stop);
+      if (timedOut) {
+        return reject(
+          Object.assign(Error("本地 Agent 执行超时，已停止该次调用以便重试。"), {
+            octoError: "transient",
+            name: "TimeoutError",
+          }),
+        );
+      }
       if (stopped) return reject(Error("本地 Agent 已停止或输出过大。"));
       if (id === "gemini") {
         state.text = buffer.trim();
@@ -450,7 +511,7 @@ export function runAgent({ id, cwd, session, prompt, signal, progress, model, re
         typeof state.text !== "string" ||
         !state.text.trim()
       )
-        return reject(Error(failure(state.error || diagnostics)));
+        return reject(failure(state.error || diagnostics));
       resolve({ text: state.text.trim(), session: state.session || session, reportedModel: state.reportedModel||"" });
     });
     child.stdin.end(id === "gemini" ? "" : prompt + "\n");

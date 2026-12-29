@@ -6,7 +6,7 @@ import { apps, control, operation } from "./control.mjs";
 import { spawn } from "node:child_process";
 import { checkNote } from "./research.mjs";
 import { select } from "./sources.mjs";
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, renameSync, realpathSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, renameSync, realpathSync, existsSync } from "node:fs";
 import { join, basename } from "node:path";
 import { randomUUID } from "node:crypto";
 import { Worker } from "node:worker_threads";
@@ -369,32 +369,144 @@ async function execute(p, s, model, signal, call, operate) {
   return { result: localWrite(p, s) };
 }
 
+function migrateProject(p) {
+  if (!Array.isArray(p.events)) p.events = [];
+  if (!Array.isArray(p.instructions)) p.instructions = [];
+  if (!Array.isArray(p.steps) || !p.steps.length) p.steps = [plan()];
+  if (!Array.isArray(p.versions)) p.versions = [];
+  if (!Array.isArray(p.chat)) p.chat = [];
+  if (!Number.isFinite(p.cursor) || p.cursor < 0) p.cursor = 0;
+  if (!Number.isFinite(p.calls) || p.calls < 0) p.calls = 0;
+  if (!Number.isFinite(p.limit) || p.limit < 1) p.limit = 15;
+  if (!Number.isFinite(p.rev) || p.rev < 0) p.rev = 0;
+  if (!Number.isInteger(p.helperParallelism) || p.helperParallelism < 1 || p.helperParallelism > 4) p.helperParallelism = 2;
+  if (!p.usage || typeof p.usage !== "object") p.usage = { core: 0, dispatcher: 0, sub: 0, chat: 0, retries: 0, elapsedMs: 0 };
+  if (p.roles && !Array.isArray(p.accepted)) p.accepted = [];
+  return p;
+}
+function pruneProject(p) {
+  if (Array.isArray(p.events) && p.events.length > 500) {
+    const dropped = p.events.length - 500;
+    p.archivedEvents = (p.archivedEvents || 0) + dropped;
+    p.events = p.events.slice(-500);
+  }
+  if (Array.isArray(p.workflowProgress) && p.workflowProgress.length > 300) {
+    const keep = [];
+    const recentStart = p.workflowProgress.length - 200;
+    for (let i = 0; i < p.workflowProgress.length; i++) {
+      const entry = p.workflowProgress[i];
+      if (i >= recentStart || entry?.state === "accepted" || entry?.state === "recheck") keep.push(entry);
+    }
+    p.workflowProgress = keep.slice(-300);
+  }
+  if (Array.isArray(p.invocations) && p.invocations.length > 400) p.invocations = p.invocations.slice(-400);
+  if (Array.isArray(p.memoryLog) && p.memoryLog.length > 40) p.memoryLog = p.memoryLog.slice(-40);
+}
+
 export class Engine {
-  constructor(dir, { wait = 400, call = complete, operate = control, retryMs = 15000, maxProjects=3 } = {}) {
+  constructor(dir, { wait = 400, call = complete, operate = control, retryMs = 15000, cooldownMs = 600000, agentTimeoutMs = 900000, maxProjects = 3 } = {}) {
     this.dir = dir;
     this.wait = wait;
     this.call = call;
     this.runAgent = runAgent;
     this.operate = operate;
     this.retryMs = retryMs;
+    this.cooldownMs = cooldownMs;
+    this.agentTimeoutMs = agentTimeoutMs;
     this.items = new Map();
     this.running = new Map();
     this.queue = new Map();
-    this.maxProjects=Math.max(1,Math.min(10,maxProjects));
+    this.cooldowns = new Map();
+    this.dispatchStats = {};
+    this.awakeProcess = null;
+    this.maxProjects = Math.max(1, Math.min(10, maxProjects));
     mkdirSync(dir, { recursive: true, mode: 0o700 });
-    for (const file of readdirSync(dir).filter((x) => x.endsWith(".json"))) {
-      const p = JSON.parse(readFileSync(join(dir, file), "utf8"));
+    try {
+      const saved = JSON.parse(readFileSync(join(dir, ".dispatch-stats.json"), "utf8"));
+      if (saved && typeof saved === "object" && !Array.isArray(saved)) this.dispatchStats = saved;
+    } catch {}
+    for (const file of readdirSync(dir).filter((x) => x.endsWith(".json") && !x.startsWith("."))) {
+      let p;
+      try {
+        p = migrateProject(JSON.parse(readFileSync(join(dir, file), "utf8")));
+      } catch {
+        continue;
+      }
       delete p.sharing;
       this.items.set(p.id, p);
-      if (["running","pausing","queued"].includes(p.state)) {
+      if (["running", "pausing", "queued"].includes(p.state)) {
+        const prevState = p.state;
+        // Preserve intact deliveries on disk so Core can verify them after restart; drop missing ones.
+        if (p.delivery?.files?.length && !p.delivery.files.some((f) => typeof f === "string" && existsSync(f))) {
+          delete p.delivery;
+        }
+        p.interrupted = { from: prevState, at: Date.now(), step: p.steps[p.cursor]?.title || "" };
         status(p, "paused");
-        event(p, "上次运行中断。已保留完成的步骤，请确认后继续。");
+        event(p, "上次运行中断。已保留完成的步骤和检查点，请确认后继续。");
         this.save(p);
       }
     }
   }
+  updateKeepAwake() {
+    const shouldRun = this.keepAwake !== false && !!process.env.OCTO_NATIVE && process.platform === "darwin" && this.running.size > 0;
+    if (shouldRun && !this.awakeProcess) {
+      const child = spawn("/usr/bin/caffeinate", ["-i", "-w", String(process.pid)], { stdio: "ignore" });
+      child.on("error", () => { if (this.awakeProcess === child) this.awakeProcess = null; });
+      child.on("exit", () => { if (this.awakeProcess === child) this.awakeProcess = null; });
+      this.awakeProcess = child;
+    } else if (!shouldRun && this.awakeProcess) {
+      try { this.awakeProcess.kill(); } catch {}
+      this.awakeProcess = null;
+    }
+  }
+  recordCooldown(role, ms = this.cooldownMs, reason = "") {
+    if (!role?.agent) return;
+    const key = role.agent + "::" + (role.model || "");
+    this.cooldowns.set(key, { until: Date.now() + Math.max(10, Number(ms) || 600000), reason: String(reason || "").slice(0, 200) });
+  }
+  activeCooldowns() {
+    const t = Date.now(), out = {};
+    for (const [k, v] of this.cooldowns.entries()) {
+      if (v.until <= t) this.cooldowns.delete(k);
+      else out[k] = v;
+    }
+    return out;
+  }
+  recordDispatchStat(role, entry = {}) {
+    if (!role?.agent) return;
+    const key = role.agent + "::" + (role.model || "");
+    const cur = this.dispatchStats[key] || { runs: 0, accepted: 0, rejected: 0, failed: 0, quotaHits: 0, avgMs: 0, lastUsed: 0 };
+    if (entry.outcome === "accepted") cur.accepted++;
+    else if (entry.outcome === "rejected") cur.rejected++;
+    else {
+      cur.runs++;
+      if (!entry.ok) {
+        cur.failed++;
+        if (entry.kind === "quota") cur.quotaHits++;
+      }
+      if (Number.isFinite(entry.ms) && entry.ms >= 0) {
+        cur.avgMs = cur.runs === 1 ? Math.round(entry.ms) : Math.round(cur.avgMs * 0.7 + entry.ms * 0.3);
+      }
+    }
+    cur.lastUsed = Date.now();
+    this.dispatchStats[key] = cur;
+    try {
+      const file = join(this.dir, ".dispatch-stats.json");
+      writeFileSync(file + ".tmp", JSON.stringify(this.dispatchStats), { mode: 0o600 });
+      renameSync(file + ".tmp", file);
+    } catch {}
+  }
+  dispatchStatsSnapshot() {
+    return structuredClone(this.dispatchStats);
+  }
+  queuePosition(id) {
+    if (!this.queue.has(id)) return 0;
+    const ordered = [...this.queue.keys()].sort((a, b) => Number(!!this.items.get(b)?.pin) - Number(!!this.items.get(a)?.pin));
+    return ordered.indexOf(id) + 1;
+  }
   save(p, {keepUpdated=false,skipSync=false}={}) {
     const file = join(this.dir, p.id + ".json");
+    pruneProject(p);
     if(!skipSync)syncWorkspace(p);
     p.rev++;
     if(!keepUpdated)p.updated = Date.now();
@@ -545,9 +657,12 @@ export class Engine {
       status(p,"queued");event(p,"等待空闲执行位置，已加入队列。");return this.save(p);
     }
     this.queue.delete(p.id);
+    delete p.interrupted;
+    p.heartbeat = Date.now();
     status(p, "running");
     this.save(p);
     this.running.set(p.id, ctl);
+    this.updateKeepAwake();
     void this.loop(p, p.model ? model : null, ctl);
     return p;
   }
@@ -607,24 +722,26 @@ export class Engine {
     };
   }
   async loop(p, model, ctl) {
-    let timer, awake;
+    let timer;
     const expiry = new AbortController();
     if (p.deadline) {
       timer = setTimeout(
         () => expiry.abort(Error("达到运行期限，已停止。")),
         Math.max(0, p.deadline - Date.now()),
       );
-      if (this.keepAwake!==false && process.env.OCTO_NATIVE && process.platform === "darwin") {
-        awake = spawn("/usr/bin/caffeinate", ["-i", "-w", String(process.pid)], {
-          stdio: "ignore",
-        });
-        awake.on("error", () => {});
-      }
+      timer.unref?.();
     }
     const signal = AbortSignal.any([ctl.signal, expiry.signal]);
+    let lastTick = Date.now();
     try {
       while (p.cursor < p.steps.length) {
         signal.throwIfAborted();
+        const nowTick = Date.now();
+        if (nowTick - lastTick > Math.max(90000, this.agentTimeoutMs + 60000)) {
+          event(p, "检测到主机可能经历了休眠或时间跳变，已核对进度与期限并继续推进。");
+        }
+        lastTick = nowTick;
+        p.heartbeat = nowTick;
         const s = p.steps[p.cursor];
         if (p.agent && s.kind === "plan") {
           s.kind = "agent";
@@ -735,11 +852,13 @@ export class Engine {
             "warning",
           );
         this.save(p);
+        lastTick = Date.now();
+        p.heartbeat = lastTick;
         if (p.state !== "running") break;
       }
     } catch (e) {
       if (ctl.signal.aborted) return;
-      status(p, "error");
+      status(p, e?.pauseAsWaiting ? "waiting" : "error");
       event(
         p,
         expiry.signal.aborted
@@ -752,19 +871,20 @@ export class Engine {
       this.save(p);
     } finally {
       clearTimeout(timer);
-      awake?.kill();
       if (this.running.get(p.id) === ctl) {
         this.running.delete(p.id);
         if(p.state==="pausing") { status(p,"paused");event(p,"所有受管执行已停止。");this.save(p); }
         this.drain();
+        this.updateKeepAwake();
       }
     }
   }
   drain(){
     while(this.running.size<this.maxProjects && this.queue.size){
-      const [id,job]=this.queue.entries().next().value;
-      this.queue.delete(id);
-      const p=this.items.get(id);
+      const nextId = [...this.queue.keys()].sort((a, b) => Number(!!this.items.get(b)?.pin) - Number(!!this.items.get(a)?.pin))[0];
+      const job = this.queue.get(nextId);
+      this.queue.delete(nextId);
+      const p=this.items.get(nextId);
       if(!p||p.state!=="queued")continue;
       try {this.start(p,job.model,job.approved);}
       catch(e){status(p,"error");event(p,e.message,"warning");this.save(p);}
@@ -817,6 +937,8 @@ export class Engine {
       if(typeof a.pin==="boolean")p.pin=a.pin;
       if(typeof a.mute==="boolean")p.mute=a.mute;
       if(a.helperParallelism!==undefined){if(!Number.isInteger(a.helperParallelism)||a.helperParallelism<1||a.helperParallelism>4)throw Error("并行帮手上限应为 1–4");p.helperParallelism=a.helperParallelism;}
+      if(a.limit!==undefined){const lim=Number(a.limit);if(!Number.isInteger(lim)||lim<Math.max(10,p.calls)||lim>5000)throw Error("调用预算应为 "+Math.max(10,p.calls)+"–5000");p.limit=lim;}
+      if(a.days!==undefined){const d=Number(a.days);if(![0,1,3,7].includes(d))throw Error("运行期限无效");p.days=d;p.deadline=d?Date.now()+d*86400000:0;}
       if(a.mode!==undefined&&a.mode!==p.mode){p.mode=a.mode;event(p,p.mode==="auto"?"已切换为连续推进。":"当前步骤结束后将等待确认。");}
     } else if (a.action === "preferences") {
       if(typeof a.pin==="boolean") p.pin=a.pin;
@@ -982,8 +1104,8 @@ export class Engine {
       delete p.screen;
       status(p, p.cursor < p.steps.length ? "paused" : "done");
       event(p, "已跳过本次操作。");
-    } else if (a.action === "extend" && p.days && Date.now() >= p.deadline) {
-      p.deadline = Date.now() + p.days * 86400000;
+    } else if (a.action === "extend" && p.days) {
+      p.deadline = Math.max(Date.now(), p.deadline || 0) + p.days * 86400000;
       event(p, "已续期 " + p.days + " 天，点击继续推进。");
     } else if (a.action === "changeAgent") {
       if (model?.agent && !p.workspace) throw Error("请先在文件页设置项目文件夹");

@@ -2,7 +2,7 @@
 
 依据 ../why_octo.md。One Creator. Thousandfold Output.
 
-当前版本 0.9.3。已开始实现新版蓝图。勾选项区分代码实现与实测范围。
+当前版本 0.9.4。已持续完善新版蓝图。勾选项严格区分代码/自动测试通过与真实外部环境实测范围。
 
 ## 第一阶段 · 项目与桌面
 - [x] 三栏桌面界面，项目搜索、创建、置顶、免打扰字段
@@ -106,3 +106,15 @@
 - Public account service is the default, with user-selected self-hosted and offline options preserved.
 - Official public update check with honest offline fallback.
 - Release snapshot audit, existing-repository history preservation, no forced push or release replacement.
+
+## 0.9.4 · Official site, multi-day resilience, collaboration & mobile polish
+
+- [x] 长周期稳健性：Agent 超时看门狗、断网/超时指数退避重试、JSON 格式自愈、限流冷却切换帮手、并行批次增量重跑、Dispatcher 跨项目经验账本、全局防休眠、重启检查点恢复、旧项目迁移、日志精简与置顶优先队列（已通过自动隔离测试）
+- [x] Done 审核徽章与通俗总结、Plan 交互式动态 SVG 流程图（多循环无重叠通道、决策/里程碑节点、返工轨迹与 AlphaLab 多轮量化研究验证）、Chat 预算条与单项目预算/期限调整
+- [x] 账号体系：Google 与邮箱验证码同邮箱统一账号、零依赖 SMTP + Resend 双通道、HEAD 健康检查、双语登录页与 `scripts/configure-email.py`
+- [x] 跨网络协同与手机工作台：成员主动退出（`leave`）即时吊销权限、被移除/退出时拒绝在途指令、安全同步模型身份与预算信息、主机交接保留流程与交付上下文、手机端内嵌回执/成员/退出面板
+- [x] 官网（`site/`）建设并部署至 DigitalOcean 服务器 `/var/www/octodesk` 与 Caddy，同时保持 `auth.octodesk.cn` 无中断运行
+- [x] 修复 `scripts/publish.sh` 动态基于最新已发布标签校验，新增 `scripts/package-mac.sh` 统一构建与校验 macOS 安装包
+- [ ] `octodesk.cn` 与 `www.octodesk.cn` 根域名公网 DNS A 记录指向 `139.59.224.34`（需域名持有人在阿里云 DNS 控制台添加，添加后 Caddy 将自动签发 HTTPS 证书）
+- [ ] 生产环境真实邮箱验证码投递（需用户选择并配置 Resend 或 SMTP 发信凭据及域名 SPF/DKIM 记录）
+- [ ] 48 小时以上真实付费模型长跑、多台异地物理设备真机交叉联调与 Apple Developer 公证

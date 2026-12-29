@@ -1,6 +1,6 @@
 {
   "name": "octo-desktop",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,6 +12,7 @@
     "auth:dev": "node auth/service.mjs --dev",
     "test:auth-http": "node test/account-http.mjs",
     "test": "node --test test/*.test.mjs",
-    "mac": "bash mac/build.sh"
+    "mac": "bash mac/build.sh",
+    "package": "bash scripts/package-mac.sh"
   }
 }

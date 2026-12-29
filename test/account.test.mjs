@@ -145,5 +145,72 @@ test('official account service defaults to public HTTPS, explicit self-hosted an
 test('public landing and privacy page are available without authentication or secrets',async t=>{
  const s=createAuthService({origin,secret});t.after(()=>s.close());
  const home=await s.handle(new Request(origin+'/'));assert.equal(home.status,200);assert.match(await home.text(),/Privacy information/);
+ const headHome=await s.handle(new Request(origin+'/',{method:'HEAD'}));assert.equal(headHome.status,200);assert.equal((await headHome.text()).length,0);
+ const headMobile=await s.handle(new Request(origin+'/mobile',{method:'HEAD'}));assert.equal(headMobile.status,200);assert.equal((await headMobile.text()).length,0);
  const privacy=await s.handle(new Request(origin+'/privacy'));assert.equal(privacy.status,200);const page=await privacy.text();assert.match(page,/not end-to-end encrypted/);assert.match(page,/does not automatically delete/);assert.ok(!page.includes(secret));
+});
+
+test('verified Google and email OTP for the same verified email unify into one Octo account',async t=>{
+ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const key={...publicKey.export({format:'jwk'}),kid:'unify-key',alg:'RS256'};
+ let nonce='',sent=[];
+ const s=createAuthService({origin,secret,googleClientId:'client-test',googleClientSecret:'secret-test',sendEmail:async m=>sent.push(m),
+  fetch:async(url)=>{
+   if(url.includes('/token')){
+    const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+    const h=enc({alg:'RS256',kid:key.kid}),p=enc({iss:'https://accounts.google.com',aud:'client-test',exp:Math.floor(Date.now()/1000)+600,nonce,sub:'google-sub-unified',email:'same@example.test',email_verified:true,name:'Unified User'});
+    return Response.json({id_token:h+'.'+p+'.'+sign('RSA-SHA256',Buffer.from(h+'.'+p),privateKey).toString('base64url')});
+   }
+   return Response.json({keys:[key]});
+  }});t.after(()=>s.close());
+ // First sign in via Email OTP
+ const s1=await(await json(s,'/v1/desktop/start',{})).json(),b1=await browser(s,s1);
+ assert.equal((await form(s,'/login/email',b1,{id:s1.id,email:'same@example.test'})).status,200);
+ assert.equal((await form(s,'/login/verify',b1,{id:s1.id,code:sent[0].code})).status,200);
+ const acc1=(await(await json(s,'/v1/desktop/poll',{id:s1.id,poll:s1.poll})).json()).account;
+ // Next sign in via Google with the exact same verified email
+ const s2=await(await json(s,'/v1/desktop/start',{})).json(),b2=await browser(s,s2);
+ const r=await form(s,'/login/google',b2,{id:s2.id});const u=new URL(r.headers.get('location'));nonce=u.searchParams.get('nonce');
+ assert.equal((await s.handle(new Request(origin+'/oauth/google/callback?code=ok&state='+u.searchParams.get('state'),{headers:{cookie:b2.cookie}}))).status,200);
+ const acc2=(await(await json(s,'/v1/desktop/poll',{id:s2.id,poll:s2.poll})).json()).account;
+ assert.equal(acc2.id,acc1.id);
+ assert.equal(acc2.name,'Unified User');
+});
+
+test('SMTP client delivers OTP email cleanly over mock SMTP server',async t=>{
+ const {createServer}=await import('node:net');
+ const {sendSmtpMail}=await import('../auth/smtp.mjs');
+ const received={from:'',to:'',data:'',authed:false};
+ const srv=createServer(sock=>{
+  let inData=false,buf='';
+  sock.write('220 mock.smtp Ready\r\n');
+  sock.on('data',chunk=>{
+   buf+=chunk.toString('utf8');
+   if(inData){
+    if(buf.includes('\r\n.\r\n')){
+     received.data=buf.split('\r\n.\r\n')[0];inData=false;buf='';
+     sock.write('250 Queued\r\n');
+    }
+    return;
+   }
+   let i;while((i=buf.indexOf('\r\n'))>=0){
+    const line=buf.slice(0,i);buf=buf.slice(i+2);
+    if(line.startsWith('EHLO'))sock.write('250-mock.smtp\r\n250 AUTH PLAIN\r\n');
+    else if(line.startsWith('AUTH PLAIN')){received.authed=true;sock.write('235 Auth OK\r\n');}
+    else if(line.startsWith('MAIL FROM:')){received.from=line;sock.write('250 OK\r\n');}
+    else if(line.startsWith('RCPT TO:')){received.to=line;sock.write('250 OK\r\n');}
+    else if(line==='DATA'){inData=true;sock.write('354 End with .\r\n');}
+    else if(line==='QUIT'){sock.write('221 Bye\r\n');sock.end();}
+   }
+  });
+ });
+ await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+ t.after(()=>srv.close());
+ const port=srv.address().port;
+ await sendSmtpMail({host:'127.0.0.1',port,user:'noreply@octodesk.cn',pass:'secret-pass',from:'Octo <noreply@octodesk.cn>',to:'user@example.test',subject:'Octo 验证码',text:'Code: 12345678\n.dot-line',secure:false,allowPlaintext:true});
+ assert.equal(received.authed,true);
+ assert.match(received.from,/noreply@octodesk\.cn/);
+ assert.match(received.to,/user@example\.test/);
+ assert.match(received.data,/12345678/);
+ assert.match(received.data,/\.\.dot-line/);
 });

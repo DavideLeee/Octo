@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>使用文档 · Octo</title>
+  <meta name="description" content="Octo 安装指南、本地 Agent 接入、Done/Chat/Plan 工作流、跨网络协同、手机远程控制与长周期运行说明。">
+  <link rel="icon" type="image/svg+xml" href="/octo.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M12 34V25C12 0 52 0 52 25V34Q52 42 59 41Q58 57 43 46Q43 50 48 54Q37 63 32 49Q27 63 16 54Q21 50 21 46Q6 57 5 41Q12 42 12 34Z" fill="currentColor"/>
+          <g class="eyes"><ellipse cx="25" cy="31" rx="3.1" ry="4.4"/><ellipse cx="39" cy="31" rx="3.1" ry="4.4"/></g>
+        </svg>
+        <span>Octo</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/"><span class="zh">首页</span><span class="en">Home</span></a>
+        <a href="/docs" class="active"><span class="zh">文档</span><span class="en">Docs</span></a>
+        <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机端</span><span class="en">Mobile</span></a>
+        <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a>
+        <div class="nav-tools">
+          <button type="button" class="icon-btn" data-toggle-lang aria-label="Switch language">EN</button>
+          <button type="button" class="icon-btn" data-toggle-theme aria-label="Toggle theme">☾</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="doc-head">
+        <h1><span class="zh">使用文档</span><span class="en">Documentation</span></h1>
+        <p><span class="zh">从安装、接入本地 Agent 到多人异地协同与跨日自主运行。</span><span class="en">From installation and local harnesses to cross-network collaboration and multi-day autonomous runs.</span></p>
+      </div>
+
+      <div class="doc-layout">
+        <aside class="doc-toc" aria-label="Table of contents">
+          <a href="#install"><span class="zh">安装与启动</span><span class="en">Installation</span></a>
+          <a href="#harnesses"><span class="zh">本地 Agent 接入</span><span class="en">Local Harnesses</span></a>
+          <a href="#workflow"><span class="zh">Done / Chat / Plan</span><span class="en">Done / Chat / Plan</span></a>
+          <a href="#commands"><span class="zh">斜杠指令</span><span class="en">Slash Commands</span></a>
+          <a href="#collab"><span class="zh">账号与异地协同</span><span class="en">Collaboration</span></a>
+          <a href="#mobile"><span class="zh">手机远程控制</span><span class="en">Mobile Remote</span></a>
+          <a href="#autonomy"><span class="zh">长周期运行与安全</span><span class="en">Autonomy &amp; Safety</span></a>
+        </aside>
+
+        <article class="doc-body">
+          <h2 id="install"><span class="zh">1. 安装与首次启动</span><span class="en">1. Installation &amp; First Launch</span></h2>
+          <p><span class="zh">Octo 当前提供 <strong>macOS Apple Silicon (arm64)</strong> 安装包，需要本机已安装 <strong>Node.js 22.18 及以上</strong>（位于 <code>/usr/local/bin/node</code> 或 <code>/opt/homebrew/bin/node</code>）以及至少一个本地 AI Agent。</span><span class="en">Octo currently ships for <strong>macOS Apple Silicon (arm64)</strong>. It requires <strong>Node.js 22.18+</strong> (in <code>/usr/local/bin/node</code> or <code>/opt/homebrew/bin/node</code>) and at least one locally installed AI Agent.</span></p>
+          <ol>
+            <li><span class="zh">从 <a href="https://github.com/DavideLeee/Octo/releases" target="_blank" rel="noopener">GitHub Releases</a> 下载最新的 <code>Octo-x.y.z-macos-arm64.zip</code>，解压后将 <code>Octo.app</code> 拖入「应用程序」文件夹。</span><span class="en">Download the latest <code>Octo-x.y.z-macos-arm64.zip</code> from <a href="https://github.com/DavideLeee/Octo/releases" target="_blank" rel="noopener">GitHub Releases</a>, unzip it, and move <code>Octo.app</code> into Applications.</span></li>
+            <li><span class="zh">当前安装包使用本机临时签名（尚未进行 Apple 公证）。首次打开若 macOS 提示无法验证开发者，请在「应用程序」中右键点击 <code>Octo.app</code> 选择「打开」，或在终端移除隔离标记：</span><span class="en">Current builds are ad-hoc signed (not yet Apple notarized). If macOS warns on first launch, right-click <code>Octo.app</code> → Open, or clear the quarantine attribute:</span></li>
+          </ol>
+          <pre>xattr -dr com.apple.quarantine /Applications/Octo.app</pre>
+          <p><span class="zh">升级版本时，先将运行中的项目暂停，退出旧版再打开新版即可。你的项目数据默认保存在 <code>~/Library/Application Support/Octo/Projects/</code>，会自动兼容并保留。</span><span class="en">When upgrading, pause active projects, quit the old version, and open the new app. Project records in <code>~/Library/Application Support/Octo/Projects/</code> are preserved automatically.</span></p>
+
+          <h2 id="harnesses"><span class="zh">2. 接入本地 Agent（Harness）</span><span class="en">2. Local Harnesses</span></h2>
+          <p><span class="zh">Octo 直接复用你电脑上已经登录并配置好的本地工具，不会读取或复制你的第三方密钥。</span><span class="en">Octo builds directly on top of the tools already installed and authenticated on your Mac, without copying third-party API keys.</span></p>
+          <table>
+            <thead>
+              <tr><th>Harness</th><th><span class="zh">检测方式与模型发现</span><span class="en">Detection &amp; Models</span></th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Codex</strong></td><td><span class="zh">读取本机 <code>codex</code> CLI 与 <code>~/.codex/models_cache.json</code>。</span><span class="en">Uses local <code>codex</code> CLI and discovers models from <code>~/.codex/models_cache.json</code>.</span></td></tr>
+              <tr><td><strong>Gemini</strong></td><td><span class="zh">调用 <code>Gemini.app</code> 内置 <code>agy</code>，支持 Magpie 自定义模型与思考档位。</span><span class="en">Uses <code>agy</code> inside <code>Gemini.app</code>, including Magpie custom models and thinking levels.</span></td></tr>
+              <tr><td><strong>DeepSeek Harness</strong></td><td><span class="zh">使用 <code>dsh headless</code>，自动识别 Magpie provider 模型列表。</span><span class="en">Runs <code>dsh headless</code> and discovers Magpie provider models without touching keys.</span></td></tr>
+              <tr><td><strong>WorkBuddy</strong></td><td><span class="zh">调用内置 CodeBuddy CLI，自动读取 <code>~/.workbuddy/models.json</code>。</span><span class="en">Uses bundled CodeBuddy CLI and reads <code>~/.workbuddy/models.json</code>.</span></td></tr>
+              <tr><td><strong>OpenCode</strong></td><td><span class="zh">使用 <code>opencode run</code>，静态解析 Magpie 模型快照，不执行插件代码。</span><span class="en">Uses <code>opencode run</code> with static parsing of Magpie model snapshots.</span></td></tr>
+              <tr><td><strong>Claude Code</strong></td><td><span class="zh">检测本机 <code>claude</code> CLI 并使用其自身登录与默认模型。</span><span class="en">Uses local <code>claude</code> CLI with its own authentication and defaults.</span></td></tr>
+            </tbody>
+          </table>
+          <p><span class="zh">可在左侧栏进入「测试本地 Agent」，点击「运行连接测试」实际发送一个短验证题以确认登录和额度正常。</span><span class="en">Open Local Agents in the left rail and click Run test to confirm authentication and quota with a quick live check.</span></p>
+
+          <h2 id="workflow"><span class="zh">3. Done · Chat · Plan</span><span class="en">3. Done · Chat · Plan</span></h2>
+          <p><span class="zh">新建项目只需填写名称、确认角色配置并选择本地工作文件夹。Octo 会为你创建独立的项目子目录，不会擅自读取目录中的其他私人文件。</span><span class="en">Create a project by choosing a name, Agent roles, and a local folder. Octo creates a dedicated subfolder and never reads unrelated files automatically.</span></p>
+          <ul>
+            <li><strong>Chat（现在）：</strong><span class="zh">立项前与 Octo 讨论想法；启动后可随时询问进度、查看回复所使用的实际 Agent/模型和耗时。普通聊天绝不打断 Core 正在执行的任务。</span><span class="en">Discuss requirements before starting; afterward ask about status, check actual Agent/model identity and timing. Normal chat never interrupts Core.</span></li>
+            <li><strong>Done（过去）：</strong><span class="zh">由 Core 以通俗语言说明已完成什么、哪些结论已经核实、还有哪些缺口，突出已通过审核的重点交付文件并支持「访达 ↗」定位，次要文件与验收历史自动折叠。</span><span class="en">Plain-language Core summary of verified conclusions and remaining gaps, spotlighting verified primary files with Finder reveal while folding secondary files and review logs.</span></li>
+            <li><strong>Plan（未来）：</strong><span class="zh">以可交互动态 SVG 流程图呈现角色、前置依赖、并行分支、Core 审核关口与限轮循环迭代（支持量化研究等多轮实验验证）。点击任意节点即可查看验收标准与返工轨迹。</span><span class="en">Interactive dynamic SVG workflow graph showing business roles, dependencies, parallel branches, Core decision gates, and bounded iteration loops (including AlphaLab-style multi-round research). Click any node to inspect criteria and rework history.</span></li>
+          </ul>
+
+          <h2 id="commands"><span class="zh">4. 斜杠指令</span><span class="en">4. Slash Commands</span></h2>
+          <table>
+            <thead>
+              <tr><th><span class="zh">指令</span><span class="en">Command</span></th><th><span class="zh">作用</span><span class="en">Effect</span></th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>/start</code></td><td><span class="zh">将立项讨论交接给 Core，制定路线图并启动项目。</span><span class="en">Hands initial discussion to Core, creates the plan, and starts execution.</span></td></tr>
+              <tr><td><code>/steer 新要求</code></td><td><span class="zh">不打断当前步骤，在当前步骤完成后由 Core 纳入新要求并重新规划。</span><span class="en">Queues a formal direction change for Core after the current step finishes, without interrupting it.</span></td></tr>
+              <tr><td><code>/stop</code></td><td><span class="zh">安全暂停整个项目，停止受管进程并保留已保存检查点。</span><span class="en">Safely pauses the project, stops managed helpers, and preserves checkpoints.</span></td></tr>
+              <tr><td><code>/restart</code></td><td><span class="zh">从暂停处恢复，并将暂停期间新增的聊天讨论交接给 Core 重新评估。</span><span class="en">Resumes from pause and hands over any new chat discussion for Core to evaluate.</span></td></tr>
+              <tr><td><code>/end</code></td><td><span class="zh">终止项目，保留所有聊天记录与已验收成果。</span><span class="en">Ends the project while keeping all history and accepted deliverables.</span></td></tr>
+            </tbody>
+          </table>
+
+          <h2 id="collab"><span class="zh">5. 账号登录与异地多人协同</span><span class="en">5. Accounts &amp; Cross-Network Collaboration</span></h2>
+          <p><span class="zh">本地项目完全无需登录。如需跨网络协作或手机远程管理，点击左下角用户头像通过浏览器登录 <code>https://auth.octodesk.cn</code>（支持 Google 账号登录；邮箱验证码需服务端配置邮件通道）。</span><span class="en">Local projects work completely offline without signing in. For cross-network collaboration or mobile control, sign in via browser at <code>https://auth.octodesk.cn</code>.</span></p>
+          <ul>
+            <li><span class="zh"><strong>邀请成员：</strong>在项目右上角「···」详情中打开「跨网络群聊」，输入同事的 Octo 注册邮箱即可发出邀请。未受邀请或尚未接受的用户无法查看项目内容。</span><span class="en"><strong>Invite members:</strong> Enable Group chat in project details (···) and invite colleagues by their Octo email. Uninvited users have zero access.</span></li>
+            <li><span class="zh"><strong>权限控制：</strong>主持人可随时移除成员或关闭群聊；成员也可主动退出项目。退出或被移除后立即失去访问权限，未执行的排队指令会同步被拒绝。</span><span class="en"><strong>Immediate revocation:</strong> Owners can remove members or disable sharing, and members can leave at any time. Access is revoked immediately and queued commands are rejected.</span></li>
+            <li><span class="zh"><strong>主机交接：</strong>先暂停项目，在「主机」下拉列表中选择在线同事的 Mac 发起交接，对方确认并选定本地工作目录和 Agent 后即完成切换。本地文件与 Agent 原始会话不会自动上传迁移。</span><span class="en"><strong>Host handoff:</strong> Pause the project, select an online teammate's Mac, and offer transfer. Once claimed with a local folder and Agent, ownership switches safely. Local files and raw Agent sessions are not uploaded automatically.</span></li>
+          </ul>
+
+          <h2 id="mobile"><span class="zh">6. 手机远程工作台</span><span class="en">6. Mobile Remote Workbench</span></h2>
+          <p><span class="zh">在桌面左侧栏点击手机图标即可扫码或复制链接打开 <a href="https://auth.octodesk.cn/mobile">https://auth.octodesk.cn/mobile</a>。在 iPhone Safari 中可使用「分享 → 添加到主屏幕」获得类原生体验。</span><span class="en">Click the mobile icon in the desktop rail to scan the QR code or open <a href="https://auth.octodesk.cn/mobile">https://auth.octodesk.cn/mobile</a>. On iOS Safari, use Share → Add to Home Screen.</span></p>
+          <p><span class="zh">使用与 Mac 相同的 Octo 账号登录后，即可随时查看已开启跨网络群聊的项目、阅读 Done/Chat/Plan、查看指令回执，并发送聊天与 <code>/start</code>、<code>/stop</code>、<code>/restart</code>、<code>/steer</code> 等指令。Mac 离线时指令会自动排队，上线后由主机执行。</span><span class="en">Sign in with the same Octo account as your Mac to inspect Done, Chat, and Plan, view command receipts, and send chat or control commands. Commands queue safely when your Mac is offline.</span></p>
+
+          <h2 id="autonomy"><span class="zh">7. 长周期运行、预算与安全边界</span><span class="en">7. Multi-Day Runs, Budgets &amp; Safety</span></h2>
+          <ul>
+            <li><span class="zh"><strong>自动容错：</strong>短时断网、服务超时或 Agent 返回非标准 JSON 时自动退避重试；某帮手触发限流或额度不足时自动进入冷却，Dispatcher 会切换至其他可用帮手；若并行批次中部分分支失败，重试时保留已成功分支的交付，只重跑失败分支。</span><span class="en"><strong>Resilience:</strong> Automatic exponential backoff on transient network drops and timeouts, JSON format self-healing, quota cooldowns so Dispatcher switches helpers, and partial-batch retry preserving succeeded branches.</span></li>
+            <li><span class="zh"><strong>休眠与重启恢复：</strong>在「设置 → 运行与资源」开启保持 Mac 唤醒后，有项目运行时会自动阻止系统空闲休眠。遇到意外退出或主机重启时，已完成步骤、已验收文件和有效检查点全部保留，重新打开后可安全恢复。</span><span class="en"><strong>Sleep &amp; restart recovery:</strong> Keep-awake prevents idle sleep while any project runs. After an unexpected quit or reboot, completed steps, accepted deliverables, and valid checkpoints remain intact for safe resume.</span></li>
+            <li><span class="zh"><strong>预算与并发：</strong>可按全局默认或单项目单独设置最大并行项目数（1–10）、项目内并行帮手数（1–4）、调用预算上限（10–5000）及最长运行期限（不设限 / 1 / 3 / 7 天）。置顶项目优先获得执行名额。</span><span class="en"><strong>Budgets &amp; concurrency:</strong> Configure concurrent projects (1–10), parallel helpers per project (1–4), call budgets (10–5000), and run durations globally or per project. Pinned projects get queue priority.</span></li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <span>Octo · One Creator. Thousandfold Output.</span>
+      <div class="foot-links">
+        <a href="/"><span class="zh">首页</span><span class="en">Home</span></a>
+        <a href="https://github.com/DavideLeee/Octo/releases" target="_blank" rel="noopener"><span class="zh">下载</span><span class="en">Download</span></a>
+        <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机工作台</span><span class="en">Mobile</span></a>
+        <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a>
+        <a href="/privacy"><span class="zh">隐私政策</span><span class="en">Privacy</span></a>
+      </div>
+    </div>
+  </footer>
+  <script src="/site.js" defer></script>
+</body>
+</html>

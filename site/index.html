@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Octo — One Creator. Thousandfold Output.</title>
+  <meta name="description" content="Octo 是本地优先的 macOS Super Agent 项目工作台。一人创造，千倍产出。把规划、调度、验收与返工交给 AI，建立在你已安装的本地 Agent 之上。">
+  <link rel="icon" type="image/svg+xml" href="/octo.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M12 34V25C12 0 52 0 52 25V34Q52 42 59 41Q58 57 43 46Q43 50 48 54Q37 63 32 49Q27 63 16 54Q21 50 21 46Q6 57 5 41Q12 42 12 34Z" fill="currentColor"/>
+          <g class="eyes"><ellipse cx="25" cy="31" rx="3.1" ry="4.4"/><ellipse cx="39" cy="31" rx="3.1" ry="4.4"/></g>
+        </svg>
+        <span>Octo</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#philosophy" class="hide-sm"><span class="zh">哲学</span><span class="en">Philosophy</span></a>
+        <a href="#architecture" class="hide-sm"><span class="zh">架构</span><span class="en">Architecture</span></a>
+        <a href="/docs"><span class="zh">文档</span><span class="en">Docs</span></a>
+        <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机端</span><span class="en">Mobile</span></a>
+        <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a>
+        <div class="nav-tools">
+          <button type="button" class="icon-btn" data-toggle-lang aria-label="Switch language">EN</button>
+          <button type="button" class="icon-btn" data-toggle-theme aria-label="Toggle theme">☾</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow"><i></i><span class="zh">本地优先的 macOS 项目工作台 · <span data-latest-version>v0.9.4</span></span><span class="en">Local-first macOS Super Agent Workspace · <span data-latest-version>v0.9.4</span></span></div>
+        <h1>One Creator.<br>Thousandfold Output.</h1>
+        <p class="hero-sub">
+          <span class="zh">一人创造，千倍产出。绝大多数 AI 替人干活，却依然把规划、验收与返工留给人。Octo 将整项项目的组织与把关交给 AI，让你同时推进数十上百个复杂项目，只在关键节点介入。</span>
+          <span class="en">Most AI agents execute tasks while leaving planning, review, and rework on your desk. Octo delegates entire projects — planning, dispatch, verification, and iteration — on top of the local coding agents you already run.</span>
+        </p>
+        <div class="hero-actions">
+          <a class="btn-primary" data-download-latest href="https://github.com/DavideLeee/Octo/releases/download/v0.9.4/Octo-0.9.4-macos-arm64.zip">
+            <span class="zh">下载 macOS 版（Apple Silicon · <span data-latest-version>v0.9.4</span>）</span>
+            <span class="en">Download for macOS (Apple Silicon · <span data-latest-version>v0.9.4</span>)</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+          <a class="btn-link" href="https://github.com/DavideLeee/Octo/releases" target="_blank" rel="noopener">
+            <span class="zh">全部版本与校验码 ↗</span><span class="en">All releases &amp; SHA-256 ↗</span>
+          </a>
+          <a class="btn-link" href="https://auth.octodesk.cn/mobile">
+            <span class="zh">手机远程工作台 ↗</span><span class="en">Mobile remote ↗</span>
+          </a>
+        </div>
+        <p class="hero-meta">
+          <span class="zh">开源发布于 <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a> · 需要 macOS (Apple Silicon)、Node.js 22.18+ 及已安装的本地 Agent · 本地项目无需登录</span>
+          <span class="en">Open source on <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a> · Requires macOS (Apple Silicon), Node.js 22.18+ &amp; local agents · Local projects require no account</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-label="Workspace preview">
+      <div class="wrap">
+        <div class="window">
+          <div class="window-bar">
+            <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="window-tabs" role="tablist">
+              <button type="button" role="tab" data-preview-tab="done" aria-selected="false">Done</button>
+              <button type="button" role="tab" data-preview-tab="chat" aria-selected="false">Chat</button>
+              <button type="button" role="tab" data-preview-tab="plan" aria-selected="true">Plan</button>
+            </div>
+            <span class="window-status"><i></i><span class="zh">自主运行中</span><span class="en">Autonomous</span></span>
+          </div>
+          <div class="window-grid">
+            <aside class="win-side" aria-label="Sample projects">
+              <div class="win-item active">
+                <span class="win-av" style="background:#789589"></span>
+                <div class="win-copy">
+                  <b><span class="zh">量化因子多轮研究</span><span class="en">Alpha Factor Research</span></b>
+                  <small><span class="zh">第 3 轮 · 并行实验验收中</span><span class="en">Round 3 · Verifying parallel runs</span></small>
+                </div>
+              </div>
+              <div class="win-item">
+                <span class="win-av" style="background:#8196ae"></span>
+                <div class="win-copy">
+                  <b><span class="zh">金融科技硕士论文</span><span class="en">FinTech Thesis</span></b>
+                  <small><span class="zh">已验收 4 项关键成果</span><span class="en">4 deliverables verified</span></small>
+                </div>
+              </div>
+              <div class="win-item">
+                <span class="win-av" style="background:#998da9"></span>
+                <div class="win-copy">
+                  <b><span class="zh">周度行业财务复盘</span><span class="en">Weekly Sector Brief</span></b>
+                  <small><span class="zh">已完成 · 已生成报告</span><span class="en">Completed · Ready to review</span></small>
+                </div>
+              </div>
+              <div class="win-item">
+                <span class="win-av" style="background:#b29a7d"></span>
+                <div class="win-copy">
+                  <b><span class="zh">跨部门竞品架构调研</span><span class="en">Architecture Audit</span></b>
+                  <small><span class="zh">排队中 · 2 位成员协作</span><span class="en">Queued · 2 collaborators</span></small>
+                </div>
+              </div>
+            </aside>
+            <div class="win-main">
+              <div class="win-pane" data-preview-pane="done" hidden>
+                <div class="win-label">Done · <span class="zh">已审核成果</span><span class="en">Verified Output</span></div>
+                <p class="win-lead">
+                  <span class="zh">已完成 3 轮样本内外回测与防泄漏复核，筛选出 2 组在 2019–2025 年样本外保持稳健的流动性因子。</span>
+                  <span class="en">Completed 3 rounds of out-of-sample backtests and leakage audits; 2 liquidity factors passed all robustness gates.</span>
+                </p>
+                <ul class="win-list">
+                  <li><span class="zh">独立审查员已验证回测框架无未来函数与幸存者偏差</span><span class="en">Independent auditor confirmed zero look-ahead or survivorship bias</span></li>
+                  <li><span class="zh">样本外年化夏普 1.84，换手率与交易成本已计入净收益</span><span class="en">Out-of-sample Sharpe 1.84 net of realistic turnover costs</span></li>
+                </ul>
+                <div class="win-file">
+                  <div>
+                    <b>factor_research_report.md</b>
+                    <small><span class="zh">最终研究报告与可复现回测指标</span><span class="en">Final research report &amp; reproducible metrics</span></small>
+                  </div>
+                  <span class="badge"><span class="zh">Core 已审核</span><span class="en">Verified</span></span>
+                </div>
+              </div>
+
+              <div class="win-pane" data-preview-pane="chat" hidden>
+                <div class="win-label">Chat · <span class="zh">不打断正在运行的项目</span><span class="en">Isolated from Core execution</span></div>
+                <div class="chat-pair">
+                  <div class="chat-user"><span class="zh">目前第 3 轮为什么要退回实验员的结果？</span><span class="en">Why did Core reject Round 3's experiment?</span></div>
+                  <div class="chat-ai">
+                    <small>Octo · Chat Agent · Codex</small>
+                    <span class="zh">第 3 轮初稿只检验了大盘股区间，未覆盖中小盘流动性衰减。Core 已退回并要求 Dispatcher 换用独立帮手补做分层稳健性检验，目前正在执行中，当前对话不会中断该步骤。若要调整口径，可输入 <code>/steer</code>。</span>
+                    <span class="en">Round 3 only evaluated large-cap names without small-cap liquidity stress tests. Core rejected the draft and Dispatcher assigned a fresh helper for stratified robustness checks. This chat does not interrupt the run; use <code>/steer</code> to issue a formal change.</span>
+                  </div>
+                </div>
+                <div class="chat-strip">
+                  <span><span class="zh">运行中 · 并行执行 2 位临时帮手</span><span class="en">Running · 2 parallel Sub Agents</span></span>
+                  <span>18 / 120 calls</span>
+                </div>
+              </div>
+
+              <div class="win-pane" data-preview-pane="plan">
+                <div class="win-label">Plan · <span class="zh">动态流程图（依赖 · 并行 · 审核 · 限轮迭代）</span><span class="en">Dynamic Workflow (Dependencies · Parallel · Audit · Bounded Loops)</span></div>
+                <svg class="mini-flow" viewBox="0 0 620 248" fill="none" role="img" aria-label="Dynamic research workflow">
+                  <defs>
+                    <marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6" fill="var(--faint)"/></marker>
+                    <marker id="arrAcc" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6" fill="var(--accent)"/></marker>
+                    <marker id="arrLoop" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6" fill="var(--warn)"/></marker>
+                  </defs>
+                  <!-- Forward edges -->
+                  <path d="M138 44 H176" stroke="var(--faint)" stroke-width="1.3" marker-end="url(#arr)"/>
+                  <path d="M312 44 C338 44 334 30 360 30" stroke="var(--faint)" stroke-width="1.3" marker-end="url(#arr)"/>
+                  <path d="M312 44 C338 44 334 102 360 102" stroke="var(--faint)" stroke-width="1.3" marker-end="url(#arr)"/>
+                  <path d="M510 30 C542 30 542 152 486 174" stroke="var(--faint)" stroke-width="1.3" marker-end="url(#arr)"/>
+                  <path d="M510 102 C532 102 532 156 486 174" stroke="var(--faint)" stroke-width="1.3" marker-end="url(#arr)"/>
+                  <path d="M332 182 H200" stroke="var(--accent)" stroke-width="1.4" marker-end="url(#arrAcc)"/>
+                  <!-- Bounded iteration loop -->
+                  <path d="M408 212 V234 H222 V82" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrLoop)"/>
+                  <text x="315" y="229" text-anchor="middle" font-size="10.5" fill="var(--warn)">未达阈值 · 返工迭代 (≤6 轮)</text>
+                  <text x="284" y="174" text-anchor="middle" font-size="10.5" fill="var(--accent)">样本外通过</text>
+                  <!-- Nodes -->
+                  <rect x="8" y="14" width="130" height="60" rx="10" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.2"/>
+                  <text x="20" y="34" font-size="10" fill="var(--muted)">数据审计</text>
+                  <text x="20" y="54" font-size="12.5" font-weight="550" fill="var(--ink)">防泄漏验证</text>
+
+                  <rect x="180" y="14" width="132" height="60" rx="10" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.2"/>
+                  <text x="192" y="34" font-size="10" fill="var(--muted)">Strategist · 3/6</text>
+                  <text x="192" y="54" font-size="12.5" font-weight="550" fill="var(--ink)">提出因子假设</text>
+
+                  <rect x="364" y="6" width="146" height="52" rx="10" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.2"/>
+                  <text x="376" y="24" font-size="10" fill="var(--muted)">并行 · 实验员</text>
+                  <text x="376" y="43" font-size="12.5" font-weight="550" fill="var(--ink)">样本内批量回测</text>
+
+                  <rect x="364" y="76" width="146" height="52" rx="10" fill="var(--bg)" stroke="var(--warn)" stroke-width="1.2"/>
+                  <text x="376" y="94" font-size="10" fill="var(--muted)">并行 · 独立审查员</text>
+                  <text x="376" y="113" font-size="12.5" font-weight="550" fill="var(--ink)">样本外反证检验</text>
+
+                  <rect x="334" y="152" width="150" height="60" rx="10" fill="var(--subtle)" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="4 3"/>
+                  <text x="346" y="172" font-size="10" fill="var(--accent)">Core 审核决策</text>
+                  <text x="346" y="192" font-size="12.5" font-weight="550" fill="var(--ink)">验收或退回重研</text>
+
+                  <rect x="46" y="152" width="150" height="60" rx="14" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2"/>
+                  <text x="58" y="172" font-size="10" fill="var(--muted)">里程碑 · Core</text>
+                  <text x="58" y="192" font-size="12.5" font-weight="550" fill="var(--ink)">最终研究交付</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="philosophy">
+      <div class="wrap narrow">
+        <p class="sec-kicker"><span class="zh">产品哲学</span><span class="en">Philosophy</span></p>
+        <h2><span class="zh">缺的不是 AI 的执行力，<br>而是人的注意力无法规模化。</span><span class="en">Execution scales easily.<br>Human attention does not.</span></h2>
+        <div class="prose">
+          <p>
+            <span class="zh">一个人可以有一百个值得尝试的想法，却往往只能同时推进两三个。每个 AI 都在更快地交活，可判断结论是否可靠、发现口径冲突、退回重写、记起昨天的上下文——这些最消耗精力的事，仍然全部在同一个人这里排队。</span>
+            <span class="en">One person can have a hundred ideas worth pursuing, yet barely push three forward at once. Every agent delivers faster, but reviewing claims, catching contradictions, rejecting flawed drafts, and recalling yesterday's decisions still queue behind one human mind.</span>
+          </p>
+          <p>
+            <span class="zh"><strong>Octo 取自 Octopus（章鱼）：一个清醒的大脑，按需伸出多条触手。</strong>我们不让一群常驻 AI 在群聊里互相传话、污染彼此的上下文；而是由唯一的项目负责人从头到尾掌握目标与验收，繁杂的查资料、调试、回测和独立核查交给独立空间里的临时帮手，交完即走。</span>
+            <span class="en"><strong>Octo stands for Octopus — one clear brain, many ephemeral arms.</strong> Instead of permanent agent personas polluting each other's context in endless group chat, one Core Agent owns the goal and verification from start to finish while isolated Sub Agents execute bounded tasks and exit.</span>
+          </p>
+          <p>
+            <span class="zh">你不必成为 AI 团队的监工。你可以随时打开项目查看进展，也可以几天不看；它照样推进，遇到真正需要人类判断的路口才停下来找你。</span>
+            <span class="en">You shouldn't spend your week supervising AI coworkers. Open a project whenever you want, or leave it running for days — Octo advances on its own and pauses only when real human judgment is needed.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="architecture">
+      <div class="wrap">
+        <p class="sec-kicker"><span class="zh">四类职责</span><span class="en">Four Roles</span></p>
+        <h2><span class="zh">面向你，始终只有一个 Octo。</span><span class="en">Four distinct responsibilities. One unified Octo.</span></h2>
+        <div class="index-list">
+          <div class="index-row">
+            <span class="index-num">01</span>
+            <div class="index-title">Core Agent<small><span class="zh">唯一项目负责人</span><span class="en">Project Lead</span></small></div>
+            <div class="index-desc"><span class="zh">从头到尾持有项目目标、结构化路线图与长期记忆。只负责制定计划、提出可检验标准、逐项验收交付、决定返工或终审交付，始终保持干净上下文，不陷入执行琐碎。</span><span class="en">Owns the goal, structured workflow graph, and clean long-term memory end-to-end. Plans, defines acceptance criteria, audits real outputs, and decides when to rework or deliver.</span></div>
+          </div>
+          <div class="index-row">
+            <span class="index-num">02</span>
+            <div class="index-title">Dispatcher Agent<small><span class="zh">动态调度</span><span class="en">Dynamic Router</span></small></div>
+            <div class="index-desc"><span class="zh">依据业务角色、能力、成本与历史成功率，从项目允许的本地 Agent 与模型库中挑选合适帮手。面对退回或限流时自动避开冷却模型、调整策略，绝不机械重试。</span><span class="en">Selects the best helper and model from your allowed local harnesses by role, preference, and historical reliability. Automatically routes around rate-limited models and changes strategy after rejections.</span></div>
+          </div>
+          <div class="index-row">
+            <span class="index-num">03</span>
+            <div class="index-title">Sub Agents<small><span class="zh">一次性临时帮手</span><span class="en">Ephemeral Helpers</span></small></div>
+            <div class="index-desc"><span class="zh">在独立交付目录中并行执行具体任务——写代码、跑回测、查文献或独立反证审查。交付真实文件与证据后立即退出，不常驻、不污染主线上下文。</span><span class="en">Execute concrete work in isolated delivery folders — coding, backtesting, literature review, or independent auditing — then hand back artifacts with evidence and exit cleanly.</span></div>
+          </div>
+          <div class="index-row">
+            <span class="index-num">04</span>
+            <div class="index-title">Chat Agent<small><span class="zh">项目对话助手</span><span class="en">Project Companion</span></small></div>
+            <div class="index-desc"><span class="zh">负责与你及协作成员交流、解释最新进展、展示真实模型与耗时记录。普通聊天严格与执行隔离，不会打断正在运行的 Core；需要调整方向时使用 <code>/steer</code> 或 <code>/restart</code>。</span><span class="en">Answers questions for you and collaborators using live project records, showing verified model identity and duration. Ordinary chat never interrupts Core; formal changes go through <code>/steer</code> or <code>/restart</code>.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="capabilities">
+      <div class="wrap">
+        <p class="sec-kicker"><span class="zh">产品能力</span><span class="en">Capabilities</span></p>
+        <h2><span class="zh">建立在你已配置好的本地工具之上。</span><span class="en">A Super Agent built on your local harnesses.</span></h2>
+        <div class="index-list">
+          <div class="index-row">
+            <span class="index-num">A</span>
+            <div class="index-title"><span class="zh">Done · Chat · Plan</span><span class="en">Done · Chat · Plan</span></div>
+            <div class="index-desc"><span class="zh">一个项目即一个三页对话空间。<strong>Done</strong> 用通俗语言呈现已审核结论并突出重点交付文件；<strong>Chat</strong> 隔离开会与执行；<strong>Plan</strong> 以可交互 SVG 流程图呈现依赖、并行、审核关口与限轮循环，适配量化研究等多轮迭代场景。</span><span class="en">Every project lives in three calm views: <strong>Done</strong> highlights verified outcomes and key files; <strong>Chat</strong> keeps discussion isolated from execution; <strong>Plan</strong> renders an interactive SVG graph of dependencies, parallel branches, audit gates, and bounded research loops.</span></div>
+          </div>
+          <div class="index-row">
+            <span class="index-num">B</span>
+            <div class="index-title"><span class="zh">跨网络多人协同</span><span class="en">Cross-Network Collaboration</span></div>
+            <div class="index-desc"><span class="zh">不依赖局域网。通过同事的 Octo 邮箱即可邀请加入，共同查看 Done、Chat、Plan 并指挥同一位 Core Agent。支持指定执行主机与安全的主机冻结交接，成员退出或移除后立即失效。</span><span class="en">Works across networks. Invite colleagues by Octo email to inspect Done, Chat, and Plan and steer the same Core Agent together. Supports safe single-host handoff and immediate revocation when members leave or are removed.</span></div>
+          </div>
+          <div class="index-row">
+            <span class="index-num">C</span>
+            <div class="index-title"><span class="zh">手机远程工作台</span><span class="en">Mobile Remote Control</span></div>
+            <div class="index-desc"><span class="zh">通过 <a href="https://auth.octodesk.cn/mobile" style="border-bottom:1px solid var(--line)">auth.octodesk.cn/mobile</a> 在手机浏览器登录同一 Octo 账号（可添加到主屏幕），随时查看成果、流程图、模型身份并发送 <code>/start</code>、<code>/stop</code>、<code>/restart</code>、<code>/steer</code>。计算与文件始终留在你的 Mac 上。</span><span class="en">Sign in on your phone at <a href="https://auth.octodesk.cn/mobile" style="border-bottom:1px solid var(--line)">auth.octodesk.cn/mobile</a> (Add to Home Screen supported) to check outputs, flowcharts, and send control commands while execution and files stay safely on your Mac.</span></div>
+          </div>
+          <div class="index-row">
+            <span class="index-num">D</span>
+            <div class="index-title"><span class="zh">跨日自主运行</span><span class="en">Multi-Day Autonomy</span></div>
+            <div class="index-desc"><span class="zh">面向多项目并行与数天连续执行设计：自动指数退避重试短时断网与超时、模型限流冷却自动换帮手、并行批次仅重跑失败分支、保持 Mac 唤醒、重启断点恢复与调用预算保护。</span><span class="en">Built for multi-project parallelism over days: exponential retry on transient network drops and timeouts, cooldown-aware helper switching on quota limits, partial-batch retry, keep-awake, crash/restart checkpoints, and strict call budgets.</span></div>
+          </div>
+        </div>
+        <div class="harness-line" aria-label="Supported local harnesses">
+          <span>Codex</span>
+          <span>Gemini (agy)</span>
+          <span>DeepSeek Harness</span>
+          <span>WorkBuddy</span>
+          <span>OpenCode</span>
+          <span>Claude Code</span>
+          <span>Magpie</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <p class="sec-kicker"><span class="zh">开始使用</span><span class="en">Get Started</span></p>
+        <h2><span class="zh">把第一个复杂项目交给 Octo。</span><span class="en">Hand your next complex project to Octo.</span></h2>
+        <div class="hero-actions">
+          <a class="btn-primary" data-download-latest href="https://github.com/DavideLeee/Octo/releases/download/v0.9.4/Octo-0.9.4-macos-arm64.zip">
+            <span class="zh">下载 Octo for macOS (<span data-latest-version>v0.9.4</span>)</span>
+            <span class="en">Download Octo for macOS (<span data-latest-version>v0.9.4</span>)</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+          <a class="btn-link" href="/docs"><span class="zh">阅读使用文档 →</span><span class="en">Read the documentation →</span></a>
+          <a class="btn-link" href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener"><span class="zh">查看源代码 ↗</span><span class="en">Explore on GitHub ↗</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <span>Octo · One Creator. Thousandfold Output.</span>
+      <div class="foot-links">
+        <a href="https://github.com/DavideLeee/Octo/releases" target="_blank" rel="noopener"><span class="zh">下载</span><span class="en">Download</span></a>
+        <a href="/docs"><span class="zh">使用文档</span><span class="en">Docs</span></a>
+        <a href="https://auth.octodesk.cn/mobile"><span class="zh">手机工作台</span><span class="en">Mobile</span></a>
+        <a href="https://github.com/DavideLeee/Octo" target="_blank" rel="noopener">GitHub</a>
+        <a href="/privacy"><span class="zh">隐私政策</span><span class="en">Privacy</span></a>
+      </div>
+    </div>
+  </footer>
+  <script src="/site.js" defer></script>
+</body>
+</html>

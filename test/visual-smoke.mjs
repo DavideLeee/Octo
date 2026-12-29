@@ -42,7 +42,7 @@ try{
   await page.locator('#projectDivider').dblclick();await page.waitForFunction(()=>document.querySelector('aside').getBoundingClientRect().width===256);
   assert.equal(dispatch({action:'layout'}).width,null);
   await page.locator('[data-do=userMenu]').click();await page.locator('[data-do=preferencesPage]').click();
-  await page.locator('#aboutVersion').waitFor();await page.getByText('版本 0.9.3').waitFor();
+  await page.locator('#aboutVersion').waitFor();await page.getByText('版本 0.9.4').waitFor();
   await page.locator('[data-do=checkUpdate]').click();await page.getByText(/已是本地开发目录最新版本/).waitFor();
   await page.screenshot({path:'/tmp/octo-about-086.png'});
   await page.locator('.settingsNav [data-do=projects]').click();

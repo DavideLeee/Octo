@@ -69,3 +69,59 @@ test('iterative experiment: Core requests another round, accepts both, then hits
  assert.equal(p.accepted.length,2);assert.equal(p.workflowProgress.filter(x=>x.state==='accepted').length,2);
  await assert.rejects(()=>superStep(e,p,step,signal),/轮上限/);
 });
+
+test('AlphaLab-style multi-round quantitative research graph validates, layouts multiple loops without overlap, and renders rework timeline',()=>{
+ const alphalab={
+  summary:'量化因子研究多轮验证流程：先确保回测无泄漏，再多轮提出假设、并行回测与反证，达标后交付最终报告。',
+  nodes:[
+   node('data_audit','数据研究员',1),
+   node('eval_harness','评价框架工程师',3),
+   node('harness_audit','独立审查员',3),
+   node('gate_harness','Core',1,'decision'),
+   node('strategist','Strategist',6),
+   node('exp_backtest','实验员 · 样本内回测',6),
+   node('exp_robust','反证审查员 · 样本外稳健性',6),
+   node('gate_research','Core',1,'decision'),
+   node('final_report','研究报告撰写',1),
+   node('done_milestone','Core',1,'milestone'),
+  ],
+  edges:[
+   {from:'data_audit',to:'eval_harness',kind:'next',label:'数据质量通过'},
+   {from:'eval_harness',to:'harness_audit',kind:'next',label:'框架提交审查'},
+   {from:'harness_audit',to:'gate_harness',kind:'next',label:'审查结论'},
+   {from:'gate_harness',to:'eval_harness',kind:'loop',label:'发现未来数据泄漏',maxRounds:3},
+   {from:'gate_harness',to:'strategist',kind:'branch',label:'无泄漏 · 允许开跑'},
+   {from:'strategist',to:'exp_backtest',kind:'next',label:'因子候选集'},
+   {from:'strategist',to:'exp_robust',kind:'next',label:'样本外与过拟合检验'},
+   {from:'exp_backtest',to:'gate_research',kind:'next',label:'绩效指标'},
+   {from:'exp_robust',to:'gate_research',kind:'next',label:'稳健性结论'},
+   {from:'gate_research',to:'strategist',kind:'loop',label:'夏普或稳健性未达标',maxRounds:6},
+   {from:'gate_research',to:'final_report',kind:'branch',label:'样本外通过阈值'},
+   {from:'final_report',to:'done_milestone',kind:'next',label:'最终审核'},
+  ],
+ };
+ const f=normalizeWorkflow(alphalab);
+ const layout=workflowLayout(f);
+ // Parallel experiments share the same row level and distinct X positions.
+ assert.equal(layout.positions.get('exp_backtest').y,layout.positions.get('exp_robust').y);
+ assert.notEqual(layout.positions.get('exp_backtest').x,layout.positions.get('exp_robust').x);
+ // Dedicated right gutter accommodates both loops without colliding with node cards.
+ assert.ok(layout.width>layout.contentWidth);
+ const html=workflowMarkup({
+  workflow:f,
+  workflowProgress:[
+   {nodeId:'data_audit',state:'accepted',agent:'codex',model:'gpt-6'},
+   {nodeId:'eval_harness',state:'rejected',agent:'codex',reason:'存在前视偏差'},
+   {nodeId:'eval_harness',state:'accepted',agent:'gemini',model:'gemini-pro',reason:'已修复泄漏'},
+   {nodeId:'gate_harness',state:'passed',role:'Core',reason:'独立测试通过'},
+   {nodeId:'done_milestone',state:'reached',role:'Core',reason:'全部完成'},
+  ],
+ });
+ assert.match(html,/flowArrowLoop/);
+ assert.match(html,/flowArrowBranch/);
+ assert.match(html,/data-flow-node="strategist"/);
+ assert.match(html,/返工 1/);
+ assert.match(html,/审核通过/);
+ assert.match(html,/已达成/);
+ assert.match(html,/执行与返工轨迹/);
+});

@@ -89,3 +89,54 @@ test('three accounts, two independent project hosts, private invites, full histo
  await a.d({action:'collabDisable',project:shared.id});await b.d({action:'collabSync'});assert.equal((await b.d({action:'collabSync'})).projects.length,0);
  await assert.rejects(b.d({action:'collabGet',project:shared.id}),/unavailable/i);
 });
+
+test('member self-leave and owner removal immediately revoke access and reject pending commands; safe model/budget metadata syncs without leaking paths',async t=>{
+ const origin='http://127.0.0.1:8787',mail=new Map();
+ const service=createAuthService({origin,secret:'relay-leave-secret-not-a-real-key-12345',relayEnabled:true,sendEmail:async({email,code})=>mail.set(email,code)});
+ const root=mkdtempSync(join(tmpdir(),'octo-leave-test-'));
+ t.after(()=>{service.close();rmSync(root,{recursive:true,force:true});});
+ const fetcher=(url,init)=>service.handle(new Request(url,init),'fixture');
+ const runAgent=async r=>{
+  if(r.prompt.includes('只读项目对话助手'))return {text:'已收到问题。',reportedModel:'verified-chat-v1'};
+  return {text:JSON.stringify({decision:'wait',reason:'待确认'})};
+ };
+ async function desktop(name,email){
+  const dir=join(root,name),d=api(dir,{relayAuto:false,deviceName:name,accountOptions:{fetcher},runAgent,wait:1});t.after(()=>d.close());
+  await d({action:'accountConfig',origin});const start=await d({action:'accountStart'});
+  const page=await service.handle(new Request(start.url)),html=await page.text(),cookie=page.headers.get('set-cookie').split(';')[0],csrf=html.match(/name="csrf" value="([^"]+)"/)[1],id=new URL(start.url).searchParams.get('session');
+  const form=(path,body)=>service.handle(new Request(origin+path,{method:'POST',headers:{origin,cookie,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({id,csrf,...body})}));
+  assert.equal((await form('/login/email',{email})).status,200);assert.equal((await form('/login/verify',{code:mail.get(email)})).status,200);
+  const logged=await d({action:'accountPoll'});await d({action:'collabSync'});return {d,account:logged.account.id};
+ }
+ const owner=await desktop('Owner Mac','owner2@example.test'),m1=await desktop('Peer 1 Mac','peer1@example.test'),m2=await desktop('Peer 2 Mac','peer2@example.test');
+ const proj=owner.d({action:'new',title:'权限测试项目',goal:'测试成员退出与移除',draft:true,agent:'codex',folder:root,limit:80}).project;
+ owner.d({action:'chat',id:proj.id,text:'请问当前模型',ask:true});await wait(120);
+ const shared=(await owner.d({action:'collabEnable',local:proj.id})).project;
+ await owner.d({action:'collabSync'});
+ await owner.d({action:'collabInvite',project:shared.id,email:'peer1@example.test'});
+ await owner.d({action:'collabInvite',project:shared.id,email:'peer2@example.test'});
+ await m1.d({action:'collabAccept',project:shared.id});
+ await m2.d({action:'collabAccept',project:shared.id});
+ const snap=(await m1.d({action:'collabGet',project:shared.id})).project.snapshot;
+ assert.equal(snap.limit,80);
+ assert.ok(snap.chat.some(m=>m.invocation?.reportedModel==='verified-chat-v1'));
+ assert.ok(!JSON.stringify(snap).includes(root));
+ // Owner cannot leave their own project
+ await assert.rejects(owner.d({action:'collabLeave',project:shared.id}),/disable sharing/i);
+ // Peer 1 queues a command then voluntarily leaves -> immediately loses access & command rejected
+ await m1.d({action:'collabCommand',project:shared.id,commandAction:'chat',text:'离开前排队消息'});
+ await m1.d({action:'collabLeave',project:shared.id});
+ await assert.rejects(m1.d({action:'collabGet',project:shared.id}),/unavailable/i);
+ await assert.rejects(m1.d({action:'collabCommand',project:shared.id,commandAction:'chat',text:'离开后不能发送'}),/unavailable/i);
+ await assert.rejects(m1.d({action:'collabHistory',project:shared.id}),/unavailable/i);
+ await assert.rejects(m1.d({action:'collabReceipts',project:shared.id}),/unavailable/i);
+ // Peer 2 queues a command then gets removed by owner -> immediately loses access & command not delivered to host
+ await m2.d({action:'collabCommand',project:shared.id,commandAction:'chat',text:'被移除前排队消息'});
+ await owner.d({action:'collabRemove',project:shared.id,account:m2.account});
+ await assert.rejects(m2.d({action:'collabGet',project:shared.id}),/unavailable/i);
+ await assert.rejects(m2.d({action:'collabCommand',project:shared.id,commandAction:'chat',text:'被移除后不能发送'}),/unavailable/i);
+ await owner.d({action:'collabSync'});
+ const ownerChat=owner.d({action:'get',id:proj.id}).project.chat;
+ assert.ok(!ownerChat.some(m=>m.text==='离开前排队消息'));
+ assert.ok(!ownerChat.some(m=>m.text==='被移除前排队消息'));
+});
