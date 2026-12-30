@@ -1,36 +1,34 @@
 (() => {
   const root = document.documentElement;
+  const savedTheme = localStorage.getItem("octo-site-theme");
+  if (savedTheme === "dark" || savedTheme === "light") root.dataset.theme = savedTheme;
+
   const savedLang = localStorage.getItem("octo-site-lang");
   const initialLang = savedLang === "en" || savedLang === "zh" ? savedLang : "zh";
   root.dataset.lang = initialLang;
   root.lang = initialLang === "en" ? "en" : "zh-CN";
 
-  const toggle = document.querySelector(".menu-toggle");
-  const nav = document.querySelector("#site-nav");
-  if (toggle && nav) {
-    function menu(open) {
-      nav.classList.toggle("is-open", open);
-      toggle.setAttribute("aria-expanded", String(open));
-    }
-    toggle.addEventListener("click", () => {
-      const open = toggle.getAttribute("aria-expanded") !== "true";
-      menu(open);
-      if (open) nav.querySelector("a")?.focus({preventScroll:true});
-    });
-    document.addEventListener("click", e => { if (!toggle.contains(e.target)) menu(false); });
-    document.addEventListener("focusin", e => { if (!toggle.contains(e.target) && !nav.contains(e.target)) menu(false); });
-    document.addEventListener("keydown", e => {
-      if (e.key === "Escape" && nav.classList.contains("is-open")) { menu(false); toggle.focus(); }
-    });
-  }
+  const themeBtn = document.querySelector("[data-toggle-theme]");
   const langBtn = document.querySelector("[data-toggle-lang]");
 
   function syncButtons() {
-    if (toggle) toggle.setAttribute("aria-label", root.dataset.lang === "en" ? "Menu" : "菜单");
+    if (themeBtn) {
+      const dark = root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+      themeBtn.textContent = dark ? "☀" : "☾";
+      themeBtn.title = dark ? "浅色模式 / Light" : "深色模式 / Dark";
+    }
     if (langBtn) {
       langBtn.textContent = root.dataset.lang === "en" ? "中文" : "EN";
     }
   }
+
+  themeBtn?.addEventListener("click", () => {
+    const dark = root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+    const next = dark ? "light" : "dark";
+    root.dataset.theme = next;
+    localStorage.setItem("octo-site-theme", next);
+    syncButtons();
+  });
 
   langBtn?.addEventListener("click", () => {
     const next = root.dataset.lang === "en" ? "zh" : "en";
@@ -522,7 +520,7 @@
   clock+=dt*16.67;ms=motion.matches?0:clock;
   const reduced=motion.matches;
   const t=reduced?0:ms/1580;
-  const dark=true;
+  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
   const style=getComputedStyle(document.body);
   const ink=style.color;
   const accentHex=style.getPropertyValue('--accent').trim()||'#c96442';
@@ -924,7 +922,7 @@
   if(!motion.matches&&previous&&ms-previous<30){raf=requestAnimationFrame(draw);return;}
   const elapsed=previous?Math.min(55,ms-previous):0;
   previous=ms;
-  const dark=true;
+  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
   const reduced=motion.matches;
   const t=reduced?0:ms/1000;
   ctx.clearRect(0,0,vw,vh);
@@ -1029,20 +1027,4 @@
     el.addEventListener('pointerenter', () => duang(el, 1));
     el.addEventListener('pointerdown', () => duang(el, 1.35));
   });
-})();
-
-// Only reveal content entering the viewport. Never intercept scrolling.
-(()=>{
- if(!document.querySelector('.home')||!window.matchMedia||!window.IntersectionObserver)return;
- const motion=matchMedia('(prefers-reduced-motion: reduce)');
- const observe=new IntersectionObserver(entries=>{
-  for(const e of entries)if(e.isIntersecting){
-   observe.unobserve(e.target);
-   if(!motion.matches&&e.boundingClientRect.top>0)e.target.classList.add('surface-in');
-  }
- },{rootMargin:'0px 0px -4% 0px'});
- document.querySelectorAll('.home .ov-block:not(:first-child) .ov-head,.home .ov-card,.home .ov-how-box,.home .ov-philosophy-bar,.home .showcase > *,.home .faq h2,.home .faq details,.home .downloads > *,.home .foot-grid').forEach(el=>{
-  if(el.matches('.ov-card')&&window.innerWidth>850)el.style.setProperty('--lag',Array.from(el.parentElement.children).indexOf(el)*85+'ms');
-  observe.observe(el);
- });
 })();
