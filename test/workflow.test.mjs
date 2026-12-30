@@ -8,7 +8,7 @@ import {normalizeWorkflow,taskNode,checkedArtifacts,invalidateWorkflow} from '..
 import {deliverableView} from '../src/deliverables.mjs';
 import {workflowMarkup,workflowLayout} from '../web/workflow-view.js';
 import {doneMarkup} from '../web/deliverable-view.js';
-import {superStep} from '../src/super.mjs';
+import {superStep,roles as normalizeRoles} from '../src/super.mjs';
 import {api} from '../src/server.mjs';
 const dir=t=>{const p=realpathSync(mkdtempSync(join(tmpdir(),'octo-workflow-')));t.after(()=>rmSync(p,{recursive:true,force:true}));return p};
 const node=(id,role,maxRuns=1,kind='task')=>({id,title:id,role,maxRuns,kind,purpose:'工作：'+id,criteria:'真实文件'});
@@ -131,4 +131,88 @@ test('AlphaLab-style multi-round quantitative research graph validates, layouts 
  assert.match(html,/审核通过/);
  assert.match(html,/已达成/);
  assert.match(html,/执行与返工轨迹/);
+});
+
+test('v0.9.36: Chat Agent relays slash commands to Core with immediate ack and Core adoption follow-up',async t=>{
+ const root=dir(t);
+ let coreCalls=0;
+ const run=api(root,{
+  wait:2,
+  detectAgents:()=>[{id:'codex',name:'Codex',ready:true,defaultModel:'gpt-6.3-astra',models:['gpt-6.3-astra','gpt-6.2-astra']}],
+  runAgent:async r=>{
+   if(r.prompt.includes('你是 Octo 唯一项目负责人')){
+    coreCalls++;
+    return {text:JSON.stringify({decision:'wait',reason:'已核对并按新要求更新计划',confirmedRequirements:['主色调改成莫兰迪松石绿'],doneSummary:'暂无',planSummary:'按松石绿重新设计'}),reportedModel:'gpt-6.3-astra'};
+   }
+   return {text:'ok'};
+  }
+ });
+ const waitFor=async pred=>{for(let i=0;i<60;i++){const cur=(await run({action:'get',id})).project;if(pred(cur))return cur;await delay(25);}throw Error('timed out waiting for project state');};
+ const created=await run({action:'new',title:'转达测试',goal:'搭建测试页面',folder:root,draft:true,agent:'codex',roles:{core:{agent:'codex',model:'gpt-6.3-astra'},dispatcher:{agent:'codex',model:'gpt-6.3-astra'},chat:{agent:'codex',model:'gpt-6.3-astra'},helpers:[{agent:'codex',model:'gpt-6.3-astra'},{agent:'codex',model:'gpt-6.2-astra'}]}});
+ const p0=created.item||created.project;
+ const id=p0.id;
+ // /start via Chat Agent relay
+ const started=await run({action:'start',id,rev:p0.rev,fromChat:true});
+ const pStarted=started.item||started.project;
+ const startMsgs=pStarted.chat.slice(-2);
+ assert.equal(startMsgs[0].text,'/start');
+ assert.equal(startMsgs[1].by,'Octo');
+ assert.equal(startMsgs[1].invocation?.agent,'relay');
+ assert.match(startMsgs[1].text,/已转达给 Core Agent/);
+ const afterStart=await waitFor(p=>p.state==='waiting'&&!p.narrating);
+ // /steer via Chat Agent relay
+ const steered=await run({action:'steer',id,rev:afterStart.rev,text:'主色调改成莫兰迪松石绿',fromChat:true});
+ const pSteered=steered.item||steered.project;
+ const steerMsgs=pSteered.chat.slice(-2);
+ assert.equal(steerMsgs[0].text,'/steer 主色调改成莫兰迪松石绿');
+ assert.equal(steerMsgs[1].invocation?.agent,'relay');
+ assert.match(steerMsgs[1].text,/已把你的新要求转达给 Core Agent/);
+ assert.equal(pSteered.steerRelayPending,'主色调改成莫兰迪松石绿');
+ // /restart lets Core adopt the steered requirement and Chat Agent confirms adoption
+ const restarted=await run({action:'restart',id,rev:pSteered.rev,fromChat:true});
+ const pRestarted=restarted.item||restarted.project;
+ assert.match(pRestarted.chat.at(-1).text,/重新评估计划/);
+ const finalItem=await waitFor(p=>coreCalls>=2&&p.state==='waiting'&&!p.narrating);
+ assert.ok(coreCalls>=2);
+ assert.equal(finalItem.steerRelayPending,undefined);
+ assert.ok(finalItem.chat.some(m=>m.by==='Octo'&&m.invocation?.agent==='relay'&&m.text.includes('Core Agent 已收到并采纳你的新要求')));
+});
+
+test('v0.9.36: workflowMarkup displays helper Harness and readable model names and folds details',()=>{
+ const f=normalizeWorkflow({
+  summary:'多模型协作路线',
+  nodes:[node('build','前端工程师',2),node('gate','Core',1,'decision'),node('deploy','发布工程师',1)],
+  edges:[{from:'build',to:'gate',kind:'next'},{from:'gate',to:'deploy',kind:'branch',label:'验收通过'}]
+ });
+ const agents=[{id:'codex',name:'Codex',models:['gpt-6.3-astra'],modelNames:{'gpt-6.3-astra':'GPT-6.3-Astra'}}];
+ const html=workflowMarkup({
+  workflow:f,
+  agents,
+  roles:{core:{agent:'codex',model:'gpt-6.3-astra'},dispatcher:{agent:'codex',model:'gpt-6.3-astra'},helpers:[{agent:'codex',model:'gpt-6.3-astra'},{agent:'codex',model:'gpt-6.2-astra'}]},
+  workflowProgress:[{nodeId:'build',state:'running',agent:'codex',model:'gpt-6.3-astra',modelReported:true}]
+ });
+ assert.match(html,/flowExecutor isObserved/);
+ assert.match(html,/Codex · GPT-6\.3-Astra/);
+ assert.match(html,/Core · Codex · GPT-6\.3-Astra/);
+ assert.match(html,/待 Dispatcher 分配帮手与模型/);
+ assert.match(html,/flowDetailsFold/);
+});
+
+test('v0.9.36: roles() supports multiple distinct models under the same Sub Agent Harness',()=>{
+ const catalog=[
+  {id:'codex',ready:true,models:['gpt-6.3-astra','gpt-6.2-astra']},
+  {id:'gemini',ready:true,models:['gemini-2.5-pro']}
+ ];
+ const cfg=normalizeRoles({
+  core:{agent:'codex',model:'gpt-6.3-astra'},
+  dispatcher:{agent:'codex',model:'gpt-6.3-astra'},
+  helpers:[
+   {agent:'codex',model:'gpt-6.3-astra'},
+   {agent:'codex',model:'gpt-6.2-astra'},
+   {agent:'codex',model:'gpt-6.3-astra'},
+   {agent:'gemini',model:'gemini-2.5-pro'}
+  ]
+ },'codex',catalog);
+ assert.equal(cfg.helpers.length,3);
+ assert.deepEqual(cfg.helpers.filter(h=>h.agent==='codex').map(h=>h.model),['gpt-6.3-astra','gpt-6.2-astra']);
 });

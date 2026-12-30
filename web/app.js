@@ -322,7 +322,7 @@ Object.assign(dictionary,{"给项目起个名字":"Name your project","项目文
 Object.assign(dictionary,{"开启群聊":"Enable group chat","同一可信局域网内可通过链接加入。连接未加密，不共享旧聊天及项目文件。":"Anyone with the link on a trusted local network can join. Unencrypted; earlier chats and project files are not shared.","局域网地址":"Local network address","未检测到可用的局域网地址。":"No local network address available.","名单来自发言记录，并非实时在线状态。":"Members shown have sent messages; this is not an online-status list.","正在开启":"Starting…","分享中":"Sharing","无法开启，请检查本地网络权限":"Could not start. Check local network permissions.","成员":"Members","曾发言":"Has chatted","主持人":"Host","邀请链接":"Invite link","复制链接":"Copy link"});
 Object.assign(dictionary,{"登录":"Sign in","退出登录":"Sign out","未登录":"Not signed in","账户服务":"Account service","配置账户服务":"Configure account service","账户服务地址":"Account service URL","尚未配置":"Not configured","在浏览器中登录":"Sign in in browser","再次打开浏览器":"Open browser again","等待浏览器授权…":"Waiting for browser authorization…","在浏览器中核对授权码":"Match this code in your browser","登录已完成":"Signed in","登录已过期，请重试。":"Sign-in expired. Try again.","账户服务暂时不可用，显示上次验证的账户。":"Offline · last verified account","本机已退出，远程会话暂未撤销。":"Signed out locally; remote session was not revoked.","本地项目无需登录即可使用。":"Local projects remain available without an account.","电子邮箱":"Email","登录方式":"Sign-in method","配置服务后即可使用浏览器授权登录。":"Configure the account service to sign in through your browser.","授权服务不可用，请检查配置。":"Account service unavailable. Check configuration."});
 Object.assign(dictionary,{"跨网络群聊":"Group chat","局域网群聊":"LAN chat","加入项目":"Join project","拒绝邀请":"Decline invitation","共享项目":"Shared project","主机":"Host","主机在线":"Host online","主机离线，消息将等待主机上线":"Host offline · commands will wait","邀请同事邮箱":"Invite by Octo email","邀请":"Invite","交接主机":"Transfer host","取消交接":"Cancel transfer","接管项目":"Accept host transfer","等待同事确认接管":"Waiting for the destination host","待接受":"Invited","移除":"Remove","关闭群聊":"Disable group chat","请先登录 Octo 账户":"Sign in to Octo first"});
-Object.assign(dictionary,{"手机远程控制":"Mobile remote","复制链接":"Copy link","打开手机工作台":"Open mobile workspace","汇报篇幅":"Report length","专业程度":"Technical depth","简短":"Brief","适中":"Balanced","详尽":"Detailed","大白话":"Plain talk","中等":"Balanced","专业":"Technical","同步控制 Chat 对话及 Done / Plan 的汇报口吻（默认最简大白话）":"Applies to Chat replies and Done / Plan summaries (defaults to brief plain talk)","保存":"Save","未修改":"No changes","有未保存的修改":"Unsaved changes","还有未保存的修改":"Unsaved changes","你修改了项目设置，是否保存后再关闭？":"You have unsaved changes. Save before closing?","继续编辑":"Keep editing","不保存":"Discard","时区":"Time zone","跟随系统":"System default","项目简介":"Description","暂无项目简介":"No description","添加一句项目简介，将显示在左侧列表":"Add a short summary shown in the sidebar","官方网站":"Website","收到群聊邀请":"Group chat invitation","当前时间":"Current time","基础设置":"General","运行与资源":"Execution & limits","最大返工次数":"Max rework rounds","项目内并行帮手":"Parallel helpers","减少返工次数":"Decrease rework rounds","增加返工次数":"Increase rework rounds","多选管理":"Select projects","全选":"All","删除":"Delete","批量删除":"Delete selected"});
+Object.assign(dictionary,{"手机远程控制":"Mobile remote","复制链接":"Copy link","打开手机工作台":"Open mobile workspace","汇报篇幅":"Report length","专业程度":"Technical depth","简短":"Brief","适中":"Balanced","详尽":"Detailed","大白话":"Plain talk","中等":"Balanced","专业":"Technical","同步控制 Chat 对话及 Done / Plan 的汇报口吻（默认最简大白话）":"Applies to Chat replies and Done / Plan summaries (defaults to brief plain talk)","保存":"Save","未修改":"No changes","有未保存的修改":"Unsaved changes","还有未保存的修改":"Unsaved changes","你修改了项目设置，是否保存后再关闭？":"You have unsaved changes. Save before closing?","继续编辑":"Keep editing","不保存":"Discard","时区":"Time zone","跟随系统":"System default","项目简介":"Description","暂无项目简介":"No description","添加一句项目简介，将显示在左侧列表":"Add a short summary shown in the sidebar","官方网站":"Website","收到群聊邀请":"Group chat invitation","当前时间":"Current time","基础设置":"General","运行与资源":"Execution & limits","最大返工次数":"Max rework rounds","项目内并行帮手":"Parallel helpers","减少返工次数":"Decrease rework rounds","增加返工次数":"Increase rework rounds","多选管理":"Select projects","全选":"All","删除":"Delete","批量删除":"Delete selected","运行中不可修改":"Locked while running","未启用":"Disabled","下一步任务清单":"Upcoming task list","项目目标、验收标准与执行记录":"Goal, criteria & run history"});
 const t=v=>prefs.language==="en"?(dictionary[v]||v):v;
 const originalText=new WeakMap(),originalAttrs=new WeakMap();
 const userDataSelector=".bubbleText,.projectTitle b,.listText b,.listText small,.projectGoal,article,.senderIdentity,.summaryMeta,.coreNarrative,.utilityProfile h2,.testResult,.identityRow,.path,#aboutStatus,.activityStrip span,.utilityRow,.planNode,.task b,.artifact span,.userMenuProfile b,[data-user-text]";
@@ -546,6 +546,34 @@ function renderBatchBar(visibleRows){
       '<button type="button" class="batchCancelBtn flat" data-do="exitSelectMode">'+esc(t("取消"))+'</button>'+
     '</div>';
 }
+function statusIcon(state,unread=false){
+  const tip=(label[state]||state)+(state==="done"&&unread?(prefs.language==="en"?" · Unread":" · 未读"):"");
+  if(state==="running"){
+    return '<i class="dot statusIcon running" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-opacity=".22" stroke-width="2"/><path d="M8 2.5A5.5 5.5 0 0 1 13.5 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></i>';
+  }
+  if(state==="done"){
+    if(unread){
+      return '<i class="dot statusIcon done isDoneUnread unreadDot" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.2 7 10.4 11.4 5.8" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
+    }
+    return '<i class="dot statusIcon done" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.2 8.4 6.5 11.6 13 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
+  }
+  if(state==="error"){
+    return '<i class="dot statusIcon error" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M8 4.4v4.4" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><circle cx="8" cy="11.6" r="1.05" fill="#fff"/></svg></i>';
+  }
+  if(state==="waiting"){
+    return '<i class="dot statusIcon waiting" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.7"/><path d="M8 4.7v3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="11.2" r=".95" fill="currentColor"/></svg></i>';
+  }
+  if(state==="paused"||state==="pausing"){
+    return '<i class="dot statusIcon '+esc(state)+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="4.5" y="3.5" width="2.4" height="9" rx="1" fill="currentColor"/><rect x="9.1" y="3.5" width="2.4" height="9" rx="1" fill="currentColor"/></svg></i>';
+  }
+  if(state==="queued"){
+    return '<i class="dot statusIcon queued" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.8" stroke="currentColor" stroke-width="1.6"/><path d="M8 5v3.2l2.2 1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
+  }
+  if(state==="ended"){
+    return '<i class="dot statusIcon ended" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="4.5" y="4.5" width="7" height="7" rx="1.5" fill="currentColor"/></svg></i>';
+  }
+  return '<i class="dot statusIcon draft" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2.2"/></svg></i>';
+}
 function sidebar() {
   if(railView==="preferences"){settingsSidebar();return;}
   if(railView!=="projects"&&selectMode){selectMode=false;selectedIds.clear();lastSelectedId=null;}
@@ -625,13 +653,13 @@ function sidebar() {
         const chk=btnEl.querySelector(".batchCheck");
         if(chk){chk.classList.toggle("isChecked",checked);chk.textContent=checked?"✓":"";}
         const flagsEl=btnEl.querySelector(".listFlags");
-        const nextFlags=`<i class="dot ${x.state}" title="${label[x.state]}"></i>`;
+        const nextFlags=statusIcon(x.state,false);
         if(flagsEl&&flagsEl.dataset.flags!==nextFlags){flagsEl.dataset.flags=nextFlags;flagsEl.innerHTML=nextFlags;}
       }else{
         btnEl.title=x.title;
         btnEl.classList.toggle("active",p?.id===x.id);
         const flagsEl=btnEl.querySelector(".listFlags");
-        const nextFlags=`${x.unread?'<i class="unreadDot" title="Unread"></i>':""}${x.pin?'<span class="pinMarker" title="置顶">'+pinIcon+'</span>':""}${x.mute?'<span title="免打扰">⊘</span>':""}<i class="dot ${x.state}" title="${label[x.state]}"></i>`;
+        const nextFlags=`${x.unread&&x.state!=="done"?'<i class="unreadDot" title="Unread"></i>':""}${x.pin?'<span class="pinMarker" title="置顶">'+pinIcon+'</span>':""}${x.mute?'<span title="免打扰">⊘</span>':""}${statusIcon(x.state,!!x.unread)}`;
         if(flagsEl&&flagsEl.dataset.flags!==nextFlags){flagsEl.dataset.flags=nextFlags;flagsEl.innerHTML=nextFlags;}
       }
     });
@@ -651,9 +679,9 @@ function sidebar() {
             const allowed=canSelectForDelete(x);
             const checked=allowed&&selectedIds.has(x.id);
             const tip=!allowed?(x.remote?"他人主机项目无法删除":"运行中，请先暂停后再删除"):x.title;
-            return `<button data-do="toggleSelectProject" data-id="${x.id}" role="checkbox" aria-checked="${checked}" ${allowed?"":'aria-disabled="true"'} title="${esc(tip)}" class="selectRow ${checked?"isSelected":""} ${allowed?"":"isSelectDisabled"}"><span class="batchCheck ${checked?"isChecked":""}" aria-hidden="true">${checked?"✓":""}</span>${avatarMarkup(avatarFor(x),x.id)}<div class="listText"><b>${esc(x.title)}</b><small class="${isPlaceholder?"emptyDesc":""}">${esc(subtitle)}</small></div><div class="listMeta"><small>${formatListTime(x.updated)}</small><span class="listFlags"><i class="dot ${x.state}" title="${label[x.state]}"></i></span></div></button>`;
+            return `<button data-do="toggleSelectProject" data-id="${x.id}" role="checkbox" aria-checked="${checked}" ${allowed?"":'aria-disabled="true"'} title="${esc(tip)}" class="selectRow ${checked?"isSelected":""} ${allowed?"":"isSelectDisabled"}"><span class="batchCheck ${checked?"isChecked":""}" aria-hidden="true">${checked?"✓":""}</span>${avatarMarkup(avatarFor(x),x.id)}<div class="listText"><b>${esc(x.title)}</b><small class="${isPlaceholder?"emptyDesc":""}">${esc(subtitle)}</small></div><div class="listMeta"><small>${formatListTime(x.updated)}</small><span class="listFlags">${statusIcon(x.state,false)}</span></div></button>`;
           }
-          return `<button data-do="open" data-id="${x.id}" title="${esc(x.title)}" class="${p?.id === x.id ? "active" : ""}">${avatarMarkup(avatarFor(x),x.id)}<div class="listText"><b>${esc(x.title)}</b><small class="${isPlaceholder?"emptyDesc":""}">${esc(subtitle)}</small></div><div class="listMeta"><small>${formatListTime(x.updated)}</small><span class="listFlags">${x.unread?'<i class="unreadDot" title="Unread"></i>':""}${x.pin?'<span class="pinMarker" title="置顶">'+pinIcon+'</span>':""}${x.mute?'<span title="免打扰">⊘</span>':""}<i class="dot ${x.state}" title="${label[x.state]}"></i></span></div><span class="projectMore" data-do="projectMenu" data-id="${x.id}" title="More">···</span></button>`;
+          return `<button data-do="open" data-id="${x.id}" title="${esc(x.title)}" class="${p?.id === x.id ? "active" : ""}">${avatarMarkup(avatarFor(x),x.id)}<div class="listText"><b>${esc(x.title)}</b><small class="${isPlaceholder?"emptyDesc":""}">${esc(subtitle)}</small></div><div class="listMeta"><small>${formatListTime(x.updated)}</small><span class="listFlags">${x.unread&&x.state!=="done"?'<i class="unreadDot" title="Unread"></i>':""}${x.pin?'<span class="pinMarker" title="置顶">'+pinIcon+'</span>':""}${x.mute?'<span title="免打扰">⊘</span>':""}${statusIcon(x.state,!!x.unread)}</span></div><span class="projectMore" data-do="projectMenu" data-id="${x.id}" title="More">···</span></button>`;
         },
       )
       .join("");
@@ -1132,7 +1160,9 @@ function pickCommand(name) {
 }
 function invocationLabel(row) {
   if(!row)return "";
-  const en=prefs.language==="en";const model=row.reportedModel?row.reportedModel+(en?" · reported":" · 已报告"):row.requested?row.requested+(en?" · requested":" · 指定"):row.configured?row.configured+(en?" · configured":" · 配置"):row.agent==="local"?(en?"no model":"无模型"):(en?"default model (not reported)":"默认模型未报告");
+  const en=prefs.language==="en";
+  if(row.agent==="relay")return en?"Chat Agent · Relayed to Core":"Chat Agent · 已转达给 Core";
+  const model=row.reportedModel?row.reportedModel+(en?" · reported":" · 已报告"):row.requested?row.requested+(en?" · requested":" · 指定"):row.configured?row.configured+(en?" · configured":" · 配置"):row.agent==="local"?(en?"no model":"无模型"):(en?"default model (not reported)":"默认模型未报告");
   return [row.agentName||row.agent,row.role,model,row.effort?effortLabel(row.effort)+" · "+row.effort:""].filter(Boolean).join(" / ");
 }
 function dispatchButton(){
@@ -1260,8 +1290,15 @@ function project() {
     '<div class="chatCompose"><div id="commands" class="commandMenu" role="listbox" aria-label="项目指令" hidden></div><textarea id="update" maxlength="4000" aria-label="消息" aria-controls="commands" aria-expanded="false" placeholder="与 Octo 对话，或输入 / 使用项目指令" rows="1"></textarea><div class="composeTools"><div class="row"><input type="file" id="projectFiles" hidden multiple>'+(p.remote?"":btn("projectAttach",plus,"flat iconbtn"))+'<button type="button" class="flat slashButton" data-do="commandMenu" title="项目指令">/</button></div><div class="row"><small class="composeHint">'+(runtimePrefs.sendKey==="mod-enter"?"⌘ / Ctrl ↵ 发送":"Shift ↵ 换行")+'</small><button type="button" data-do="chatSend" class="sendCircle" aria-label="发送" title="发送 (Enter)" disabled>↑</button></div></div></div></div>':
     '<div class="panel standalone"><div class="digestPage">'+
     (tab==="results"?doneMarkup(p,{...digestOptions,actionHtml:p.remote?"":dispatchButton()})+'<details data-fold="history" class="workHistory"><summary>'+(digestOptions.en?'Activity and reports':'执行记录与报告')+'</summary>'+report+results+btn("print","打印 / PDF","flat")+'</details>':
-    planGlance(p,digestOptions)+'<details class="workHistory" data-fold="route"><summary>'+(digestOptions.en?'Full plan and review criteria':'完整路线与验收标准')+'</summary><p class="projectGoal">'+esc(p.goal)+'</p>'+
-    (p.narrating?'<p class="donePending">'+(digestOptions.en?'Rewriting the plan in the new style…':'正在按新风格重写计划说明…')+'</p>':'')+(p.corePlanSummary?'<section class="coreNarrative"><div class="summaryMeta">'+(digestOptions.en?'Last updated ':'最后更新 ')+esc(formatFullTime(p.corePlanSummary.time))+'</div>'+prose(p.corePlanSummary.text)+(p.corePlanSummary.stale?'<p class="muted">这是上一次计划，正在等待最新同步。</p>':"")+'</section>':p.roles?'<p class="muted">正在整理接下来的安排…</p>':'<p>'+esc(news)+'</p>')+'<h3>'+(digestOptions.en?'Route':'执行路线')+'</h3>'+workflowMarkup({...p,graphScale:prefs.font/100,lang:prefs.language})+(p.criteria?.length?'<details class="workHistory"><summary>'+(digestOptions.en?'Acceptance criteria':'验收标准')+' <span>'+p.criteria.length+'</span></summary><ul>'+p.criteria.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul></details>':"")+(p.superPlan?.length?'<details class="workHistory"><summary>执行记录</summary>'+steps+'</details>':"")+'</details>')+'</div></div>');
+    '<section class="planFlowHero"><div class="digestHeadRow"><h2>'+(digestOptions.en?'Plan & Route':'执行路线图')+'</h2>'+(p.corePlanSummary?.time?'<time class="muted" title="'+esc(formatFullTime(p.corePlanSummary.time))+'">'+esc(formatChatTime(p.corePlanSummary.time))+'</time>':'')+'</div>'+
+    (p.narrating?'<p class="donePending">'+(digestOptions.en?'Rewriting the plan in the new style…':'正在按新风格重写计划说明…')+'</p>':'')+
+    (p.corePlanSummary&&!p.corePlanSummary.stale?'<div class="digestLead">'+prose(p.corePlanSummary.text)+'</div>':p.corePlanSummary?.stale?'<p class="donePending">'+(digestOptions.en?'Requirements changed; waiting for Core to update the plan.':'要求已变更，正在等待 Core 更新路线图。')+'</p>':'')+
+    workflowMarkup({...p,graphScale:prefs.font/100,lang:prefs.language,agents})+
+    '</section>'+
+    '<details class="workHistory" data-fold="planNext"><summary>'+(digestOptions.en?'Upcoming task list':'下一步任务清单')+'</summary>'+planGlance(p,digestOptions)+'</details>'+
+    '<details class="workHistory" data-fold="route"><summary>'+(digestOptions.en?'Goal, criteria & run history':'项目目标、验收标准与执行记录')+'</summary><p class="projectGoal">'+esc(p.goal)+'</p>'+
+    (p.criteria?.length?'<details class="workHistory"><summary>'+(digestOptions.en?'Acceptance criteria':'验收标准')+' <span>'+p.criteria.length+'</span></summary><ul>'+p.criteria.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul></details>':"")+
+    (p.superPlan?.length?'<details class="workHistory"><summary>'+(digestOptions.en?'Execution history':'执行记录')+'</summary>'+steps+'</details>':"")+'</details>')+'</div></div>');
   if($("#feed")) $("#feed").scrollTop=keepFeed??$("#feed").scrollHeight;
   if($(".panel")) {if(previousTab===tab){page.querySelectorAll(".panel details").forEach((d,i)=>{if(panelOpen.has(foldName(d)))d.open=true;});if($(".flowViewport"))$(".flowViewport").scrollLeft=graphScroll;$(".panel").scrollTop=scroll;}}
   if($("#update")) {$("#update").value=input;if(focus){$("#update").focus();$("#update").setSelectionRange(caret,caretEnd);}refreshComposer();}
@@ -1643,7 +1680,7 @@ const actions = {
   copyRoom:async()=>{const field=$("#memberUrl");field.select();try{await navigator.clipboard.writeText(field.value);toast("已复制邀请链接");}catch{if(document.execCommand("copy"))toast("已复制邀请链接");else toast("链接已选中，按 ⌘C 复制");}},
   fileReveal:path=>desk?desk.postMessage({action:"reveal",path}):winDesktop?api({action:"revealFile",path}):toast(path),
   projectAttach:()=>{if(!p.workspace)chooseFolder();else if(["running","queued","pausing"].includes(p.state))toast("请在暂停或完成后添加附件");else $("#projectFiles").click();},
-  start:async()=>{await send({action:"start"});openDispatch();},
+  start:async()=>{await send({action:"start",fromChat:true});openDispatch();},
   dispatchLog:openDispatch,
   slashPick:name=>pickCommand(name),
   commandMenu:()=>{
@@ -1658,14 +1695,14 @@ const actions = {
     field.value="";commandDismissed=true;refreshComposer();
     try{
       if(text==="/start")await actions.start();
-      else if(text==="/stop")await send({action:"pause"});
+      else if(text==="/stop")await send({action:"pause",fromChat:true});
       else if(text==="/restart"||text.startsWith("/restart ")||/\s\/restart$/.test(text)){
         const note=text==="/restart"?"":text.startsWith("/restart ")?text.slice(9).trim():text.replace(/\s\/restart$/,"").trim();
-        await send({action:"restart",text:note});
+        await send({action:"restart",text:note,fromChat:true});
       }
-      else if(text==="/end")await send({action:"end"});
-      else if(/^\/(steer|update)\s+\S/.test(text))await send({action:"steer",text:text.replace(/^\/(steer|update)\s+/,"")});
-      else if(/\s\/steer$/.test(text))await send({action:"steer",text:text.replace(/\s\/steer$/,"").trim()});
+      else if(text==="/end")await send({action:"end",fromChat:true});
+      else if(/^\/(steer|update)\s+\S/.test(text))await send({action:"steer",text:text.replace(/^\/(steer|update)\s+/,""),fromChat:true});
+      else if(/\s\/steer$/.test(text))await send({action:"steer",text:text.replace(/\s\/steer$/,"").trim(),fromChat:true});
       else if(text.startsWith("/"))throw Error("可用指令：/start /stop /restart /steer 新要求 /end");
       else await send({action:"chat",text,ask:true});
     }catch(e){if($("#update")){$("#update").value=text;refreshComposer();}throw e;}
@@ -1675,7 +1712,35 @@ const actions = {
     const options=(selected,empty="跟随默认")=>'<option value="">'+empty+'</option>'+agents.filter(a=>a.ready).map(a=>'<option value="'+esc(a.id)+'" '+(a.id===selected?"selected":"")+'>'+esc(a.name)+'</option>').join("");
     const current=p.roles||{core:{agent:p.agent},dispatcher:{agent:p.agent},chat:null,helpers:p.agent?[{agent:p.agent}]:[]};
     const role=(key,label,def)=>'<div class="roleSetting"><div class="roleFieldHead"><span>'+label+'</span></div><button type="button" class="roleTrigger" data-role-trigger="'+key+'" aria-expanded="false"><span class="roleTriggerIcon"></span><span class="roleTriggerText"></span><i class="roleChevron" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></i></button><select hidden id="role-'+key+'">'+options(def?.agent,key==="chat"?"仅本地记录":"请选择 Agent")+'</select><select hidden id="model-'+key+'"></select><select hidden id="'+key+'-effort"></select><div class="rolePicker" data-role-panel="'+key+'" hidden><div class="roleSearchWrap">'+find+'<input class="roleSearch" type="search" placeholder="'+esc(prefs.language==="en"?"Search all models and agents...":"搜索所有模型和智能体...")+'" aria-label="'+esc(prefs.language==="en"?"Search all models and agents":"搜索所有模型和智能体")+'"></div><div class="roleColumns"><div class="harnessList" role="tablist" aria-label="Agent Harness"></div><div class="modelList"></div></div><div class="roleEffortBar" hidden></div></div></div>';
-    const checks=agents.filter(a=>a.ready).map(a=>'<label class="helperRow"><input type="checkbox" data-helper="'+esc(a.id)+'" '+(current.helpers?.some(h=>h.agent===a.id)?"checked":"")+'>'+esc(a.name)+'<select data-helper-model="'+esc(a.id)+'"><option value="">默认模型</option>'+(a.models||[]).map(m=>'<option '+(current.helpers?.some(h=>h.agent===a.id&&h.model===m)?"selected ":"")+'value="'+esc(m)+'">'+esc(modelDisplay(a.id,m))+'</option>').join("")+'</select></label>').join("");
+    const helperSelections=new Map();
+    for(const a of agents.filter(x=>x.ready)){
+      const picked=(current.helpers||[]).filter(h=>h.agent===a.id).map(h=>h.model||"");
+      helperSelections.set(a.id,new Set(picked));
+    }
+    const helperTriggerText=(aId)=>{
+      const set=helperSelections.get(aId)||new Set();
+      if(!set.size)return t("未启用");
+      const arr=[...set];
+      if(arr.length===1)return arr[0]?modelDisplay(aId,arr[0]):t("默认模型");
+      const first=arr[0]?modelDisplay(aId,arr[0]):t("默认模型");
+      return prefs.language==="en"?(first+" +"+(arr.length-1)):(first+" 等 "+arr.length+" 个");
+    };
+    const checks=agents.filter(a=>a.ready).map(a=>{
+      const set=helperSelections.get(a.id)||new Set();
+      const isOn=set.size>0;
+      const allModels=[...(a.models||[])];
+      for(const m of set)if(m&&!allModels.includes(m))allModels.push(m);
+      return '<div class="helperItem" data-helper-item="'+esc(a.id)+'">'+
+        '<div class="helperRow">'+
+          '<label class="helperCheckLabel"><input type="checkbox" data-helper="'+esc(a.id)+'" '+(isOn?"checked":"")+'><span class="helperHarnessIcon">'+harnessIcon(a.id)+'</span><span class="helperHarnessName">'+esc(a.name)+'</span></label>'+
+          '<button type="button" class="helperModelTrigger'+(isOn?' isActive':'')+'" data-helper-trigger="'+esc(a.id)+'" aria-expanded="false"><span class="helperTriggerLabel" data-user-text>'+esc(helperTriggerText(a.id))+'</span><i class="roleChevron" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></i></button>'+
+        '</div>'+
+        '<div class="helperModelMenu" data-helper-menu="'+esc(a.id)+'" hidden>'+
+          (allModels.length>6?'<div class="helperSearchWrap">'+find+'<input type="search" class="helperModelSearch" data-helper-search="'+esc(a.id)+'" placeholder="'+esc(t("搜索模型"))+'" aria-label="'+esc(t("搜索模型"))+'"></div>':'')+
+          '<div class="helperModelList" data-helper-list="'+esc(a.id)+'"></div>'+
+        '</div>'+
+      '</div>';
+    }).join("");
     let selectedAvatar=avatarFor(p), photoPending=null;
     const styleNow=p.chatStyle||{length:1,tone:1};
     const lengthLabels={1:"简短",2:"适中",3:"详尽"},toneLabels={1:"大白话",2:"中等",3:"专业"};
@@ -1691,8 +1756,8 @@ const actions = {
         '<div class="workspaceCompact"><p class="path compactPath">'+esc(p.workspace?.folder||"尚未选择项目文件夹")+'</p><div class="row profileActions">'+btn("choose","工作位置")+'</div></div>'+
       '</div>'+
       '<section class="drawerGroup settingSection">'+toggle("pin","置顶",p.pin)+toggle("mute","免打扰",p.mute)+setting("推进方式",'<select id="runMode"><option value="auto">连续推进</option><option value="step" '+(p.mode==="step"?"selected":"")+'>逐步确认</option></select>')+'</section>'+
-      '<section class="drawerGroup settingSection"><h3 class="settingCaption">Agent 配置</h3>'+role("core","Core Agent",current.core)+role("dispatcher","Dispatcher Agent",current.dispatcher)+role("chat","Chat Agent",current.chat)+chatStyleBox+'</section>'+
-      '<section class="drawerGroup settingSection helperSection"><h3 class="settingCaption">Sub Agents · 帮手</h3>'+checks+'</section>'+
+      '<section class="drawerGroup settingSection agentConfigSection"><div class="sectionCaptionRow"><h3 class="settingCaption">Agent 配置</h3>'+(["running","pausing","queued"].includes(p.state)?'<span class="lockedBadge">'+esc(t("运行中不可修改"))+'</span>':'')+'</div>'+role("core","Core Agent",current.core)+role("dispatcher","Dispatcher Agent",current.dispatcher)+role("chat","Chat Agent",current.chat)+chatStyleBox+'</section>'+
+      '<section class="drawerGroup settingSection helperSection'+((["running","pausing","queued"].includes(p.state))?' isLockedSection':'')+'"><div class="sectionCaptionRow"><h3 class="settingCaption">Sub Agents · 帮手</h3>'+(["running","pausing","queued"].includes(p.state)?'<span class="lockedBadge">'+esc(t("运行中不可修改"))+'</span>':'')+'</div>'+checks+'</section>'+
       '<section class="drawerGroup settingSection"><h3 class="settingCaption">运行与资源</h3>'+setting("调度偏好",'<select id="preference">'+["质量","速度","成本"].map(k=>'<option '+(current.preference===k?"selected":"")+'>'+k+'</option>').join("")+'</select>')+setting("最大返工次数",'<div class="retryStepper"><button type="button" data-retry-delta="-1" aria-label="减少返工次数">−</button><input id="retries" type="number" min="1" max="5" value="'+(current.retries||3)+'" aria-label="最大返工次数"><button type="button" data-retry-delta="1" aria-label="增加返工次数">+</button></div>')+setting("项目内并行帮手",'<select id="helperParallelism">'+[1,2,3,4].map(v=>'<option value="'+v+'" '+(v===(p.helperParallelism||2)?"selected":"")+'>'+v+'</option>').join("")+'</select>')+setting("运行期限",'<select id="projectDays">'+[[0,"不设期限"],[1,"1 天"],[3,"3 天"],[7,"7 天"]].map(([v,l])=>'<option value="'+v+'" '+(v===(p.days||0)?"selected":"")+'>'+l+'</option>').join("")+'</select>')+
       dispatchButton()+'<p class="muted usageNote">'+(prefs.language==="en"?"Calls":"调用次数")+' '+p.calls+' / '+p.limit+(p.deadline?' · '+esc(formatFullTime(p.deadline)):'')+'</p><div class="row detailActions">'+btn("diagnose","检测 Agent")+btn("pickSources","选择资料")+(p.calls>=(p.limit||60)-5?btn("increase","增加调用额度"):"")+(p.days?btn("extend","续期 "+p.days+" 天"):"")+(!p.agent?btn("settings","旧版 API 连接"):"")+'</div></section>'+
       '<section id="cloudSettings" class="drawerGroup settingSection groupSettings"></section>'+
@@ -1864,8 +1929,90 @@ const actions = {
       effortSel.onchange=()=>{renderTrigger();if(!panel.hidden)renderEffortBar();};
       if(locked)trigger.disabled=true;
     }
-    if(locked) for(const el of modal.querySelectorAll("[id^=role-],[id^=model-],[id$=-effort],[data-helper],[data-helper-model],#retries,#preference,[data-retry-delta]")) el.disabled=true;
-    modal.querySelector("#form").addEventListener("click",e=>{if(!e.composedPath().some(el=>el instanceof Element&&el.classList.contains("roleSetting"))){modal.querySelectorAll(".rolePicker").forEach(el=>el.hidden=true);modal.querySelectorAll(".roleTrigger").forEach(el=>el.setAttribute("aria-expanded","false"));}});
+    if(locked){
+      modal.querySelector(".agentConfigSection")?.classList.add("isRoleLocked");
+      for(const el of modal.querySelectorAll("[id^=role-],[id^=model-],[id$=-effort],[data-helper],[data-helper-trigger],[data-helper-search],#retries,#preference,[data-retry-delta]")) el.disabled=true;
+    }
+    const renderHelperMenu=(aId)=>{
+      const item=modal.querySelector('[data-helper-item="'+aId+'"]');
+      if(!item)return;
+      const entry=agents.find(a=>a.id===aId);
+      const set=helperSelections.get(aId)||new Set();
+      const needle=(item.querySelector("[data-helper-search]")?.value||"").trim().toLowerCase();
+      const listEl=item.querySelector("[data-helper-list]");
+      const allModels=[...(entry?.models||[])];
+      for(const m of set)if(m&&!allModels.includes(m))allModels.push(m);
+      const rows=[{id:"",name:t("跟随默认模型")},...allModels.map(m=>({id:m,name:modelDisplay(aId,m)}))].filter(x=>!needle||x.name.toLowerCase().includes(needle)||x.id.toLowerCase().includes(needle));
+      listEl.innerHTML=rows.map(x=>{
+        const on=set.has(x.id);
+        return '<button type="button" class="helperModelOpt'+(on?' isChecked':'')+'" data-helper-opt="'+esc(x.id)+'" aria-pressed="'+String(on)+'"><span class="helperOptLabel" data-user-text>'+esc(x.name)+'</span><span class="helperOptCheck" aria-hidden="true">'+(on?checkIcon:'')+'</span></button>';
+      }).join("")||'<p class="muted">'+esc(prefs.language==="en"?"No matching models":"没有匹配的模型")+'</p>';
+      const trig=item.querySelector("[data-helper-trigger]");
+      const chk=item.querySelector("[data-helper]");
+      if(chk)chk.checked=set.size>0;
+      if(trig){
+        trig.classList.toggle("isActive",set.size>0);
+        trig.querySelector(".helperTriggerLabel").textContent=helperTriggerText(aId);
+        trig.title=[...set].map(m=>m?modelDisplay(aId,m):t("默认模型")).join(" · ")||t("未启用");
+      }
+    };
+    for(const item of modal.querySelectorAll("[data-helper-item]")){
+      const aId=item.dataset.helperItem;
+      const chk=item.querySelector("[data-helper]");
+      const trig=item.querySelector("[data-helper-trigger]");
+      const menu=item.querySelector("[data-helper-menu]");
+      const searchEl=item.querySelector("[data-helper-search]");
+      renderHelperMenu(aId);
+      chk?.addEventListener("change",()=>{
+        if(locked)return;
+        const set=helperSelections.get(aId);
+        if(chk.checked){if(!set.size)set.add("");}
+        else{set.clear();menu.hidden=true;trig.setAttribute("aria-expanded","false");}
+        renderHelperMenu(aId);
+        syncDirty();
+      });
+      trig?.addEventListener("click",e=>{
+        e.stopPropagation();
+        if(locked)return;
+        const willOpen=menu.hidden;
+        modal.querySelectorAll(".helperModelMenu").forEach(m=>{m.hidden=true;});
+        modal.querySelectorAll(".helperModelTrigger").forEach(b=>b.setAttribute("aria-expanded","false"));
+        if(willOpen){
+          if(searchEl)searchEl.value="";
+          renderHelperMenu(aId);
+          menu.hidden=false;
+          trig.setAttribute("aria-expanded","true");
+        }
+      });
+      searchEl?.addEventListener("input",()=>renderHelperMenu(aId));
+      item.querySelector(".helperModelList")?.addEventListener("wheel",e=>{
+        e.preventDefault();e.stopPropagation();
+        const listEl=e.currentTarget;
+        listEl.scrollTop+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?listEl.clientHeight:1);
+      },{passive:false});
+      menu?.addEventListener("click",e=>{
+        e.stopPropagation();
+        if(locked)return;
+        const opt=e.target.closest("[data-helper-opt]");
+        if(!opt)return;
+        const val=opt.dataset.helperOpt;
+        const set=helperSelections.get(aId);
+        if(set.has(val))set.delete(val);
+        else set.add(val);
+        renderHelperMenu(aId);
+        syncDirty();
+      });
+    }
+    modal.querySelector("#form").addEventListener("click",e=>{
+      if(!e.composedPath().some(el=>el instanceof Element&&el.classList.contains("roleSetting"))){
+        modal.querySelectorAll(".rolePicker").forEach(el=>el.hidden=true);
+        modal.querySelectorAll(".roleTrigger").forEach(el=>el.setAttribute("aria-expanded","false"));
+      }
+      if(!e.composedPath().some(el=>el instanceof Element&&el.classList.contains("helperItem"))){
+        modal.querySelectorAll(".helperModelMenu").forEach(el=>el.hidden=true);
+        modal.querySelectorAll(".helperModelTrigger").forEach(el=>el.setAttribute("aria-expanded","false"));
+      }
+    });
     const refreshAvatar=()=>{
       $("#editAvatar").innerHTML=avatarMarkup(selectedAvatar);
       modal.querySelectorAll("[data-avatar-color]").forEach(el=>el.classList.toggle("chosen",el.dataset.avatarColor===selectedAvatar.color&&!selectedAvatar.photo));
@@ -1903,7 +2050,10 @@ const actions = {
       const title=$("#projectName").value.trim(),description=($("#projectDescription")?.value||"").trim(),pin=$("#pin").checked,mute=$("#mute").checked,mode=$("#runMode").value;
       const get=k=>{const o={agent:$("#role-"+k).value,model:$("#model-"+k).value};const ef=$("#"+k+"-effort")?.value;if(ef)o.effort=ef;return o;};
       const core=get("core"),dispatcher=get("dispatcher"),chat=get("chat");
-      const helpers=[...modal.querySelectorAll("[data-helper]:checked")].map(el=>({agent:el.dataset.helper,model:modal.querySelector('[data-helper-model="'+el.dataset.helper+'"]').value}));
+      const helpers=[];
+      for(const [agent,set] of helperSelections.entries()){
+        for(const model of set)helpers.push({agent,model});
+      }
       const chatStyle={length:Number($("#chatLength")?.value||1),tone:Number($("#chatTone")?.value||1)};
       return {title,description,pin,mute,mode,chatStyle,helperParallelism:Number($("#helperParallelism")?.value||2),days:Number($("#projectDays")?.value||0),avatar:{...selectedAvatar},roles:{core,dispatcher:dispatcher.agent?dispatcher:core,chat:chat.agent?chat:null,helpers,retries:Number($("#retries").value),preference:$("#preference").value}};
     };
@@ -1934,6 +2084,7 @@ const actions = {
           if(patch.roles){
             if(!next.roles.core.agent)throw Error("请选择主 Agent");
             if(!next.roles.helpers.length)throw Error("请至少选择一位临时帮手");
+            if(next.roles.helpers.length>20)throw Error("最多同时选择 20 个帮手模型");
             patch.agent=next.roles.core.agent;
           }
           if(!Object.keys(patch).length){note(t("已保存"));return false;}
@@ -2197,6 +2348,8 @@ document.addEventListener("click", async (e) => {
   const flowCard = e.target.closest("[data-flow-node]");
   if (flowCard) {
     const id = flowCard.dataset.flowNode;
+    const fold = page.querySelector('details[data-fold="flowDetails"]');
+    if (fold) fold.open = true;
     const detail = page.querySelector('.flowDetail[data-flow-detail="'+CSS.escape(id)+'"]');
     if (detail) {
       page.querySelectorAll(".flowCard.selectedNode").forEach(el => el.classList.remove("selectedNode"));

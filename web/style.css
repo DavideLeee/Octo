@@ -2525,3 +2525,172 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 .digestCard .digestCardSummary::before,.digestCard .digestCardSummary::after{content:none!important;display:none!important}
 .digestCard details.digestExpand>summary{list-style:none;margin:0;border:0}
 .digestCard details.digestExpand>summary::marker{content:""}
+
+
+/* v0.9.36 — Sidebar shape status icons (Green / Red / Neutral only) */
+@keyframes octoStatusSpin { to { transform: rotate(360deg); } }
+#list .listFlags .dot.statusIcon {
+  width: 15px; height: 15px;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  overflow: visible;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  font-style: normal;
+}
+#list .listFlags .dot.statusIcon svg { width: 15px; height: 15px; display: block; overflow: visible; color: inherit; }
+#list .listFlags .dot.statusIcon.running { color: #3fb950; }
+#list .listFlags .dot.statusIcon.running svg { animation: octoStatusSpin 1.05s linear infinite; }
+#list .listFlags .dot.statusIcon.done,
+#list .listFlags .dot.statusIcon.done.isDoneUnread { color: #3fb950; }
+#list .listFlags .dot.statusIcon.error,
+#list .listFlags .dot.statusIcon.waiting,
+#list .listFlags .dot.statusIcon.paused { color: #e5534b; }
+#list .listFlags .dot.statusIcon.pausing,
+#list .listFlags .dot.statusIcon.queued,
+#list .listFlags .dot.statusIcon.draft,
+#list .listFlags .dot.statusIcon.ended { color: #8c8f96; }
+[data-theme=light] #list .listFlags .dot.statusIcon.running,
+[data-theme=light] #list .listFlags .dot.statusIcon.done,
+[data-theme=light] #list .listFlags .dot.statusIcon.done.isDoneUnread { color: #2b9348; }
+[data-theme=light] #list .listFlags .dot.statusIcon.error,
+[data-theme=light] #list .listFlags .dot.statusIcon.waiting,
+[data-theme=light] #list .listFlags .dot.statusIcon.paused { color: #d64545; }
+[data-theme=light] #list .listFlags .dot.statusIcon.pausing,
+[data-theme=light] #list .listFlags .dot.statusIcon.queued,
+[data-theme=light] #list .listFlags .dot.statusIcon.draft,
+[data-theme=light] #list .listFlags .dot.statusIcon.ended { color: #7a7e86; }
+@media (prefers-reduced-motion: reduce) {
+  #list .listFlags .dot.statusIcon.running svg { animation: none; }
+}
+
+/* v0.9.36 — Plan flowchart front-and-center + helper Harness · Model badge */
+.panel.standalone .digestPage:has(.planFlowHero) { max-width: 900px; }
+.planFlowHero { margin-bottom: 14px; }
+.planFlowHero .digestHeadRow { margin-bottom: 12px; }
+.planFlowHero .digestLead { margin: 0 0 14px; }
+.flowExecutor {
+  margin-top: 4px;
+  font-size: calc(10.5px * var(--flow-scale, 1));
+  line-height: 1.3;
+  color: var(--octo-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--octo-ink) 6%, transparent);
+  width: fit-content;
+  max-width: 100%;
+}
+.flowExecutor.isObserved {
+  color: var(--octo-ink);
+  background: color-mix(in srgb, var(--octo-accent) 16%, transparent);
+}
+.flowDetailsFold { margin-top: 12px; }
+
+/* v0.9.36 — Sub Agents multi-model checkmark dropdown & locked running state */
+#modal.drawer .sectionCaptionRow {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px;
+}
+#modal.drawer .sectionCaptionRow .settingCaption {
+  margin: 0;
+  color: var(--octo-muted);
+  font-size: calc(11.5px * var(--font-scale, 1));
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+.flowEdgeLabel {
+  paint-order: stroke;
+  stroke: var(--octo-bg, #18181a);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+[data-theme=light] .flowEdgeLabel {
+  stroke: #fafafa;
+}
+.lockedBadge {
+  font-size: calc(10.5px * var(--font-scale, 1));
+  padding: 2px 8px; border-radius: 999px;
+  color: var(--octo-muted);
+  background: color-mix(in srgb, var(--octo-ink) 8%, transparent);
+  border: 1px solid var(--octo-line);
+}
+#modal.drawer .helperSection.isLockedSection .helperItem,
+#modal.drawer .agentConfigSection.isRoleLocked .roleSetting {
+  opacity: 0.45;
+  filter: grayscale(0.35);
+  pointer-events: none;
+  cursor: not-allowed;
+}
+#modal.drawer .helperSection.isLockedSection .helperModelTrigger,
+#modal.drawer .helperSection.isLockedSection .helperCheckLabel {
+  cursor: not-allowed;
+}
+.helperItem { margin: 4px 0; }
+#modal.drawer .helperItem .helperRow {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 34px; padding: 3px 0;
+}
+.helperCheckLabel {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  font-size: calc(12px * var(--font-scale, 1)); color: var(--octo-ink); flex: none;
+}
+.helperCheckLabel input[type=checkbox] { accent-color: var(--octo-accent); margin: 0; }
+.helperHarnessIcon { width: 15px; height: 15px; display: grid; place-items: center; flex: none; }
+.helperHarnessIcon .harnessSvg { width: 14px; height: 14px; }
+.helperHarnessName { white-space: nowrap; }
+#modal.drawer .helperModelTrigger {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 6px;
+  min-width: 132px; max-width: 196px; height: 30px; padding: 0 9px;
+  border-radius: 8px; border: 1px solid #3c3c3f; background: #242426;
+  color: #9e9fa6; font-size: calc(11.5px * var(--font-scale, 1));
+  transition: border-color .14s, background .14s, color .14s;
+}
+#modal.drawer .helperModelTrigger.isActive { color: #ececf0; }
+#modal.drawer .helperModelTrigger:hover:not(:disabled) { border-color: #55565c; background: #2a2a2d; }
+#modal.drawer .helperModelTrigger[aria-expanded="true"] { border-color: #6b6c73; background: #2a2a2d; }
+#modal.drawer .helperModelTrigger[aria-expanded="true"] .roleChevron { transform: rotate(180deg); }
+.helperTriggerLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.helperModelMenu {
+  margin: 4px 0 8px 22px; border: 1px solid #343438; border-radius: 10px;
+  background: #171718; box-shadow: 0 12px 32px rgba(0, 0, 0, .48); overflow: hidden;
+}
+.helperSearchWrap {
+  display: flex; align-items: center; gap: 7px; padding: 7px 10px;
+  border-bottom: 1px solid #2a2a2d; color: #7e8087;
+}
+.helperSearchWrap svg { width: 13px; height: 13px; flex: none; opacity: .8; }
+#modal.drawer .helperModelSearch {
+  flex: 1; min-width: 0; border: 0 !important; background: transparent !important;
+  color: #efefef; padding: 0 !important; margin: 0; height: 18px;
+  font-size: calc(11.5px * var(--font-scale, 1)); outline: none; box-shadow: none;
+}
+.helperModelList {
+  max-height: 186px; overflow-y: auto; padding: 5px; display: flex; flex-direction: column; gap: 2px;
+  scrollbar-width: thin; scrollbar-color: #3d3d42 transparent;
+}
+#modal.drawer .helperModelOpt {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; padding: 6px 9px; border: 0; border-radius: 7px; background: transparent;
+  color: #dcdde2; font-size: calc(11.5px * var(--font-scale, 1)); text-align: left;
+  transition: background .12s, color .12s;
+}
+#modal.drawer .helperModelOpt:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+#modal.drawer .helperModelOpt.isChecked { background: #2c2c30; color: #fff; }
+.helperOptLabel { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.helperOptCheck { width: 15px; height: 15px; flex: none; display: grid; place-items: center; color: #e2e3e8; }
+[data-theme=light] #modal.drawer .helperModelTrigger { background: #f5f5f7; border-color: #d5d6db; color: #787a82; }
+[data-theme=light] #modal.drawer .helperModelTrigger.isActive { color: #1d1e20; }
+[data-theme=light] #modal.drawer .helperModelTrigger:hover:not(:disabled),
+[data-theme=light] #modal.drawer .helperModelTrigger[aria-expanded="true"] { background: #eeeef1; border-color: #b9bbc2; }
+[data-theme=light] .helperModelMenu { background: #fff; border-color: #d9dae0; box-shadow: 0 12px 30px rgba(0, 0, 0, .12); }
+[data-theme=light] .helperSearchWrap { border-color: #ececf0; }
+[data-theme=light] #modal.drawer .helperModelSearch { color: #1d1e20; }
+[data-theme=light] #modal.drawer .helperModelOpt { color: #2a2b30; }
+[data-theme=light] #modal.drawer .helperModelOpt:hover { background: #f4f5f7; color: #141517; }
+[data-theme=light] #modal.drawer .helperModelOpt.isChecked { background: #eceef2; color: #141517; }
+[data-theme=light] .helperOptCheck { color: #222326; }

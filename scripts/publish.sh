@@ -71,12 +71,12 @@ gh release create "v$VERSION" "$DMG_ASSET" "$DMG_ASSET.sha256" "$ASSET" "$ASSET.
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- Done and Plan cards now show timestamps and expand to the full text; Project activity opens straight from Done.
-- Three-stop sliders for report length and technical depth (Plain · Balanced · Technical).
-- Smaller, tidier agent picker with official harness icons.
-- Agent auto-updaters are disabled while Octo runs them, so macOS no longer warns that Octo is modifying other apps.
-- Plan route, legends and model labels are fully localized in English.
-- New English README and development checklist.
+- **Chat Agent as Core Relay**: Slash commands (`/start`, `/steer`, `/stop`, `/restart`, `/end`) are now visibly relayed through Chat Agent with immediate confirmation in Chat plus a follow-up confirmation once Core adopts your `/steer` changes. Ordinary conversation remains isolated from Core.
+- **Unmistakable Sidebar Status Icons**: Replaced ambiguous Morandi dots with crisp Green / Red / Neutral shape icons (spinning green loader for running, green checkmark for completed, filled green badge for unread completion, red `!` for errors/attention, red `⏸` for paused).
+- **Flowchart Front & Center in Plan**: Opening Plan displays the live interactive workflow flowchart directly at the top, and every node shows both the business role and the actual helper Harness & Model (e.g. `Codex · GPT-6.3-Astra`).
+- **Multi-Model Sub Agents per Harness**: Select multiple models under the same Harness using a checkmark multi-select dropdown that stays open while picking.
+- **Locked Sub Agents While Running**: Running projects visually grey out and disable the Sub Agents section with a clear running-lock indicator alongside Core/Dispatcher/Chat settings.
+- **Website Refresh**: Softened Morandi Jelly hover/click motion on https://octodesk.cn while keeping the gentle idle breathing intact.
 
 #### Downloads
 - **macOS (Apple Silicon)**: \`Octo-$VERSION-macos-arm64.dmg\` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

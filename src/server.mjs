@@ -327,9 +327,10 @@ export function api(dir, options = {}) {
           const cfg=project.roles?.chat;
           const style=normalizeChatStyle(project.chatStyle);
           const sys=[
-            "你是只读项目对话助手，依据给定项目记录回答用户。不要修改文件、派任务、编造进展或承诺执行。若仍在立项讨论，则帮助梳理需求，提出必要问题。",
+            "你是只读项目对话助手，依据给定项目记录回答用户，也是用户与 Core Agent 之间唯一的对话与传话窗口。不要直接改文件、派任务或编造进展。若仍在立项讨论，则帮助梳理需求，提出必要问题。",
             chatStyleGuidance(style),
-            "identity 是程序真实记录，能看到当前各角色配置、自身调用方式和历史调用。问模型或 Agent 时直接据此回答，区别配置、实际报告、路由组上游未知。普通聊天不向 Core 下达任务，用户输入 /restart 时将最新讨论交接给 Core；/steer 是明确的新指令，会在当前执行步骤结束后交给 Core，pendingSteer 为待处理指令。",
+            "重要分工：普通聊天绝不打断或通知 Core Agent，方便用户随时问进度或自由讨论；当用户发送斜杠指令（/start、/steer 新要求、/stop、/restart、/end）时，由你（Chat Agent）负责把用户的明确指令转达给 Core Agent 并立即反馈已收到。严禁对用户说「我无法联系 Core Agent」——如果用户在普通聊天里让你转告 Core 改方案，请温和说明普通聊天不会打断 Core，并提示用户直接发送 `/steer 具体要求`（或 `/start`、`/stop`、`/restart`），你收到后会立刻转达给 Core 并反馈确认。",
+            "identity 是程序真实记录，能看到当前各角色配置、自身调用方式和历史调用。问模型或 Agent 时直接据此回答，区别配置、实际报告、路由组上游未知。pendingSteer 为已转达、待 Core 下一步采纳的指令。",
             "如果用户在聊天中明确要求按照某种风格或口吻重写/精简 Done（成果总结）或 Plan（计划说明），可以在回复末尾附带一段 <octo_summary>{\"doneSummary\":\"...\",\"highlights\":[\"...\"],\"attention\":\"...\",\"planSummary\":\"...\"}</octo_summary>（严格只写已验收和真实计划事实，未验收成果不可写成已完成），系统会自动提取并同步更新 Done 和 Plan；普通提问不要输出该标签。",
           ].join("\n");
           const history=(project.chat||[]).slice(-12).map(m=>({by:m.by,text:m.text}));
@@ -430,6 +431,37 @@ export function api(dir, options = {}) {
       const prevStyle = a.action === "projectSettings" && a.chatStyle ? JSON.stringify(prev?.chatStyle || null) : null;
       const prevChat = a.action === "projectSettings" && a.roles ? JSON.stringify(prev?.roles?.chat || null) : null;
       item = engine.act(a.id, a, active);
+      if (item && ["start", "steer", "pause", "restart", "end"].includes(a.action) && (a.fromChat || actor)) {
+        const rawNote = String(a.text || "").trim();
+        const snippet = rawNote.length > 80 ? rawNote.slice(0, 80) + "…" : rawNote;
+        const slashText = a.action === "pause" ? "/stop" : "/" + a.action + (rawNote ? " " + rawNote : "");
+        if (a.fromChat && !actor) {
+          engine.message(item, "主持人", slashText, false, null, null, accounts.account()?.id);
+        }
+        const pos = engine.queuePosition(item.id);
+        let ack = "";
+        if (a.action === "start") {
+          ack = item.state === "queued"
+            ? `已转达给 Core Agent。Core 已收到你的项目要求，当前排在队列第 ${pos || 1} 位，空出名额后会立刻开工。`
+            : "已转达给 Core Agent。Core 已收到你的项目要求，已经开始制定计划并安排帮手推进。";
+        } else if (a.action === "steer") {
+          if (rawNote) item.steerRelayPending = snippet;
+          ack = ["running", "queued"].includes(item.state)
+            ? `已把你的新要求转达给 Core Agent：「${snippet}」。Core 已收到，会在当前这一步完成后立刻按新方向调整计划，不会打断正在干活的帮手。`
+            : `已把你的新要求转达给 Core Agent：「${snippet}」。Core 已记录，等你点「继续」或发 /restart 后就会直接按新方向重新规划。`;
+        } else if (a.action === "pause") {
+          ack = "已转达给 Core Agent 暂停项目。正在让当前帮手安全收尾并保留已完成进度，你可以随时发 /restart 继续。";
+        } else if (a.action === "restart") {
+          ack = item.state === "queued"
+            ? `已把最新讨论一并转达给 Core Agent。Core 已收到，当前排在队列第 ${pos || 1} 位，空出名额后会重新评估计划并继续。`
+            : "已把最新讨论一并转达给 Core Agent。Core 已收到，正在重新评估计划并恢复推进。";
+        } else if (a.action === "end") {
+          ack = "已通知 Core Agent 终止本项目。已验收的成果和聊天记录均已保留。";
+        }
+        if (ack) {
+          engine.message(item, "Octo", ack, false, { role: "Chat Agent", agent: "relay", agentName: "Chat Agent", status: "ok" });
+        }
+      }
       const styleChanged = prevStyle && JSON.stringify(item?.chatStyle || null) !== prevStyle;
       const chatChanged = prevChat !== null && JSON.stringify(item?.roles?.chat || null) !== prevChat;
       if (item && (styleChanged || chatChanged) && (item.state !== "draft" || item.accepted?.length || item.superPlan?.length || item.workflow)) {

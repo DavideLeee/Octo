@@ -295,6 +295,11 @@ export async function superStep(e,p,s,signal) {
     if(clip(o.planSummary,4000))p.corePlanSummary={text:clip(o.planSummary,4000),time:now(),decision:o.decision};
     // Do not drop handoff until Core actually incorporated the confirmed requirements.
     if(p.chatHandoff&&Array.isArray(o.confirmedRequirements)&&o.confirmedRequirements.length){p.lastChatHandoff=p.chatHandoff;delete p.chatHandoff;}
+    if(p.steerRelayPending&&!(p.pendingUpdate?.length)){
+      const relayed=p.steerRelayPending;
+      delete p.steerRelayPending;
+      e.message(p,"Octo","Core Agent 已收到并采纳你的新要求（「"+relayed+"」），已按新方向更新接下来的计划（可在 Plan 查看）。",false,{role:"Chat Agent",agent:"relay",agentName:"Chat Agent",status:"ok"});
+    }
 
     const reason=clip(o.reason,1800);
     const recordDecision=()=>{
