@@ -71,7 +71,7 @@ gh release create "v$VERSION" "$DMG_ASSET" "$DMG_ASSET.sha256" "$ASSET" "$ASSET.
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Project Details Drawer Polish**: Fixed the square focus outline appearing around the project avatar when opening the details drawer, removed the redundant Project Name sub-label, and fixed pressing Enter in the project name or description field so it cleanly exits editing instead of opening the workspace folder picker (added explicit \`type=button\` to action buttons inside forms).
+- **Cleaner Project Details Drawer**: Removed redundant Project Activity link, call counter text, Detect Agents button, and legacy Select Materials button from Project Details (Project Activity is already one click away in Done, call budget stays in the bottom activity bar, and Local Agents lives in the left rail).
 
 #### Downloads
 - **macOS (Apple Silicon)**: \`Octo-$VERSION-macos-arm64.dmg\` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.
