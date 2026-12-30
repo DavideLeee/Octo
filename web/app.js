@@ -233,8 +233,8 @@ function avatarFor(project){
 }
 function avatarTiming(seed){
   const h=[...String(seed||"")].reduce((acc,ch)=>((acc*31+ch.charCodeAt(0))&0x7fffffff),7);
-  const period=(7.6+(h%29)*0.11).toFixed(2);
-  const delay=(-((h*17)%920)/100).toFixed(2);
+  const period=(4.8+(h%23)*0.08).toFixed(2);
+  const delay=(-((h*17)%640)/100).toFixed(2);
   return {period,delay};
 }
 function avatarKey(a){

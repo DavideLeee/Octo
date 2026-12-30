@@ -56,7 +56,7 @@ test('bubbles rise serenely and the reef seabed renders at the bottom',()=>{
  const topEdges=edges.length;
  frame(51);
  const after=dots.filter(d=>d[2]===2.1).at(-1)[1];
- assert.ok(Math.abs(before-after-800*0.0000052*50)<1e-6);
+ assert.ok(Math.abs(before-after-800*0.000011*50)<1e-6);
  bottom();frame(101);
  assert.ok(edges.length>topEdges,'footer reef seabed contours should draw at bottom');
 });
