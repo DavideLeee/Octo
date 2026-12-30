@@ -247,3 +247,60 @@ test('deleting autoSync-linked projects unlinks cloud online/offline, supports t
  await owner({action:'collabSync'});
  await assert.rejects(()=>Promise.resolve().then(()=>owner({action:'deleteProject',id:p3.id})),/已交接至其他主机|已冻结或转移/);
 });
+
+test('batch deleteProjects deletes multiple synced projects, unlinks cloud, preserves files, and reports partial failures cleanly',async t=>{
+ const {writeFileSync,existsSync}=await import('node:fs');
+ const origin='http://127.0.0.1:8787',mail=new Map();
+ const service=createAuthService({origin,secret:'relay-batch-secret-not-a-real-key-12345',relayEnabled:true,sendEmail:async({email,code})=>mail.set(email,code)});
+ const root=mkdtempSync(join(tmpdir(),'octo-batch-del-test-'));
+ t.after(()=>{service.close();rmSync(root,{recursive:true,force:true});});
+ const fetcher=(url,init)=>service.handle(new Request(url,init),'fixture');
+ async function desktop(name,email){
+  const dir=join(root,name),d=api(dir,{relayAuto:true,deviceName:name,catalog:[{id:'codex',ready:true,models:[]}],accountOptions:{fetcher},wait:1});t.after(()=>d.close());
+  await d({action:'accountConfig',origin});const start=await d({action:'accountStart'});
+  const page=await service.handle(new Request(start.url)),html=await page.text(),cookie=page.headers.get('set-cookie').split(';')[0],csrf=html.match(/name="csrf" value="([^"]+)"/)[1],id=new URL(start.url).searchParams.get('session');
+  const form=(path,body)=>service.handle(new Request(origin+path,{method:'POST',headers:{origin,cookie,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({id,csrf,...body})}));
+  assert.equal((await form('/login/email',{email})).status,200);assert.equal((await form('/login/verify',{code:mail.get(email)})).status,200);
+  await d({action:'accountPoll'});await d({action:'collabSync'});return d;
+ }
+ const owner=await desktop('Owner Mac','batch-owner@example.test');
+ const peer=await desktop('Peer Mac','batch-peer@example.test');
+ const p1=owner({action:'new',title:'Batch One',goal:'G1',draft:true,agent:'codex',folder:root}).project;
+ const p2=owner({action:'new',title:'Batch Two',goal:'G2',draft:true,agent:'codex',folder:root}).project;
+ const p3=owner({action:'new',title:'Batch Handoff',goal:'G3',draft:true,agent:'codex',folder:root}).project;
+ const p4=owner({action:'new',title:'Batch Keep',goal:'G4',draft:true,agent:'codex',folder:root}).project;
+ const keepFile=join(p1.workspace.folder,'artifact.txt');writeFileSync(keepFile,'ok');
+ let synced=await owner({action:'collabSync'});
+ assert.equal(synced.projects.length,4);
+
+ // Put p3 into offering state so it cannot be deleted
+ const c3=synced.projects.find(x=>x.localId===p3.id);
+ await owner({action:'collabInvite',project:c3.id,email:'batch-peer@example.test'});
+ await peer({action:'collabAccept',project:c3.id});
+ const details=(await owner({action:'collabGet',project:c3.id})).project;
+ const peerDev=details.devices.find(d=>d.name==='Peer Mac');
+ await owner({action:'collabOffer',local:p3.id,target:peerDev.id});
+
+ // Batch delete p1, p2, p3 (duplicate p1 ignored) -> p1 & p2 deleted, p3 fails cleanly, p4 untouched
+ const res=await owner({action:'deleteProjects',ids:[p1.id,p2.id,p1.id,p3.id]});
+ assert.deepEqual(res.deleted,[p1.id,p2.id]);
+ assert.equal(res.failed.length,1);
+ assert.equal(res.failed[0].id,p3.id);
+ assert.match(res.failed[0].error,/正在交接主机/);
+ assert.equal(owner({action:'get',id:p1.id}).project,null);
+ assert.equal(owner({action:'get',id:p2.id}).project,null);
+ assert.equal(owner({action:'get',id:p3.id}).project.id,p3.id);
+ assert.equal(owner({action:'get',id:p4.id}).project.id,p4.id);
+ assert.equal(existsSync(keepFile),true);
+
+ synced=await owner({action:'collabSync'});
+ assert.equal(synced.projects.some(x=>x.localId===p1.id||x.localId===p2.id),false);
+ assert.equal(synced.projects.some(x=>x.localId===p4.id),true);
+
+ // Trash contains both deleted projects and restoring p2 succeeds
+ const trash=owner({action:'projectTrash'}).items;
+ assert.ok(trash.some(x=>x.id===p1.id));
+ assert.ok(trash.some(x=>x.id===p2.id));
+ owner({action:'projectTrash',restore:p2.id});
+ assert.equal(owner({action:'get',id:p2.id}).project.id,p2.id);
+});

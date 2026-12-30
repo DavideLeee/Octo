@@ -2156,3 +2156,45 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 .digestPage details[data-fold]>summary{cursor:pointer;color:var(--octo-muted);padding:12px 0 3px;font-size:.91em}
 .digestPage details[data-fold]>summary:hover{color:var(--octo-ink)}
 .digestPage details[data-fold][open]>summary{margin-bottom:14px}
+
+/* Gmail-style multi-select batch delete */
+#batchToggle{flex:none;display:grid;place-items:center;width:25px;height:25px;padding:4px;border-radius:50%;border:1px solid #818181;background:transparent;color:#bbb;cursor:pointer;box-shadow:none;transition:background .15s,border-color .15s,color .15s}
+#batchToggle:hover{background:#484848;border-color:#aaa;color:#fff}
+#batchToggle.isSelectActive{background:rgba(255,255,255,.16);border-color:#d2d0ca;color:#fff}
+#batchToggle svg{width:14px;height:14px;stroke-width:1.75}
+#batchToggle[hidden]{display:none!important}
+[data-theme=light] #batchToggle{border-color:#c8cacf;color:#555}
+[data-theme=light] #batchToggle:hover{background:#e4e5e8;border-color:#989ba3;color:#222}
+[data-theme=light] #batchToggle.isSelectActive{background:#2c2d30;border-color:#2c2d30;color:#fff}
+
+.batchBar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;border-bottom:1px solid #3c3c3c;background:#2a2a2a;font-size:calc(12px * var(--font-scale,1));color:#d0d0d0;flex:none}
+.batchBar[hidden]{display:none!important}
+.batchAllBtn{display:inline-flex;align-items:center;gap:7px;padding:4px 6px;border:0;border-radius:7px;background:transparent;color:inherit;font-size:inherit;cursor:pointer;white-space:nowrap}
+.batchAllBtn:hover:not(:disabled){background:rgba(255,255,255,.08)}
+.batchAllBtn:disabled{opacity:.45;cursor:not-allowed}
+.batchActions{display:inline-flex;align-items:center;gap:4px;flex:none}
+.batchDeleteBtn{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:7px;border:1px solid rgba(232,126,120,.4);background:rgba(232,126,120,.14);color:#f3a39d;font-size:calc(12px * var(--font-scale,1));font-weight:530;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,opacity .15s}
+.batchDeleteBtn svg{width:13px;height:13px;stroke-width:1.8}
+.batchDeleteBtn:hover:not(:disabled){background:rgba(232,126,120,.26);border-color:rgba(232,126,120,.65);color:#ffd0cc}
+.batchDeleteBtn:disabled{opacity:.36;cursor:not-allowed}
+.batchCancelBtn{padding:4px 7px!important;font-size:calc(12px * var(--font-scale,1))!important;white-space:nowrap}
+
+.batchCheck{flex:none;width:17px;height:17px;border-radius:5px;border:1.5px solid #727477;background:transparent;display:grid;place-items:center;font-size:11px;font-weight:700;line-height:1;color:transparent;transition:background .12s,border-color .12s,color .12s}
+.batchCheck.isChecked,.batchCheck.isPartial{background:#d7d4cd;border-color:#d7d4cd;color:#1e1e1e}
+
+#list.isSelectMode button.selectRow{gap:9px;padding-left:9px}
+#list.isSelectMode button.selectRow.isSelected{background:rgba(255,255,255,.095);box-shadow:inset 3px 0 #d7d4cd}
+#list.isSelectMode button.selectRow.isSelectDisabled{opacity:.48;cursor:not-allowed}
+#list.isSelectMode button.selectRow.isSelectDisabled .batchCheck{border-style:dashed;opacity:.6}
+
+[data-theme=light] .batchBar{background:#eff0f2;border-color:#dcdde0;color:#2c2d30}
+[data-theme=light] .batchAllBtn:hover:not(:disabled){background:rgba(0,0,0,.055)}
+[data-theme=light] .batchCount{color:#66686e}
+[data-theme=light] .batchDeleteBtn{border-color:rgba(185,62,61,.32);background:rgba(185,62,61,.09);color:#b03534}
+[data-theme=light] .batchDeleteBtn:hover:not(:disabled){background:rgba(185,62,61,.16);border-color:rgba(185,62,61,.55);color:#912120}
+[data-theme=light] .batchCheck{border-color:#9b9ea5}
+[data-theme=light] .batchCheck.isChecked,[data-theme=light] .batchCheck.isPartial{background:#2d2f33;border-color:#2d2f33;color:#fff}
+[data-theme=light] #list.isSelectMode button.selectRow.isSelected{background:#dfe2e6;box-shadow:inset 3px 0 #2d2f33}
+
+.batchPreviewList{margin:10px 0 12px;padding-left:18px;max-height:170px;overflow:auto;display:grid;gap:5px;font-size:calc(13px * var(--font-scale,1));line-height:1.5}
+.batchPreviewList li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -191,6 +191,31 @@ export function api(dir, options = {}) {
       }
       return {items:readdirSync(folder).filter(f=>/^[a-zA-Z0-9-]+\.json$/.test(f)).flatMap(f=>{try{const p=JSON.parse(readFileSync(join(folder,f),"utf8"));return [{id:p.id,title:p.title}];}catch{return [];}})};
     }
+    if(a.action==="deleteProjects"){
+      if(!Array.isArray(a.ids)||!a.ids.length)throw Error("请先选择要删除的项目");
+      const unique=[...new Set(a.ids.filter(v=>typeof v==="string"&&v.trim()))].slice(0,200);
+      if(!unique.length)throw Error("请先选择要删除的项目");
+      return (async()=>{
+        const deleted=[],failed=[];
+        const folder=join(dir,".trash");mkdirSync(folder,{recursive:true,mode:0o700});
+        for(const id of unique){
+          const p=engine.items.get(id);
+          if(!p){failed.push({id,title:id,error:"找不到项目"});continue;}
+          if(engine.running.has(p.id)||engine.queue.has(p.id)||conversations.has(p.id)||["running","pausing","queued"].includes(p.state)){
+            failed.push({id:p.id,title:p.title,error:"请先暂停项目并等待所有回复完成"});continue;
+          }
+          try{
+            if(collab?.linkFor(p.id))await collab.unlinkForDelete(p.id);
+            rooms.get(p.id)?.stop();rooms.delete(p.id);
+            renameSync(join(dir,p.id+".json"),join(folder,p.id+".json"));engine.items.delete(p.id);
+            deleted.push(p.id);
+          }catch(e){
+            failed.push({id:p.id,title:p.title,error:e.message||String(e)});
+          }
+        }
+        return {deleted,failed};
+      })();
+    }
     if(["projectMeta","deleteProject","browserTranscript"].includes(a.action)){
       const p=engine.items.get(a.id);if(!p)throw Error("找不到项目");
       if(a.action==="projectMeta"){

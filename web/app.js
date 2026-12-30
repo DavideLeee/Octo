@@ -143,6 +143,8 @@ const logIcon = icon("M4 6h16M4 12h16M4 18h10");
 const pencil = icon("M4 16 16 4l4 4L8 20H4zM13 7l4 4");
 const eye = icon("M3 12Q12-1 21 12Q12 25 3 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0");
 const plus = icon("M5 12h14M12 5v14");
+const selectModeIcon = icon("M8.5 12.2 11 14.7 15.8 9.6M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z");
+const trashIcon = icon("M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3");
 const mascot = `<svg class="mascot" viewBox="0 0 184 104" aria-hidden="true">
 <defs><linearGradient id="body" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#9986f6"/><stop offset="1" stop-color="#6344c7"/></linearGradient></defs>
 <ellipse cx="97" cy="94" rx="71" ry="6" fill="#ebe5fc"/>
@@ -177,6 +179,7 @@ const top = (title, extra = "") =>
 $("#railBrand").innerHTML = mark;
 $("#brand").innerHTML = "Octo";
 $("#new").innerHTML = plus;
+if($("#batchToggle"))$("#batchToggle").innerHTML = selectModeIcon;
 $("#search").oninput = () => sidebar();
 // Resize only the project column; leave the row height and toolbar intact.
 const divider=$("#projectDivider"), projectColumn=document.querySelector("aside");
@@ -307,7 +310,7 @@ Object.assign(dictionary,{"给项目起个名字":"Name your project","项目文
 Object.assign(dictionary,{"开启群聊":"Enable group chat","同一可信局域网内可通过链接加入。连接未加密，不共享旧聊天及项目文件。":"Anyone with the link on a trusted local network can join. Unencrypted; earlier chats and project files are not shared.","局域网地址":"Local network address","未检测到可用的局域网地址。":"No local network address available.","名单来自发言记录，并非实时在线状态。":"Members shown have sent messages; this is not an online-status list.","正在开启":"Starting…","分享中":"Sharing","无法开启，请检查本地网络权限":"Could not start. Check local network permissions.","成员":"Members","曾发言":"Has chatted","主持人":"Host","邀请链接":"Invite link","复制链接":"Copy link"});
 Object.assign(dictionary,{"登录":"Sign in","退出登录":"Sign out","未登录":"Not signed in","账户服务":"Account service","配置账户服务":"Configure account service","账户服务地址":"Account service URL","尚未配置":"Not configured","在浏览器中登录":"Sign in in browser","再次打开浏览器":"Open browser again","等待浏览器授权…":"Waiting for browser authorization…","在浏览器中核对授权码":"Match this code in your browser","登录已完成":"Signed in","登录已过期，请重试。":"Sign-in expired. Try again.","账户服务暂时不可用，显示上次验证的账户。":"Offline · last verified account","本机已退出，远程会话暂未撤销。":"Signed out locally; remote session was not revoked.","本地项目无需登录即可使用。":"Local projects remain available without an account.","电子邮箱":"Email","登录方式":"Sign-in method","配置服务后即可使用浏览器授权登录。":"Configure the account service to sign in through your browser.","授权服务不可用，请检查配置。":"Account service unavailable. Check configuration."});
 Object.assign(dictionary,{"跨网络群聊":"Group chat","局域网群聊":"LAN chat","加入项目":"Join project","拒绝邀请":"Decline invitation","共享项目":"Shared project","主机":"Host","主机在线":"Host online","主机离线，消息将等待主机上线":"Host offline · commands will wait","邀请同事邮箱":"Invite by Octo email","邀请":"Invite","交接主机":"Transfer host","取消交接":"Cancel transfer","接管项目":"Accept host transfer","等待同事确认接管":"Waiting for the destination host","待接受":"Invited","移除":"Remove","关闭群聊":"Disable group chat","请先登录 Octo 账户":"Sign in to Octo first"});
-Object.assign(dictionary,{"手机远程控制":"Mobile remote","复制链接":"Copy link","打开手机工作台":"Open mobile workspace","汇报篇幅":"Report length","专业程度":"Technical depth","简短":"Brief","适中":"Balanced","详尽":"Detailed","大白话":"Plain talk","商务":"Business","专业":"Technical","同步控制 Chat 对话及 Done / Plan 的汇报口吻（默认最简大白话）":"Applies to Chat replies and Done / Plan summaries (defaults to brief plain talk)","保存":"Save","未修改":"No changes","有未保存的修改":"Unsaved changes","还有未保存的修改":"Unsaved changes","你修改了项目设置，是否保存后再关闭？":"You have unsaved changes. Save before closing?","继续编辑":"Keep editing","不保存":"Discard","时区":"Time zone","跟随系统":"System default","项目简介":"Description","暂无项目简介":"No description","添加一句项目简介，将显示在左侧列表":"Add a short summary shown in the sidebar","官方网站":"Website","收到群聊邀请":"Group chat invitation","当前时间":"Current time","基础设置":"General","运行与资源":"Execution & limits","最大返工次数":"Max rework rounds","项目内并行帮手":"Parallel helpers","减少返工次数":"Decrease rework rounds","增加返工次数":"Increase rework rounds"});
+Object.assign(dictionary,{"手机远程控制":"Mobile remote","复制链接":"Copy link","打开手机工作台":"Open mobile workspace","汇报篇幅":"Report length","专业程度":"Technical depth","简短":"Brief","适中":"Balanced","详尽":"Detailed","大白话":"Plain talk","商务":"Business","专业":"Technical","同步控制 Chat 对话及 Done / Plan 的汇报口吻（默认最简大白话）":"Applies to Chat replies and Done / Plan summaries (defaults to brief plain talk)","保存":"Save","未修改":"No changes","有未保存的修改":"Unsaved changes","还有未保存的修改":"Unsaved changes","你修改了项目设置，是否保存后再关闭？":"You have unsaved changes. Save before closing?","继续编辑":"Keep editing","不保存":"Discard","时区":"Time zone","跟随系统":"System default","项目简介":"Description","暂无项目简介":"No description","添加一句项目简介，将显示在左侧列表":"Add a short summary shown in the sidebar","官方网站":"Website","收到群聊邀请":"Group chat invitation","当前时间":"Current time","基础设置":"General","运行与资源":"Execution & limits","最大返工次数":"Max rework rounds","项目内并行帮手":"Parallel helpers","减少返工次数":"Decrease rework rounds","增加返工次数":"Increase rework rounds","多选管理":"Select projects","全选":"All","删除":"Delete","批量删除":"Delete selected"});
 const t=v=>prefs.language==="en"?(dictionary[v]||v):v;
 const originalText=new WeakMap(),originalAttrs=new WeakMap();
 const userDataSelector=".bubbleText,.projectTitle b,.listText b,.listText small,.projectGoal,article,.senderIdentity,.summaryMeta,.coreNarrative,.utilityProfile h2,.testResult,.identityRow,.path,#aboutStatus,.activityStrip span,.utilityRow,.planNode,.task b,.artifact span,.userMenuProfile b,[data-user-text]";
@@ -422,12 +425,13 @@ const menuItem=(action,title,id="",symbol="",danger=false,trailing="")=>'<button
 function projectMenu(id,x,y){
   const row=list.find(v=>v.id===id);if(!row)return;
   if(row.remote){showMenu(menuItem("shareProject","共享项目",id,"↗"),x,y);return;}
-  showMenu(menuItem("shareProject","共享对话",id,"↗")+menuItem("browserProject","在浏览器中打开",id,"↗")+'<hr>'+menuItem("pinProject",row.pin?"取消置顶":"置顶",id,pinIcon)+menuItem("renameProject","重命名",id,pencil)+menuItem("unreadProject",row.unread?"标为已读":"标为未读",id,"●")+'<hr>'+menuItem("removeProject","删除项目",id,"×",true),x,y);
+  showMenu(menuItem("shareProject","共享对话",id,"↗")+menuItem("browserProject","在浏览器中打开",id,"↗")+'<hr>'+menuItem("pinProject",row.pin?"取消置顶":"置顶",id,pinIcon)+menuItem("renameProject","重命名",id,pencil)+menuItem("unreadProject",row.unread?"标为已读":"标为未读",id,"●")+'<hr>'+menuItem("selectProject","多选管理",id,selectModeIcon)+menuItem("removeProject","删除项目",id,"×",true),x,y);
 }
 document.addEventListener("contextmenu",e=>{const b=e.target.closest('#list [data-do="open"]');if(b&&railView==="projects"){e.preventDefault();projectMenu(b.dataset.id,e.clientX,e.clientY);}});
 document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('[data-do="userMenu"],[data-do="projectMenu"]'))hideMenu();});
 document.addEventListener("keydown",e=>{
   if(!pop.hidden&&e.key==="Escape"){e.preventDefault();hideMenu();return;}
+  if(selectMode&&e.key==="Escape"&&!modal.open&&pop.hidden){e.preventDefault();exitSelectMode();return;}
   if(!pop.hidden&&["ArrowDown","ArrowUp"].includes(e.key)){e.preventDefault();const b=[...pop.querySelectorAll("button")],i=b.indexOf(document.activeElement);b[(i+(e.key==="ArrowDown"?1:-1)+b.length)%b.length]?.focus();return;}
   if((e.key==="ContextMenu"||(e.shiftKey&&e.key==="F10"))&&document.activeElement?.matches('#list [data-do="open"]')){e.preventDefault();const b=document.activeElement,r=b.getBoundingClientRect();projectMenu(b.dataset.id,r.right-16,r.top+12);}
   if((e.metaKey||e.ctrlKey)&&e.key===","){e.preventDefault();navigate("preferences").catch(fail);}
@@ -450,6 +454,8 @@ const settingsEnglish={general:"General",appearance:"Appearance",agents:"Agents"
 const settingsName=k=>prefs.language==="en"?settingsEnglish[k]:settingsLabels[k];
 function settingsSidebar(){
   if(!settingsLabels[settingsTab])settingsTab="general";
+  if(selectMode){selectMode=false;selectedIds.clear();lastSelectedId=null;}
+  if($("#batchBar"))$("#batchBar").hidden=true;
   $(".listHead").hidden=true;$("#list").innerHTML='<div class="settingsNav"><button data-do="projects">← '+esc(t("返回应用"))+'</button>'+Object.keys(settingsLabels).map(k=>'<button data-do="settingsTab" data-id="'+k+'" class="'+(settingsTab===k?"active":"")+'">'+esc(settingsName(k))+'</button>').join("")+'</div>';
 }
 async function renderPreferences(){
@@ -487,8 +493,43 @@ async function renderRuntimeSettings(){
   page.innerHTML='<header class="utilityHeader"><b>'+esc(t("设置"))+' / '+esc(settingsName(cat))+'</b>'+btn("projects","×","flat iconbtn")+'</header><div class="utilityPage preferencesPage"><h2>'+esc(settingsName(cat))+'</h2><section class="prefsGroup">'+body+'</section></div>';
   page.querySelectorAll("[data-runtime]").forEach(el=>el.onchange=async()=>{try{let v=el.value,k=el.dataset.runtime;if(["maxProjects","helperParallelism","callLimit","days","retries"].includes(k))v=Number(v);if(k==="keepAwake")v=v==="true";const r=await api({action:"runtimePreferences",patch:{[k]:v}});runtimePrefs=r.preferences;if(k==="defaultAgent")await renderRuntimeSettings();}catch(e){fail(e);await renderRuntimeSettings();}});
 }
+let selectMode=false,lastSelectedId=null;
+const selectedIds=new Set();
+const canSelectForDelete=x=>!!x&&!x.remote&&!["running","pausing","queued"].includes(x.state);
+function exitSelectMode(){
+  selectMode=false;selectedIds.clear();lastSelectedId=null;
+  sidebar();
+}
+function renderBatchBar(visibleRows){
+  const bar=$("#batchBar"),toggle=$("#batchToggle");
+  if(toggle){
+    toggle.hidden=railView!=="projects";
+    toggle.setAttribute("aria-pressed",String(selectMode));
+    toggle.classList.toggle("isSelectActive",selectMode);
+    toggle.title=selectMode?t("取消"):t("多选管理");
+  }
+  if(!bar)return;
+  if(!selectMode||railView!=="projects"){bar.hidden=true;bar.innerHTML="";return;}
+  const deletable=visibleRows.filter(canSelectForDelete);
+  const selectedVisible=deletable.filter(x=>selectedIds.has(x.id)).length;
+  const allSelected=deletable.length>0&&selectedVisible===deletable.length;
+  const partial=selectedVisible>0&&!allSelected;
+  const count=selectedIds.size;
+  const en=prefs.language==="en";
+  bar.hidden=false;
+  bar.innerHTML=
+    '<button type="button" class="batchAllBtn" data-do="batchSelectAll" role="checkbox" aria-checked="'+(allSelected?"true":partial?"mixed":"false")+'" '+(deletable.length?"":"disabled")+'>'+
+      '<span class="batchCheck '+(allSelected?"isChecked":partial?"isPartial":"")+'" aria-hidden="true">'+(allSelected?"✓":partial?"−":"")+'</span>'+
+      '<span>'+esc(t("全选"))+'</span>'+
+    '</button>'+
+    '<div class="batchActions">'+
+      '<button type="button" class="batchDeleteBtn" data-do="batchDelete" '+(count?"":"disabled")+' title="'+esc(t("删除"))+'">'+trashIcon+'<span>'+esc(t("删除"))+(count?" ("+count+")":"")+'</span></button>'+
+      '<button type="button" class="batchCancelBtn flat" data-do="exitSelectMode">'+esc(t("取消"))+'</button>'+
+    '</div>';
+}
 function sidebar() {
   if(railView==="preferences"){settingsSidebar();return;}
+  if(railView!=="projects"&&selectMode){selectMode=false;selectedIds.clear();lastSelectedId=null;}
   $(".listHead").hidden=false;
   const isAgents=railView==="diagnose",isMobile=railView==="mobileAccess";
   document.querySelectorAll("#rail button[data-do]").forEach(b=>{b.classList.toggle("railActive",b.dataset.do===railView);b.setAttribute("aria-pressed",String(b.dataset.do===railView));});
@@ -498,10 +539,12 @@ function sidebar() {
   $("#list").setAttribute("aria-label",isAgents?"本地 Agent":isMobile?"手机远程项目":"我的项目");
   const needle = $("#search").value.trim().toLowerCase();
   if(isAgents){
+    renderBatchBar([]);
     $("#list").innerHTML=agents.filter(a=>a.name.toLowerCase().includes(needle)).map(a=>'<button data-do="selectAgent" data-id="'+esc(a.id)+'" class="'+(chosenAgent===a.id?"active":"")+'"><span class="agentAvatar">'+monitorIcon+'</span><span class="listText"><b>'+esc(a.name)+'</b><small>'+esc(a.ready?"已检测到 · "+(a.models?.length||0)+" 个已发现模型":a.reason||"未检测到")+'</small></span><i class="dot '+(a.ready?"done":"draft")+'"></i></button>').join("")||'<p class="muted">未找到 Agent</p>';
     return;
   }
   if(isMobile){
+    renderBatchBar([]);
     const rows=localProjects.filter(x=>x.title.toLowerCase().includes(needle));
     $("#list").innerHTML=rows.map(x=>{
       const cloud=relayState.projects.find(r=>r.localId===x.id);
@@ -510,9 +553,13 @@ function sidebar() {
     }).join("")||'<p class="muted">'+(needle?"未找到相关项目":"新建项目后可在这里开启手机远程")+'</p>';
     return;
   }
+  const byId=new Map(list.map(x=>[x.id,x]));
+  for(const id of [...selectedIds]){if(!canSelectForDelete(byId.get(id)))selectedIds.delete(id);}
+  const visibleRows=list.filter((x) => x.title.toLowerCase().includes(needle));
+  renderBatchBar(visibleRows);
+  $("#list").classList.toggle("isSelectMode",selectMode);
   $("#list").innerHTML =
-    list
-      .filter((x) => x.title.toLowerCase().includes(needle))
+    visibleRows
       .map(
         (x) => {
           const desc = x.description || "";
@@ -520,6 +567,12 @@ function sidebar() {
             ? (x.sharing?"群聊已开启":"尚未开启群聊")
             : (desc || (x.remote && !x.accepted ? t("收到群聊邀请") : t("暂无项目简介")));
           const isPlaceholder = railView!=="members" && !desc && !(x.remote && !x.accepted);
+          if(selectMode){
+            const allowed=canSelectForDelete(x);
+            const checked=allowed&&selectedIds.has(x.id);
+            const tip=!allowed?(x.remote?"他人主机项目无法删除":"运行中，请先暂停后再删除"):x.title;
+            return `<button data-do="toggleSelectProject" data-id="${x.id}" role="checkbox" aria-checked="${checked}" ${allowed?"":'aria-disabled="true"'} title="${esc(tip)}" class="selectRow ${checked?"isSelected":""} ${allowed?"":"isSelectDisabled"}"><span class="batchCheck ${checked?"isChecked":""}" aria-hidden="true">${checked?"✓":""}</span>${avatarMarkup(avatarFor(x))}<div class="listText"><b>${esc(x.title)}</b><small class="${isPlaceholder?"emptyDesc":""}">${esc(subtitle)}</small></div><div class="listMeta"><small>${formatListTime(x.updated)}</small><span class="listFlags"><i class="dot ${x.state}" title="${label[x.state]}"></i></span></div></button>`;
+          }
           return `<button data-do="open" data-id="${x.id}" title="${esc(x.title)}" class="${p?.id === x.id ? "active" : ""}">${avatarMarkup(avatarFor(x))}<div class="listText"><b>${esc(x.title)}</b><small class="${isPlaceholder?"emptyDesc":""}">${esc(subtitle)}</small></div><div class="listMeta"><small>${formatListTime(x.updated)}</small><span class="listFlags">${x.unread?'<i class="unreadDot" title="Unread"></i>':""}${x.pin?'<span class="pinMarker" title="置顶">'+pinIcon+'</span>':""}${x.mute?'<span title="免打扰">⊘</span>':""}<i class="dot ${x.state}" title="${label[x.state]}"></i></span></div><span class="projectMore" data-do="projectMenu" data-id="${x.id}" title="More">···</span></button>`;
         },
       )
@@ -1351,6 +1404,65 @@ const actions = {
   pinProject:id=>{hideMenu();return metaProject(id,{pin:!list.find(x=>x.id===id)?.pin});},
   unreadProject:id=>{hideMenu();return metaProject(id,{unread:!list.find(x=>x.id===id)?.unread});},
   renameProject:id=>{hideMenu();dialog('<h2>'+esc(t("重命名项目"))+'</h2><input id="name" maxlength="60" required>');$("#name").value=list.find(x=>x.id===id)?.title||"";submit=()=>metaProject(id,{title:$("#name").value});},
+  toggleSelectMode:()=>{if(railView!=="projects")return;if(selectMode){exitSelectMode();}else{selectMode=true;selectedIds.clear();lastSelectedId=null;sidebar();}},
+  exitSelectMode,
+  selectProject:id=>{hideMenu();if(railView!=="projects")return;selectMode=true;selectedIds.clear();const row=list.find(x=>x.id===id);if(canSelectForDelete(row)){selectedIds.add(id);lastSelectedId=id;}sidebar();},
+  toggleSelectProject:(id,ev)=>{
+    const row=list.find(x=>x.id===id);
+    if(!canSelectForDelete(row)){toast(row?.remote?"他人主机项目无法删除":"请先暂停运行中的项目再删除");return;}
+    const needle=$("#search").value.trim().toLowerCase();
+    const visible=list.filter(x=>x.title.toLowerCase().includes(needle));
+    if(ev?.shiftKey&&lastSelectedId&&lastSelectedId!==id){
+      const a=visible.findIndex(x=>x.id===lastSelectedId),b=visible.findIndex(x=>x.id===id);
+      if(a!==-1&&b!==-1){
+        const [from,to]=a<b?[a,b]:[b,a];
+        const targetState=!selectedIds.has(id);
+        for(let i=from;i<=to;i++){
+          if(canSelectForDelete(visible[i])){
+            if(targetState)selectedIds.add(visible[i].id);
+            else selectedIds.delete(visible[i].id);
+          }
+        }
+        lastSelectedId=id;
+        sidebar();
+        return;
+      }
+    }
+    if(selectedIds.has(id))selectedIds.delete(id);else selectedIds.add(id);
+    lastSelectedId=id;
+    sidebar();
+  },
+  batchSelectAll:()=>{
+    const needle=$("#search").value.trim().toLowerCase();
+    const deletable=list.filter(x=>x.title.toLowerCase().includes(needle)&&canSelectForDelete(x));
+    if(!deletable.length)return;
+    const allSelected=deletable.every(x=>selectedIds.has(x.id));
+    for(const x of deletable){if(allSelected)selectedIds.delete(x.id);else selectedIds.add(x.id);}
+    sidebar();
+  },
+  batchDelete:()=>{
+    const ids=[...selectedIds].filter(id=>canSelectForDelete(list.find(x=>x.id===id)));
+    if(!ids.length)return;
+    const items=ids.map(id=>list.find(x=>x.id===id)).filter(Boolean);
+    const en=prefs.language==="en";
+    const preview=items.slice(0,6).map(x=>'<li>'+esc(x.title)+'</li>').join("")+(items.length>6?'<li class="muted">'+(en?`and ${items.length-6} more…`:`以及其余 ${items.length-6} 个项目…`)+'</li>':"");
+    dialog('<h2>'+(en?`Delete ${items.length} projects`:`批量删除 ${items.length} 个项目`)+'</h2><ul class="batchPreviewList">'+preview+'</ul><p class="muted">'+esc(en?"Moves these project records to Recently deleted. Workspace files will not be deleted.":"这些项目记录将移入最近删除，可在通用设置恢复。工作目录及成果文件不会删除。")+'</p>');
+    submit=async()=>{
+      const res=await api({action:"deleteProjects",ids});
+      const deleted=res.deleted||[],failed=res.failed||[];
+      const deletedSet=new Set(deleted);
+      updateCloud().catch(()=>{});
+      selectMode=false;selectedIds.clear();lastSelectedId=null;
+      if(p?.id&&deletedSet.has(p.id)){p=null;returnProjectId=null;await send({action:"get",id:null});}
+      else await refreshProjectList();
+      if(failed.length){
+        const why=failed.slice(0,2).map(x=>(x.title||x.id)+"（"+x.error+"）").join("；");
+        toast(deleted.length?`已删除 ${deleted.length} 个项目，${failed.length} 个未删除：${why}`:`未能删除：${why}`);
+      }else if(deleted.length){
+        toast(en?`Deleted ${deleted.length} projects`:`已删除 ${deleted.length} 个项目`);
+      }
+    };
+  },
   removeProject:id=>{hideMenu();dialog('<h2>'+esc(t("删除项目"))+'</h2><p>'+esc(list.find(x=>x.id===id)?.title||"")+'</p><p class="muted">'+esc(prefs.language==="en"?"Moves the project record to Recently deleted. Workspace files will not be deleted.":"项目记录将移入最近删除，可在通用设置恢复。工作目录及成果文件不会删除。")+'</p>');submit=async()=>{await api({action:"deleteProject",id});updateCloud().catch(()=>{});if(p?.id===id){p=null;returnProjectId=null;await send({action:"get",id:null});}else await refreshProjectList();};},
   restoreProject:async id=>{await api({action:"projectTrash",restore:id});await refreshProjectList();await renderPreferences();},
 
@@ -1815,7 +1927,7 @@ document.addEventListener("click", async (e) => {
   try {
     const skipFlush=["drawerCancel","unsavedKeep","unsavedDiscard","unsavedSave","close"].includes(k);
     if(drawerSave&&modal.contains(b)&&!skipFlush&&drawerDirty?.())await drawerSave();
-    await (actions[k] ? actions[k](b.dataset.id) : send({ action: k }));
+    await (actions[k] ? actions[k](b.dataset.id, e) : send({ action: k }));
   } catch (e) {
     fail(e);
   }
