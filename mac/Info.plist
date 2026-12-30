@@ -5,8 +5,8 @@
 <key>CFBundleIconFile</key><string>OctoMonochrome.icns</string>
 <key>CFBundleName</key><string>Octo</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.9.42</string>
-<key>CFBundleVersion</key><string>58</string>
+<key>CFBundleShortVersionString</key><string>0.9.43</string>
+<key>CFBundleVersion</key><string>59</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSLocalNetworkUsageDescription</key><string>允许同一网络的同事通过邀请链接参与 Octo 项目。</string>

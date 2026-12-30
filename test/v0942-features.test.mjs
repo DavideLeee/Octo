@@ -127,7 +127,7 @@ test("providers store keys with 0600, mask keyHint, enforce HTTPS, and expose vi
     assert.equal(JSON.stringify(saved).includes("0123456789abcdef"), false);
 
     const mode = statSync(join(dir, ".api-providers.json")).mode & 0o777;
-    assert.equal(mode, 0o600);
+    if (process.platform !== "win32") assert.equal(mode, 0o600);
 
     const listed = listProviders(dir);
     assert.equal(listed.find((p) => p.id === "deepseek").configured, true);
