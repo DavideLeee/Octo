@@ -18,7 +18,7 @@ test("desktop alone is not a runnable WorkBuddy CLI",()=>{
  assert.deepEqual(lookup([win32.join(installed,"WorkBuddy.exe")]),{desktop:true});
  assert.deepEqual(lookup([]),{desktop:false});
 });
-import {codexOptions,dshOptions,dshSelectedOverlay,workbuddyOptions,opencodeOptions,geminiOptions,effortArgs,command} from "../src/agents.mjs";
+import {codexOptions,dshOptions,dshSelectedOverlay,workbuddyOptions,opencodeOptions,geminiOptions,parseAgyModels,classifyError,effortArgs,command} from "../src/agents.mjs";
 import {roles} from "../src/super.mjs";
 const cap={id:"codex",ready:true,...codexOptions({models:[{slug:"a",supported_reasoning_levels:[{effort:"low"},{effort:"high"},"high","bad value"]},{slug:"b",supported_reasoning_levels:["low"]},{slug:"hidden",visibility:"hide"}]},"a")};
 test("Codex effort is scoped to the chosen model and checked again on invocation",()=>{
@@ -82,6 +82,14 @@ test("Multi-harness options parse per-model display names and dynamic effort tie
  const r2=roles({core:{agent:"dsh",model:"magpie/minimax/MiniMax-M4",effort:"xhigh"},dispatcher:{agent:"dsh",model:"magpie/deepseek/deepseek-flash",effort:"off"}},"dsh",[dshEntry]);
  assert.equal(r2.core.effort,"xhigh");
  assert.equal(r2.dispatcher.effort,"off");
+
+ const agy=parseAgyModels("gemini-4-neon-high\tGemini Neon (High)\ngemini-4-neon-low\tGemini Neon (Low)\ngemini-4-neon-xhigh\tGemini Neon (XHigh)\ngemini-pro-orchestrator-neon\tOrchestrator (Neon)\n");
+ assert.deepEqual(agy.models,["gemini-4-neon","gemini-pro-orchestrator-neon"]);
+ assert.equal(agy.modelNames["gemini-4-neon"],"Gemini Neon");
+ assert.deepEqual(agy.efforts["gemini-4-neon"],["low","high","xhigh"]);
+ assert.equal(agy.variantModels["gemini-4-neon"].xhigh,"gemini-4-neon-xhigh");
+ assert.equal(agy.defaultVariant["gemini-4-neon"],"gemini-4-neon-high");
+ assert.match(classifyError('modelProvider is set to "gemini" in settings.json, but the GEMINI_API_KEY environment variable is not set.').message,/GEMINI_API_KEY/);
 });
 test("WorkBuddy launches the exact discovered Windows entry before CLI flags",()=>{
  const args=command("workbuddy",null,cli(installed));

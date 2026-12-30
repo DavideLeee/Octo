@@ -1,6 +1,6 @@
 import {locateBuddy} from "./discovery.mjs";
 import { randomUUID } from "node:crypto";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -217,6 +217,67 @@ export function geminiOptions(cfg) {
   const def = validModel(cfg?.model) ? cfg.model : "";
   return { models: uniqueModels(baseModels), efforts, modelNames: {}, variantModels, defaultModel: def };
 }
+export function parseAgyModels(stdout) {
+  const models = [];
+  const rawModels = [];
+  const modelNames = {};
+  const efforts = {};
+  const variantModels = {};
+  const defaultVariant = {};
+  for (const line of String(stdout || "").split(/\r?\n/)) {
+    const tab = line.indexOf("\t");
+    if (tab <= 0) continue;
+    const rawId = line.slice(0, tab).trim();
+    const rawLabel = line.slice(tab + 1).trim();
+    if (!validModel(rawId)) continue;
+    rawModels.push(rawId);
+    const dash = rawId.lastIndexOf("-");
+    const suffix = dash > 0 ? rawId.slice(dash + 1).toLowerCase() : "";
+    const base = dash > 0 ? rawId.slice(0, dash) : "";
+    const labelMatch = rawLabel.match(/^(.+?)\s*\(([^()]+)\)$/);
+    if (base && EFFORT_ORDER.includes(suffix) && labelMatch) {
+      if (!models.includes(base)) models.push(base);
+      if (!modelNames[base]) modelNames[base] = labelMatch[1].trim().slice(0, 120);
+      efforts[base] = efforts[base] || [];
+      if (!efforts[base].includes(suffix)) efforts[base].push(suffix);
+      variantModels[base] = variantModels[base] || {};
+      variantModels[base][suffix] = rawId;
+      if (!defaultVariant[base]) defaultVariant[base] = rawId;
+    } else {
+      if (!models.includes(rawId)) models.push(rawId);
+      if (rawLabel) modelNames[rawId] = rawLabel.slice(0, 120);
+    }
+  }
+  for (const [base, list] of Object.entries(efforts)) efforts[base] = normalizeEfforts(list);
+  return {
+    models: uniqueModels(models),
+    rawModels: uniqueModels(rawModels),
+    efforts,
+    modelNames,
+    variantModels,
+    defaultVariant,
+    defaultModel: models[0] || "",
+  };
+}
+let agyNativeCache = { at: 0, value: null };
+function agyNativeOptions() {
+  if (isWin || !existsSync(gemini)) return { models: [], rawModels: [], efforts: {}, modelNames: {}, variantModels: {}, defaultVariant: {}, defaultModel: "" };
+  const now = Date.now();
+  if (agyNativeCache.value && now - agyNativeCache.at < 300000) return agyNativeCache.value;
+  try {
+    const out = execFileSync(gemini, ["models"], { timeout: 6000, encoding: "utf8", env: agentSpawnEnv(), stdio: ["ignore", "pipe", "ignore"] });
+    const parsed = parseAgyModels(out);
+    if (parsed.models.length) agyNativeCache = { at: now, value: parsed };
+    return parsed;
+  } catch {
+    return agyNativeCache.value || { models: [], rawModels: [], efforts: {}, modelNames: {}, variantModels: {}, defaultVariant: {}, defaultModel: "" };
+  }
+}
+function magpieGeminiUsable(cfg) {
+  if (!cfg || typeof cfg !== "object") return false;
+  if (cfg.modelProvider === "gemini" && !process.env.GEMINI_API_KEY) return false;
+  return true;
+}
 export function opencodeOptions(cfg, pluginText="") {
   const providers=cfg?.provider||cfg?.providers||{};
   const manual=Object.entries(providers).flatMap(([k,v])=>Object.keys(v?.models||{}).map(m=>k+"/"+m));
@@ -318,7 +379,23 @@ function agentOptions(id) {
       const m = localJson(".gemini/settings.json")?.model?.name;
       return { models: uniqueModels([m]), efforts: {}, modelNames: {}, defaultModel: validModel(m) ? m : "" };
     }
-    if (id === "gemini") return geminiOptions(localJson(".gemini/antigravity-cli/magpie-settings.json"));
+    if (id === "gemini") {
+      const nativeOpt = agyNativeOptions();
+      let magpieCfg = null;
+      try { magpieCfg = localJson(".gemini/antigravity-cli/magpie-settings.json"); } catch {}
+      const magpieOpt = magpieCfg && magpieGeminiUsable(magpieCfg) ? geminiOptions(magpieCfg) : null;
+      if (!nativeOpt.models.length && magpieOpt) return magpieOpt;
+      if (!magpieOpt) return nativeOpt;
+      return {
+        models: uniqueModels([...nativeOpt.models, ...magpieOpt.models]),
+        rawModels: nativeOpt.rawModels,
+        efforts: { ...magpieOpt.efforts, ...nativeOpt.efforts },
+        modelNames: { ...magpieOpt.modelNames, ...nativeOpt.modelNames },
+        variantModels: { ...magpieOpt.variantModels, ...nativeOpt.variantModels },
+        defaultVariant: nativeOpt.defaultVariant,
+        defaultModel: nativeOpt.defaultModel || magpieOpt.defaultModel,
+      };
+    }
     if (id === "dsh") {
       const desc = describeAgent("dsh");
       const def = desc.provider && desc.configured ? desc.provider + "/" + desc.configured : "";
@@ -337,7 +414,12 @@ function agentOptions(id) {
 }
 export function modelIds(id) {
   try {
-    if (id === "gemini" && existsSync(gemini)) return geminiModelIds(localJson(".gemini/antigravity-cli/magpie-settings.json"));
+    if (id === "gemini" && existsSync(gemini)) {
+      let magpie = [];
+      try { magpie = geminiModelIds(localJson(".gemini/antigravity-cli/magpie-settings.json")); } catch {}
+      const nativeOpt = agyNativeOptions();
+      return uniqueModels([...magpie, ...nativeOpt.models, ...nativeOpt.rawModels]);
+    }
     return agentOptions(id).models;
   } catch {}
   return [];
@@ -520,6 +602,12 @@ export function parseEvent(id, v, state, progress = () => {}) {
 }
 export function classifyError(detail) {
   const s = String(detail || "");
+  if (/GEMINI_API_KEY.*not set|modelProvider is set to "gemini"/i.test(s))
+    return {
+      kind: "auth",
+      message:
+        "Gemini 的 magpie-settings.json 缺少 GEMINI_API_KEY 环境变量。请在项目详情中改选 Gemini 原生模型（如 Gemini Neon），或改用 OpenCode / DeepSeek Harness / Codex。",
+    };
   if (/MISSING_CREDENTIAL/.test(s))
     return {
       kind: "auth",
@@ -564,7 +652,7 @@ export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}
   const args = command(id, session, buddy?.entry);
   const nativeGemini=id==="gemini" && file!==gemini && !executable;
   if(nativeGemini)args.splice(0,args.length,"--output-format","text","-p","Read the task from standard input.",...(session?["--resume",session]:[]));
-  const opt = effort ? agentOptions(id) : null;
+  const opt = effort || id === "gemini" ? agentOptions(id) : null;
   const resolvedEffortArgs = effort ? effortArgs(id, model, effort, { id, ...opt }) : [];
   if (effort && id === "codex") args.splice(1, 0, ...resolvedEffortArgs);
   else if (effort && id === "workbuddy") args.push(...resolvedEffortArgs);
@@ -582,9 +670,16 @@ export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}
     else if (id === "claude") args.push("--model",model);
     else if (id === "opencode") args.splice(1, 0, "--model", effort ? model + "#" + effort : model);
     else if (id === "gemini") {
-      const variant = effort ? opt?.variantModels?.[model]?.[effort] : "";
-      if (variant) args.push(...(nativeGemini?[]:["--settings",geminiSettings]),"--model",variant);
-      else args.push(...(nativeGemini?[]:["--settings",geminiSettings]),"--model",model,...resolvedEffortArgs);
+      const nativeOpt = !nativeGemini ? agyNativeOptions() : null;
+      const isNativeAgy = !!nativeOpt && (nativeOpt.models.includes(model) || nativeOpt.rawModels.includes(model));
+      if (isNativeAgy) {
+        const resolved = (effort && nativeOpt.variantModels?.[model]?.[effort]) || nativeOpt.defaultVariant?.[model] || model;
+        args.push("--model", resolved);
+      } else {
+        const variant = effort ? opt?.variantModels?.[model]?.[effort] : "";
+        if (variant) args.push(...(nativeGemini?[]:["--settings",geminiSettings]),"--model",variant);
+        else args.push(...(nativeGemini?[]:["--settings",geminiSettings]),"--model",model,...resolvedEffortArgs);
+      }
     }
     else if (id === "workbuddy") {
       const i = args.indexOf("--model");
@@ -594,9 +689,15 @@ export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}
   } else if (effort) {
     if (id === "opencode" && opt?.defaultModel) args.splice(1, 0, "--model", opt.defaultModel + "#" + effort);
     else if (id === "gemini") {
-      const variant = opt?.defaultModel ? opt?.variantModels?.[opt.defaultModel]?.[effort] : "";
-      if (variant) args.push(...(nativeGemini?[]:["--settings",geminiSettings]),"--model",variant);
-      else args.push(...resolvedEffortArgs);
+      const nativeOpt = !nativeGemini ? agyNativeOptions() : null;
+      const defModel = opt?.defaultModel || "";
+      const nativeVar = nativeOpt?.variantModels?.[defModel]?.[effort];
+      if (nativeVar) args.push("--model", nativeVar);
+      else {
+        const variant = defModel ? opt?.variantModels?.[defModel]?.[effort] : "";
+        if (variant) args.push(...(nativeGemini?[]:["--settings",geminiSettings]),"--model",variant);
+        else args.push(...resolvedEffortArgs);
+      }
     }
   }
   if (readOnly && id === "codex") args[args.indexOf("--sandbox") + 1] = "read-only";
