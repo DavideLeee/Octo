@@ -45,7 +45,7 @@
           <a href="#install"><span class="zh">安装与启动</span><span class="en">Installation</span></a>
           <a href="#harnesses"><span class="zh">本地 Agent 接入</span><span class="en">Local Harnesses</span></a>
           <a href="#workflow"><span class="zh">Done / Chat / Plan</span><span class="en">Done / Chat / Plan</span></a>
-          <a href="#commands"><span class="zh">斜杠指令</span><span class="en">Slash Commands</span></a>
+          <a href="#commands"><span class="zh">自然语言指挥</span><span class="en">Natural Control</span></a>
           <a href="#collab"><span class="zh">账号与异地协同</span><span class="en">Collaboration</span></a>
           <a href="#mobile"><span class="zh">手机远程控制</span><span class="en">Mobile Remote</span></a>
           <a href="#autonomy"><span class="zh">长周期运行与安全</span><span class="en">Autonomy &amp; Safety</span></a>
@@ -91,23 +91,24 @@
           <h2 id="workflow"><span class="zh">3. Done · Chat · Plan</span><span class="en">3. Done · Chat · Plan</span></h2>
           <p><span class="zh">新建项目只需填写名称、确认角色配置并选择本地工作文件夹。Octo 会为你创建独立的项目子目录，不会擅自读取目录中的其他私人文件。</span><span class="en">Create a project by choosing a name, Agent roles, and a local folder. Octo creates a dedicated subfolder and never reads unrelated files automatically.</span></p>
           <ul>
-            <li><strong>Chat（现在）：</strong><span class="zh">你与项目唯一的交流窗口。立项前讨论想法；启动后随时询问进度，普通聊天绝不打断 Core；发送 <code>/</code> 斜杠指令时由 Chat Agent 立刻转达给 Core 并在对话中反馈确认，待 Core 采纳后再次回执。</span><span class="en">Your sole interface to the project. Discuss goals before starting and ask about progress anytime without interrupting Core. Slash commands are relayed to Core by Chat Agent with immediate confirmation and a follow-up once adopted.</span></li>
+            <li><strong>Chat（现在）：</strong><span class="zh">你与项目唯一的自然语言交互窗口，无需记忆任何斜杠语法。询问进度或探讨想法时直接回答、绝不打断 Core；当你明确说开工、暂停、继续或调整方向时，Chat Agent 先操控 Core 再回复确认，并在气泡顶部附上醒目回执标签。</span><span class="en">Your sole natural-language interface to the project — no slash syntax to memorize. Questions and brainstorming never interrupt Core; when you explicitly ask to start, pause, resume, or change direction, Chat Agent controls Core first and replies with a receipt badge.</span></li>
             <li><strong>Done：</strong><span class="zh">先看最近三条进展、协助者与时间戳，点击卡片可展开全文，右上角一键查看「项目调度记录」。百分比按已验收的计划任务数计算，返工不会重复累计。点重点文件可以直接定位。</span><span class="en">See the latest updates, helpers and timestamps. Click any card to expand, or open Project activity in one click. Progress counts distinct accepted tasks, not time or retries.</span></li>
             <li><strong>Plan：</strong><span class="zh">打开即在顶部直接展示实时交互式执行路线图，每个节点清晰标出负责角色以及 Dispatcher 分配的具体帮手与大模型（例如 <code>Codex · GPT-6.3-Astra</code>），点击节点可展开验收条件与返工轨迹，文字细则折叠在下方。</span><span class="en">Opens directly to the live interactive workflow graph at the top, showing each node's role alongside its actual helper harness and model. Click any node for acceptance criteria and rework history; verbose details stay folded below.</span></li>
           </ul>
 
-          <h2 id="commands"><span class="zh">4. 斜杠指令（经 Chat Agent 转达给 Core）</span><span class="en">4. Slash Commands (Relayed by Chat Agent to Core)</span></h2>
-          <p><span class="zh">你不会直接打断正在运行的 Core Agent：所有斜杠指令都发给 Chat Agent，由 Chat 负责转达给 Core 并立即在聊天框回复确认。</span><span class="en">You never interrupt a running Core Agent directly: every slash command goes through Chat Agent, which relays it to Core and immediately confirms receipt in Chat.</span></p>
+          <h2 id="commands"><span class="zh">4. 自然语言指挥（Chat Agent 自动判断）</span><span class="en">4. Natural-Language Control (Handled by Chat Agent)</span></h2>
+          <p><span class="zh">无需输入任何 <code>/</code> 斜杠指令：直接和 Chat Agent 说话，它会严格区分「探讨/问进度」与「正式拍板下指令」，操控 Core 后会在回复顶部显示回执标签。底部也保留一键「启动 / 暂停 / 继续」按钮供无模型或紧急时直接操作。</span><span class="en">No slash commands needed: speak naturally to Chat Agent. It separates casual questions from explicit commands and tags any reply that controlled Core with a clear receipt badge. Quick Start / Pause / Resume buttons remain available as fallbacks.</span></p>
           <table>
             <thead>
-              <tr><th><span class="zh">指令</span><span class="en">Command</span></th><th><span class="zh">作用</span><span class="en">Effect</span></th></tr>
+              <tr><th><span class="zh">自然表达示例</span><span class="en">Example phrasing</span></th><th><span class="zh">Chat Agent 行为</span><span class="en">What Chat Agent does</span></th></tr>
             </thead>
             <tbody>
-              <tr><td><code>/start</code></td><td><span class="zh">将立项讨论交接给 Core，制定路线图并启动项目。</span><span class="en">Hands initial discussion to Core, creates the plan, and starts execution.</span></td></tr>
-              <tr><td><code>/steer 新要求</code></td><td><span class="zh">不打断当前步骤，在当前步骤完成后由 Core 纳入新要求并重新规划。</span><span class="en">Queues a formal direction change for Core after the current step finishes, without interrupting it.</span></td></tr>
-              <tr><td><code>/stop</code></td><td><span class="zh">安全暂停整个项目，停止受管进程并保留已保存检查点。</span><span class="en">Safely pauses the project, stops managed helpers, and preserves checkpoints.</span></td></tr>
-              <tr><td><code>/restart</code></td><td><span class="zh">从暂停处恢复，并将暂停期间新增的聊天讨论交接给 Core 重新评估。</span><span class="en">Resumes from pause and hands over any new chat discussion for Core to evaluate.</span></td></tr>
-              <tr><td><code>/end</code></td><td><span class="zh">终止项目，保留所有聊天记录与已验收成果。</span><span class="en">Ends the project while keeping all history and accepted deliverables.</span></td></tr>
+              <tr><td><span class="zh">「现在做到哪了？」「改成蓝色怎么样？」</span><span class="en">"Where are we at?" / "What if we tried blue?"</span></td><td><span class="zh">仅回答与讨论，绝不打断正在运行的 Core。</span><span class="en">Answers directly without interrupting Core.</span></td></tr>
+              <tr><td><span class="zh">「可以了，按这个方案开工吧」</span><span class="en">"Looks good, let's get started"</span></td><td><span class="zh">交接立项讨论并启动 Core（回执：已启动 Core）。</span><span class="en">Hands off discussion and starts Core (badge: Started Core).</span></td></tr>
+              <tr><td><span class="zh">「把主色调改成莫兰迪松石绿」</span><span class="en">"Change the accent color to muted teal"</span></td><td><span class="zh">不打断当前帮手，转达给 Core 在下一步按新方向重排，采纳后再次回执。</span><span class="en">Relays direction change to Core for the next turn without interrupting running helpers, then confirms once adopted.</span></td></tr>
+              <tr><td><span class="zh">「先暂停一下，别跑了」</span><span class="en">"Pause for now"</span></td><td><span class="zh">安全暂停项目并保存检查点（回执：已暂停 Core）。</span><span class="en">Safely pauses managed helpers and preserves checkpoints (badge: Paused Core).</span></td></tr>
+              <tr><td><span class="zh">「按刚才聊的接着跑吧」</span><span class="en">"Resume with our latest discussion"</span></td><td><span class="zh">把暂停期间新增讨论交接给 Core 并恢复推进（回执：已恢复 Core）。</span><span class="en">Hands over new chat context and resumes Core (badge: Resumed Core).</span></td></tr>
+              <tr><td><span class="zh">「彻底终止这个项目，不用做了」</span><span class="en">"End this project permanently"</span></td><td><span class="zh">终止项目并保留全部记录与已验收成果（语气含糊时会先向你确认）。</span><span class="en">Ends the project while keeping all deliverables (asks to confirm if ambiguous).</span></td></tr>
             </tbody>
           </table>
 
@@ -123,7 +124,7 @@
           <p><span class="zh">手机端<strong>无需同一 Wi-Fi</strong>、也<strong>无需从应用商店下载安装包</strong>即可远程使用：在电脑端左侧栏点击手机图标进入「手机远程控制」页面，扫码或访问 <a href="https://auth.octodesk.cn/mobile">https://auth.octodesk.cn/mobile</a>。</span><span class="en">Mobile access works over <strong>any network (4G/5G or remote Wi-Fi, no same-LAN required)</strong> and needs no app store download: open the Mobile tab in desktop Octo and scan the QR code or visit <a href="https://auth.octodesk.cn/mobile">https://auth.octodesk.cn/mobile</a>.</span></p>
           <ul>
             <li><span class="zh"><strong>安装到手机桌面（独立全屏 App 体验）：</strong>iPhone Safari 点底部分享按钮 →「添加到主屏幕」；Android Chrome / Edge 点「安装 Octo 应用」。</span><span class="en"><strong>Install as standalone mobile app:</strong> On iOS Safari tap Share → Add to Home Screen; on Android Chrome/Edge tap Install Octo.</span></li>
-            <li><span class="zh"><strong>远程执行原理：</strong>手机使用与电脑相同的 Octo 账号登录后，即可在公网任意位置查看 Done / Chat / Plan、指令回执，并发送聊天与 <code>/start</code>、<code>/stop</code>、<code>/restart</code>、<code>/steer</code>。真正执行任务与保存文件的仍是你的 Mac / Windows 电脑主机；电脑离线时指令在云端排队，上线后自动接管执行。</span><span class="en"><strong>How remote control works:</strong> Sign in with the same Octo account to inspect Done/Chat/Plan and send commands from anywhere. Your Mac or Windows PC remains the execution host; commands queue safely if your PC is offline.</span></li>
+            <li><span class="zh"><strong>远程执行原理：</strong>手机使用与电脑相同的 Octo 账号登录后，即可在公网任意位置查看 Done / Chat / Plan、指令回执，直接用自然语言和 Chat Agent 沟通或点快捷按钮控制项目。真正执行任务与保存文件的仍是你的 Mac / Windows 电脑主机；电脑离线时消息在云端排队，上线后自动接管执行。</span><span class="en"><strong>How remote control works:</strong> Sign in with the same Octo account to inspect Done/Chat/Plan and talk naturally with Chat Agent (or tap quick buttons) from anywhere. Your Mac or Windows PC remains the execution host; commands queue safely if your PC is offline.</span></li>
             <li><span class="zh"><strong>原生打包脚手架：</strong>仓库 <code>mobile/</code> 目录另提供 Capacitor 配置（<code>cn.octodesk.mobile</code>），供具备 Xcode / Android SDK 环境时导出 <code>.ipa</code> / <code>.apk</code>。</span><span class="en"><strong>Native wrapper scaffold:</strong> The repository's <code>mobile/</code> directory also includes a Capacitor project scaffold for building native <code>.ipa</code> / <code>.apk</code> packages when Xcode / Android Studio are installed.</span></li>
           </ul>
 

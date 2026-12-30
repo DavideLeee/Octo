@@ -2,7 +2,7 @@
 
 **One Creator. Thousandfold Output.**
 
-Current version: **0.9.37**. Checked items are implemented and covered by automated tests. Anything that still needs real-world verification (live models, physical devices, production credentials) stays unchecked until it has actually been tested. Nothing is marked verified just because the code exists.
+Current version: **0.9.38**. Checked items are implemented and covered by automated tests. Anything that still needs real-world verification (live models, physical devices, production credentials) stays unchecked until it has actually been tested. Nothing is marked verified just because the code exists.
 
 ## Release checklist (every change)
 
@@ -28,7 +28,7 @@ Current version: **0.9.37**. Checked items are implemented and covered by automa
 - [x] Project avatars (Morandi colors, icons, uploaded photos), inline rename, pin/mute toggles
 - [x] Report length and technical depth as three-stop sliders (Brief/Balanced/Detailed, Plain/Balanced/Technical)
 - [x] Done and Plan cards show timestamps and expand to the full text; project activity log one click away from Done
-- [x] Chat Agent acts as the sole slash-command relay to Core with immediate receipt confirmation and follow-up once Core adopts `/steer` changes
+- [x] Chat Agent acts as the sole natural-language interface to Core — slash commands removed; explicit instructions execute against Core with visible receipt badges while questions and brainstorming never interrupt Core
 - [x] Sidebar project status icons use unmistakable Green / Red / Neutral shapes (spinner, checkmark, unread badge, exclamation, pause)
 - [x] Plan opens directly to the live workflow flowchart at the top, displaying helper Harness and Model on every node
 - [x] Sub Agents support selecting multiple models per Harness via a checkmark multi-select dropdown and visually lock while a project is running

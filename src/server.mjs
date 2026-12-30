@@ -22,6 +22,36 @@ import { Engine } from "./engine.mjs";
 import { readGateway } from "./magpie.mjs";
 import { configure, complete } from "./model.mjs";
 
+const CORE_ACTION_LABELS = {
+  start: "已启动 Core",
+  steer: "已通知 Core 调整方向",
+  pause: "已暂停 Core",
+  restart: "已恢复 Core",
+  end: "已终止项目",
+};
+function extractCoreAction(raw) {
+  const s = String(raw || "");
+  const m = s.match(/<octo_action>\s*([\s\S]*?)\s*<\/octo_action>/i);
+  if (!m) return null;
+  let body = m[1].trim();
+  const fence = body.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) body = fence[1].trim();
+  const start = body.indexOf("{"), end = body.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const obj = JSON.parse(body.slice(start, end + 1));
+    const rawAct = String(obj?.action || "").trim().toLowerCase();
+    const action = rawAct === "stop" ? "pause" : rawAct;
+    if (!["start", "steer", "pause", "restart", "end"].includes(action)) return null;
+    const text = String(obj?.text || obj?.instruction || obj?.note || "").trim().slice(0, 2000);
+    return { action, text };
+  } catch {
+    return null;
+  }
+}
+function stripActionTag(raw) {
+  return String(raw || "").replace(/<octo_action>[\s\S]*?<\/octo_action>/gi, "").trim();
+}
 export function api(dir, options = {}) {
   let runtime=loadRuntime(dir);
   const narrating = new Map();
@@ -327,9 +357,17 @@ export function api(dir, options = {}) {
           const cfg=project.roles?.chat;
           const style=normalizeChatStyle(project.chatStyle);
           const sys=[
-            "你是只读项目对话助手，依据给定项目记录回答用户，也是用户与 Core Agent 之间唯一的对话与传话窗口。不要直接改文件、派任务或编造进展。若仍在立项讨论，则帮助梳理需求，提出必要问题。",
+            "你是只读项目对话助手，依据给定项目记录回答用户，也是用户与 Core Agent 之间唯一的自然语言交互与指挥窗口。不要直接改文件、派任务或编造进展。若仍在立项讨论，则帮助梳理需求，提出必要问题。",
             chatStyleGuidance(style),
-            "重要分工：普通聊天绝不打断或通知 Core Agent，方便用户随时问进度或自由讨论；当用户发送斜杠指令（/start、/steer 新要求、/stop、/restart、/end）时，由你（Chat Agent）负责把用户的明确指令转达给 Core Agent 并立即反馈已收到。严禁对用户说「我无法联系 Core Agent」——如果用户在普通聊天里让你转告 Core 改方案，请温和说明普通聊天不会打断 Core，并提示用户直接发送 `/steer 具体要求`（或 `/start`、`/stop`、`/restart`），你收到后会立刻转达给 Core 并反馈确认。",
+            "核心规则（自然语言判断是否操控 Core）：用户不再需要输入斜杠命令，由你直接根据用户意图判断是「直接回答」还是「先操控 Core 再回答」：",
+            "1. 仅询问进度、查看文件/计划、探讨想法或试探性提问（例如「现在做到哪了」「你觉得改成蓝色怎么样」「要不要加个动画」）→ 只自然回答，绝不输出任何操控标签，绝不打断 Core。",
+            "2. 只有当用户明确下达操控指令时，才在回复最末尾附带一行 <octo_action>{\"action\":\"...\",\"text\":\"...\"}</octo_action>（系统会自动剥离该标签并立刻操控 Core）：",
+            "   - 明确开工/启动项目（如「可以了，开工吧」「开始执行」）→ <octo_action>{\"action\":\"start\"}</octo_action>",
+            "   - 明确修改需求/调整方向（如「把主色调改成莫兰迪松石绿」「加上深色模式」）→ <octo_action>{\"action\":\"steer\",\"text\":\"简明准确的新要求\"}</octo_action>（若仍在立项未启动阶段，无需输出 steer，继续记录讨论即可；若同时要求立刻开工，直接输出 start）",
+            "   - 明确暂停/停止当前推进（如「先停一下」「暂停运行」）→ <octo_action>{\"action\":\"pause\"}</octo_action>",
+            "   - 明确恢复或按最新讨论重新推进（如「继续跑吧」「按刚才聊的接着推进」）→ <octo_action>{\"action\":\"restart\"}</octo_action>",
+            "   - 明确且坚决要彻底终止项目（如「彻底终止这个项目，不用做了」）→ <octo_action>{\"action\":\"end\"}</octo_action>（语气含糊时绝不输出 end，先反问一句确认）。",
+            "3. 严禁说「我无法联系或控制 Core Agent」或要求用户输入 /start、/steer 等斜杠指令。当你输出 <octo_action> 时，回复正文要自然清楚地告诉用户你已经帮他转达/执行给 Core 了。",
             "identity 是程序真实记录，能看到当前各角色配置、自身调用方式和历史调用。问模型或 Agent 时直接据此回答，区别配置、实际报告、路由组上游未知。pendingSteer 为已转达、待 Core 下一步采纳的指令。",
             "如果用户在聊天中明确要求按照某种风格或口吻重写/精简 Done（成果总结）或 Plan（计划说明），可以在回复末尾附带一段 <octo_summary>{\"doneSummary\":\"...\",\"highlights\":[\"...\"],\"attention\":\"...\",\"planSummary\":\"...\"}</octo_summary>（严格只写已验收和真实计划事实，未验收成果不可写成已完成），系统会自动提取并同步更新 Done 和 Plan；普通提问不要输出该标签。",
           ].join("\n");
@@ -340,7 +378,7 @@ export function api(dir, options = {}) {
           const localAnswer=()=>/agent|agnet|模型|model/i.test(question)&&/什么|哪个|哪些|调用|使用/i.test(question)
             ? "当前角色配置：\n"+identity.configured.map(r=>r.role+" · "+r.agentName+" · "+(r.requested||r.configured||"默认模型未报告")).join("\n")+"\n\n最近实际调用：\n"+(identity.recent.slice(-6).map(r=>r.role+" · "+r.agentName+" · "+(r.reportedModel||r.requested||r.configured||"默认模型未报告")+" · "+r.status).join("\n")||"历史调用未记录，无法确认之前的模型。")+"\n本条由 Octo 本地记录回答，未调用模型。指定或配置的模型不一定是实际路由到的上游模型。"
             :project.state==="draft"
-            ?"已记录你的想法。输入 /update 后跟明确的新要求，将其纳入项目说明，准备好后输入 /start。"
+            ?"已记录你的想法。给 Chat Agent 配置模型后即可直接对话指挥，或直接点击下方「启动」按钮开工。"
             :"当前状态："+project.state+"。已完成 "+project.cursor+" 步。"+(project.steps[project.cursor]?.title||"没有待运行步骤")+"。"+(project.events.filter(e=>e.type!=="chat").at(-1)?.text||"")+"（本地记录，未调用对话模型）";
           const ctl=AbortSignal.timeout(120000);
           let invocation;
@@ -375,14 +413,67 @@ export function api(dir, options = {}) {
           conversations.set(project.id,activity);
           Promise.resolve().then(work).then(text=>{
             const raw=String(text);
+            const coreDirective=extractCoreAction(raw);
             const summaryObj=extractNarratorObject(raw);
             if(summaryObj&&/<octo_summary>/i.test(raw)&&applyNarration(project,summaryObj,project.chatStyle)){
               engine.save(project,{keepUpdated:true,skipSync:true});
             }else if(/(重写|改写|更新|换个.*写|用.*总结|精简|通俗).{0,20}(done|plan|成果|计划|总结)/i.test(question)||/(done|plan|成果|计划).{0,20}(重写|改写|太长|看不懂|大白话|口语|通俗)/i.test(question)){
               void runNarration(project,{reason:"chat-rewrite",instruction:question});
             }
-            const cleanText=stripSummaryTag(raw)||raw;
-            engine.message(project,"Octo",cleanText.slice(0,4000),false,invocation||roleIdentity("chat",null),finishActivity("success"));
+            let cleanText=stripActionTag(stripSummaryTag(raw));
+            const replyInv=invocation||roleIdentity("chat",null);
+            // Release conversation lock before invoking Core actions so start/restart work cleanly.
+            conversations.delete(project.id);
+            if(coreDirective && !project.hostFrozen){
+              let act=coreDirective.action;
+              let actText=coreDirective.text;
+              let skipReason="";
+              if(act==="start"&&project.state!=="draft"){
+                if(["paused","waiting","error","done"].includes(project.state))act="restart";
+                else if(["running","queued"].includes(project.state))skipReason="项目当前已在推进中。";
+              }else if(act==="restart"&&project.state==="draft"){
+                act="start";
+              }else if(act==="restart"&&["running","queued"].includes(project.state)){
+                if(actText)act="steer";
+                else skipReason="项目当前已在推进中。";
+              }else if(act==="pause"&&!["running","queued"].includes(project.state)){
+                skipReason="项目当前并未在运行。";
+              }else if(act==="steer"){
+                if(!actText)actText=question.slice(0,1000);
+                if(project.state==="draft"){
+                  // In draft, the message is already in chat history for handoff when started.
+                  skipReason="";
+                  act="";
+                }
+              }
+              if(act && !skipReason){
+                try{
+                  const coreActive=project.agent?findAgentModel(project.agent):model;
+                  const payload={action:act,rev:project.rev};
+                  if(act==="steer"||act==="restart")payload.text=actText;
+                  engine.act(project.id,payload,coreActive);
+                  if(act==="steer"&&actText){
+                    const snippet=actText.length>80?actText.slice(0,80)+"…":actText;
+                    project.steerRelayPending=snippet;
+                    engine.save(project);
+                  }
+                  replyInv.coreAction={action:act,label:CORE_ACTION_LABELS[act]||act,text:act==="steer"?actText.slice(0,120):""};
+                  if(!cleanText){
+                    cleanText=act==="start"?"已通知 Core Agent 启动项目并制定执行计划。"
+                      :act==="steer"?`已把你的新要求转达给 Core Agent：「${actText.length>80?actText.slice(0,80)+"…":actText}」。`
+                      :act==="pause"?"已通知 Core Agent 暂停项目，正在安全保存当前进度。"
+                      :act==="restart"?"已通知 Core Agent 结合最新讨论恢复推进。"
+                      :"已通知 Core Agent 终止本项目，已验收成果和记录均已保留。";
+                  }
+                }catch(err){
+                  cleanText=(cleanText?cleanText+"\n\n":"")+`（未能向 Core 执行「${CORE_ACTION_LABELS[act]||act}」：${err.message}）`;
+                }
+              }else if(skipReason&&!cleanText){
+                cleanText=skipReason;
+              }
+            }
+            if(!cleanText)cleanText=stripActionTag(raw)||"已收到。";
+            engine.message(project,"Octo",cleanText.slice(0,4000),false,replyInv,finishActivity("success"));
           }).catch(e=>{if(invocation?.status==="running")finishInvocation(engine,project,invocation,null,"failed");engine.message(project,"Octo","对话助手暂时无法回答："+e.message,false,invocation,finishActivity("failed"));}).finally(()=>conversations.delete(project.id));
         }
       }
@@ -434,10 +525,6 @@ export function api(dir, options = {}) {
       if (item && ["start", "steer", "pause", "restart", "end"].includes(a.action) && (a.fromChat || actor)) {
         const rawNote = String(a.text || "").trim();
         const snippet = rawNote.length > 80 ? rawNote.slice(0, 80) + "…" : rawNote;
-        const slashText = a.action === "pause" ? "/stop" : "/" + a.action + (rawNote ? " " + rawNote : "");
-        if (a.fromChat && !actor) {
-          engine.message(item, "主持人", slashText, false, null, null, accounts.account()?.id);
-        }
         const pos = engine.queuePosition(item.id);
         let ack = "";
         if (a.action === "start") {
@@ -448,9 +535,9 @@ export function api(dir, options = {}) {
           if (rawNote) item.steerRelayPending = snippet;
           ack = ["running", "queued"].includes(item.state)
             ? `已把你的新要求转达给 Core Agent：「${snippet}」。Core 已收到，会在当前这一步完成后立刻按新方向调整计划，不会打断正在干活的帮手。`
-            : `已把你的新要求转达给 Core Agent：「${snippet}」。Core 已记录，等你点「继续」或发 /restart 后就会直接按新方向重新规划。`;
+            : `已把你的新要求转达给 Core Agent：「${snippet}」。Core 已记录，等你点「继续」或在聊天里告诉我继续推进后，就会直接按新方向重新规划。`;
         } else if (a.action === "pause") {
-          ack = "已转达给 Core Agent 暂停项目。正在让当前帮手安全收尾并保留已完成进度，你可以随时发 /restart 继续。";
+          ack = "已转达给 Core Agent 暂停项目。正在让当前帮手安全收尾并保留已完成进度，你可以随时点「继续」或在聊天里告诉我恢复推进。";
         } else if (a.action === "restart") {
           ack = item.state === "queued"
             ? `已把最新讨论一并转达给 Core Agent。Core 已收到，当前排在队列第 ${pos || 1} 位，空出名额后会重新评估计划并继续。`
@@ -459,7 +546,7 @@ export function api(dir, options = {}) {
           ack = "已通知 Core Agent 终止本项目。已验收的成果和聊天记录均已保留。";
         }
         if (ack) {
-          engine.message(item, "Octo", ack, false, { role: "Chat Agent", agent: "relay", agentName: "Chat Agent", status: "ok" });
+          engine.message(item, "Octo", ack, false, { role: "Chat Agent", agent: "relay", agentName: "Chat Agent", status: "ok", coreAction: { action: a.action, label: CORE_ACTION_LABELS[a.action] || "已转达给 Core" } });
         }
       }
       const styleChanged = prevStyle && JSON.stringify(item?.chatStyle || null) !== prevStyle;

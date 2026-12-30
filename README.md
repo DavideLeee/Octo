@@ -92,9 +92,9 @@ Project activity shows each decision as it happened — Core asked for a task, D
 <tr>
 <td width="50%" valign="middle">
 
-### Chat that never interrupts — and relays your commands
+### Chat that never interrupts — and controls Core naturally
 
-Chat Agent is your sole conversation window. Ordinary chat answers questions in your chosen tone and never interrupts Core; when you send `/start`, `/steer`, `/stop`, `/restart` or `/end`, Chat Agent relays the command to Core, immediately confirms receipt in Chat, and follows up once Core adopts your changes. Every reply shows which agent and model actually answered.
+Chat Agent is your sole conversation window — no slash commands to memorize. Ask questions or brainstorm freely without interrupting Core; when you explicitly tell Octo to start, pause, resume, or change direction, Chat Agent executes it against Core first and replies with a clear receipt badge (and follows up once Core adopts your changes). Every reply shows which agent and model actually answered.
 
 </td>
 <td width="50%">
@@ -131,9 +131,9 @@ Octo runs on top of the harnesses already installed and signed in on your machin
 
 ```mermaid
 flowchart LR
-    You([You]) -- chat & /commands --> Chat[Chat Agent<br/>sole human interface]
-    Chat -. explains progress & confirms relay .-> You
-    Chat -- relays /start · /steer · /stop --> Core[Core Agent<br/>owns the project]
+    You([You]) -- natural language --> Chat[Chat Agent<br/>sole human interface]
+    Chat -. answers & receipt badges .-> You
+    Chat -- explicit start · steer · pause --> Core[Core Agent<br/>owns the project]
     Core -- task + criteria --> Dispatcher[Dispatcher<br/>picks helper & model]
     Dispatcher --> H1[Helper · Codex]
     Dispatcher --> H2[Helper · Gemini]
@@ -146,7 +146,7 @@ flowchart LR
 
 | Role | What it does | Lifetime |
 | --- | --- | --- |
-| **Chat** | Your sole interface: answers questions without interrupting Core, and relays `/start`, `/steer`, `/stop`, `/restart` and `/end` to Core with immediate confirmation. | On demand |
+| **Chat** | Your sole interface: answers questions without interrupting Core, and naturally detects explicit instructions (start, steer, pause, resume, end) to control Core with a visible receipt badge. | On demand |
 | **Core** | Turns your goal into criteria and a route, reviews every delivery, decides to accept, rework or move on. | The whole project |
 | **Dispatcher** | Chooses the right helper and model for each task, and changes strategy after a failure instead of retrying blindly. | Per task |
 | **Sub agents** | Do the work in their own folder, return files plus evidence, then exit. | One task |

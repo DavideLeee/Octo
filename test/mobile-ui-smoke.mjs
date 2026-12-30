@@ -17,7 +17,8 @@ try{
  await wait(100);assert.match($('.project').textContent,/手机金融研究/);click('open',p.id);assert.match($('#feed').textContent,/开始处理/);assert.ok($('.message.mine'));assert.match($('.status').textContent,/MacBook Air/);
  click('tab','done');assert.match($('.body').textContent,/核对数据/);assert.match($('.body').textContent,/主要数据/);assert.ok($('.doneFold'));click('tab','plan');assert.match($('.body').textContent,/读取文件/);assert.ok($('.flowCanvas'));assert.ok($('.flowEdge.loop'));click('tab','chat');click('history');await wait(100);assert.match($('#feed').textContent,/更早的聊天/);
  type('手机端提问');click('send');await wait(150);assert.ok(calls.some(c=>c.action==='command'&&c.data.action==='chat'&&c.data.text==='手机端提问'));
- type('/stop');click('send');await wait(150);assert.ok(calls.some(c=>c.action==='command'&&c.data.action==='pause'));
+ type('先暂停一下');click('send');await wait(150);assert.ok(calls.some(c=>c.action==='command'&&c.data.action==='chat'&&c.data.text==='先暂停一下'));
+ click('command','pause');await wait(150);assert.ok(calls.some(c=>c.action==='command'&&c.data.action==='pause'));
  type('新增约束');click('command','steer');await wait(150);assert.ok(calls.some(c=>c.action==='command'&&c.data.action==='steer'&&c.data.text==='新增约束'));
  click('back');click('settings');assert.equal($('#font').options.length,17);$('#font').value='155';$('#font').dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(w.document.documentElement.style.getPropertyValue('--scale'),'1.55');
  $('#theme').value='dark';$('#theme').dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(w.document.documentElement.dataset.theme,'dark');

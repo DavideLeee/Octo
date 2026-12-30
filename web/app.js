@@ -317,7 +317,7 @@ function formatFullTime(ts){
 const dictionary=Object.fromEntries([
 ["项目","Projects"],["测试本地 Agent","Local Agents"],["项目成员","Members"],["搜索项目","Search projects"],["搜索 Agent","Search agents"],["新建项目","New project"],["我的项目","Projects"],["本地 Agent","Local agents"],["用户","Account"],["设置","Settings"],["返回应用","Back to Octo"],["通用","General"],["外观","Appearance"],["版本","Version"],["检查更新","Check for updates"],["检查 GitHub 是否有新版。","Check for local updates."],["语言","Language"],["字体大小","Font size"],["主题","Theme"],["深色","Dark"],["浅色","Light"],["小","Small"],["标准","Default"],["大","Large"],["特大","Extra large"],["本地用户","Local user"],["个人资料","Profile"],["退出本地身份","Sign out locally"],["创建本地身份","Create local profile"],["姓名","Name"],["在线账号尚未接入。此身份仅保存在本机。","Online accounts are not connected. This profile is stored locally."],["共享对话","Share chat"],["在浏览器中打开","Open in browser"],["置顶","Pin"],["取消置顶","Unpin"],["重命名","Rename"],["标为未读","Mark as unread"],["标为已读","Mark as read"],["删除项目","Delete project"],["最近删除","Recently deleted"],["恢复","Restore"],["没有已删除项目","No deleted projects"],["取消","Cancel"],["确认","Confirm"],["关闭","Close"],["未启动","Not started"],["正在暂停","Pausing"],["已终止","Ended"],["排队中","Queued"],["已暂停","Paused"],["已完成","Completed"],["运行中","Running"],["等待确认","Awaiting confirmation"],["需处理","Needs attention"],["项目详情","Project details"],["项目名称","Project name"],["工作位置","Workspace"],["邀请同事","Invite colleagues"],["免打扰","Mute"],["推进方式","Run mode"],["连续推进","Autonomous"],["逐步确认","Step by step"],["Agent 配置","Agent configuration"],["Sub Agents · 帮手","Sub Agents · Helpers"],["调度偏好","Dispatch preference"],["最大尝试次数","Maximum attempts"],["默认模型","Default model"],["跟随默认模型","Use default model"],["仅本地记录","Local records only"],["搜索模型","Search models"],["选择资料","Select files"],["检测 Agent","Detect agents"],["增加调用额度","Increase call limit"],["项目调度记录","Project activity"],["已保存","Saved"],["发送","Send"],["消息","Message"],["项目指令","Project commands"],["与 Octo 对话，或输入 / 使用项目指令","Chat with Octo or type / for commands"],["Shift ↵ 换行","Shift ↵ New line"],["你","You"],["启动","Start"],["暂停","Pause"],["继续","Resume"],["确认下一步","Continue"],["已经完成","Completed"],["接下来","Next steps"],["阶段计划","Plan stages"],["执行记录","Execution history"],["文件","Files"],["详细执行记录","Detailed activity"],["验收标准","Acceptance criteria"],["刷新","Refresh"],["连接测试","Connection test"],["运行连接测试","Run test"],["尚未测试","Not tested"],["已发现模型","Detected models"],["开启群聊","Enable group chat"],["关闭群聊","Close group chat"],["邀请链接","Invite link"],["复制链接","Copy link"],["成员","Members"],["主持人","Owner"],["群聊已开启","Group chat enabled"],["群聊尚未开启","Group chat not enabled"],["未找到相关项目","No matching projects"],["新建后，项目会保存在这里","Your projects will appear here"],["创建项目","Create project"],["主 Agent","Core Agent"],["材料","Files"],["推进模式","Run mode"],["本项目模型请求次数上限","Project model call limit"],["从示例开始","Start from an example"],["重命名项目","Rename project"],["颜色","Color"],["图标","Icon"],["上传图片","Upload image"],["质量","Quality"],["速度","Speed"],["成本","Cost"],["未读","Unread"],["本地模式","Local mode"]
 ]);
-Object.assign(dictionary,{"请选择 Agent":"Choose an agent","跟随默认":"Use default","设置项目头像":"Set project avatar","尚未选择项目文件夹":"No workspace selected","减少尝试次数":"Decrease attempts","增加尝试次数":"Increase attempts","保存中…":"Saving…","旧版 API 连接":"Legacy API connection","同事请求":"Colleague requests","纳入要求":"Add to requirements","忽略":"Dismiss","跳过":"Skip","检索词":"Search terms","打印 / PDF":"Print / PDF","等待 Core 更新计划说明。":"Waiting for Core to update the plan.","项目已完成，没有待执行的计划。":"Project completed. No remaining plan.","告诉 Octo 你想完成什么。准备好后输入 /start。":"Tell Octo what you want to achieve. Type /start when ready.","正在检查更新…":"Checking for updates…","项目操作":"Project actions","调整项目列表宽度":"Resize project list","持续工作期限":"Work duration","普通项目":"Standard project","最多 24 小时":"Up to 24 hours","最多 3 天":"Up to 3 days","最多 7 天":"Up to 7 days","在说明文件中查找（空格分隔）":"Search notes (space-separated)","公开论文检索词（可选）":"Paper search terms (optional)","选择项目文件夹":"Choose workspace folder","项目文件夹":"Workspace folder","选择文件夹":"Choose folder","项目材料":"Project materials","自动保存的成果":"Auto-saved deliverables","未检测到本地 Agent。":"No local agent detected.","请先选择一个项目。":"Select a project first.","未找到 Agent":"No matching agents"});
+Object.assign(dictionary,{"请选择 Agent":"Choose an agent","跟随默认":"Use default","设置项目头像":"Set project avatar","尚未选择项目文件夹":"No workspace selected","减少尝试次数":"Decrease attempts","增加尝试次数":"Increase attempts","保存中…":"Saving…","旧版 API 连接":"Legacy API connection","同事请求":"Colleague requests","纳入要求":"Add to requirements","忽略":"Dismiss","跳过":"Skip","检索词":"Search terms","打印 / PDF":"Print / PDF","等待 Core 更新计划说明。":"Waiting for Core to update the plan.","项目已完成，没有待执行的计划。":"Project completed. No remaining plan.","告诉 Octo 你想完成什么，聊清楚后直接说一声「开工吧」即可。":"Tell Octo what you want to achieve — when you're ready, just say to get started.","与 Octo 对话，询问进展，或直接告诉它开工、暂停或调整方向":"Talk to Octo — ask about progress, or tell it to start, pause, or change direction","已启动 Core":"Started Core","已通知 Core 调整方向":"Sent direction change to Core","已暂停 Core":"Paused Core","已恢复 Core":"Resumed Core","已终止项目":"Ended project","Core 已采纳新要求":"Core adopted changes","正在检查更新…":"Checking for updates…","项目操作":"Project actions","调整项目列表宽度":"Resize project list","持续工作期限":"Work duration","普通项目":"Standard project","最多 24 小时":"Up to 24 hours","最多 3 天":"Up to 3 days","最多 7 天":"Up to 7 days","在说明文件中查找（空格分隔）":"Search notes (space-separated)","公开论文检索词（可选）":"Paper search terms (optional)","选择项目文件夹":"Choose workspace folder","项目文件夹":"Workspace folder","选择文件夹":"Choose folder","项目材料":"Project materials","自动保存的成果":"Auto-saved deliverables","未检测到本地 Agent。":"No local agent detected.","请先选择一个项目。":"Select a project first.","未找到 Agent":"No matching agents"});
 Object.assign(dictionary,{"给项目起个名字":"Name your project","项目文件夹":"Project folder","配置原生 API":"Configure native API","选择文件夹":"Choose folder"});
 Object.assign(dictionary,{"开启群聊":"Enable group chat","同一可信局域网内可通过链接加入。连接未加密，不共享旧聊天及项目文件。":"Anyone with the link on a trusted local network can join. Unencrypted; earlier chats and project files are not shared.","局域网地址":"Local network address","未检测到可用的局域网地址。":"No local network address available.","名单来自发言记录，并非实时在线状态。":"Members shown have sent messages; this is not an online-status list.","正在开启":"Starting…","分享中":"Sharing","无法开启，请检查本地网络权限":"Could not start. Check local network permissions.","成员":"Members","曾发言":"Has chatted","主持人":"Host","邀请链接":"Invite link","复制链接":"Copy link"});
 Object.assign(dictionary,{"登录":"Sign in","退出登录":"Sign out","未登录":"Not signed in","账户服务":"Account service","配置账户服务":"Configure account service","账户服务地址":"Account service URL","尚未配置":"Not configured","在浏览器中登录":"Sign in in browser","再次打开浏览器":"Open browser again","等待浏览器授权…":"Waiting for browser authorization…","在浏览器中核对授权码":"Match this code in your browser","登录已完成":"Signed in","登录已过期，请重试。":"Sign-in expired. Try again.","账户服务暂时不可用，显示上次验证的账户。":"Offline · last verified account","本机已退出，远程会话暂未撤销。":"Signed out locally; remote session was not revoked.","本地项目无需登录即可使用。":"Local projects remain available without an account.","电子邮箱":"Email","登录方式":"Sign-in method","配置服务后即可使用浏览器授权登录。":"Configure the account service to sign in through your browser.","授权服务不可用，请检查配置。":"Account service unavailable. Check configuration."});
@@ -1119,51 +1119,26 @@ function workspacePane() {
  }
  <p class="muted">项目记录仍会保存在本机。更换位置不会删除旧目录。外部 Agent 还可以按其自身权限访问工作文件。</p></section>`;
 }
-const slashCommands=[
-  {name:"/start",desc:"启动项目 · 采用当前立项讨论"},
-  {name:"/stop",desc:"暂停项目 · 保存当前进度"},
-  {name:"/restart",desc:"恢复项目 · 把最新聊天讨论交给 Core"},
-  {name:"/steer",desc:"插入新指令 · 不打断当前工作，下一步调整方向"},
-  {name:"/end",desc:"终止项目 · 保留记录和成果"}
-];
-let commandIndex=0,commandDismissed=false;
-function slashContext(field) {
-  if(!field)return null;
-  const before=field.value.slice(0,field.selectionStart??field.value.length);
-  const match=before.match(/(?:^|\s)(\/[a-z]*)$/i);
-  if(!match)return null;
-  const suggestions=slashCommands.filter(c=>c.name.startsWith(match[1].toLowerCase()));
-  return suggestions.length?{start:before.length-match[1].length,end:before.length,suggestions}:null;
-}
-function refreshComposer(reset=false) {
-  const field=$("#update"),menu=$("#commands");
-  if(!field||!menu)return;
+function refreshComposer() {
+  const field=$("#update");
+  if(!field)return;
   field.style.height="auto";field.style.height=Math.min(180,Math.max(34,field.scrollHeight))+"px";
   const sendButton=$('[data-do="chatSend"]');
   if(sendButton)sendButton.disabled=!field.value.trim();
-  if(reset){commandIndex=0;commandDismissed=false;}
-  const match=commandDismissed?null:slashContext(field);
-  menu.hidden=!match;
-  field.setAttribute("aria-expanded",String(!!match));
-  if(!match){field.removeAttribute("aria-activedescendant");return;}
-  commandIndex=Math.max(0,Math.min(commandIndex,match.suggestions.length-1));
-  menu.innerHTML=match.suggestions.map((c,i)=>'<button type="button" role="option" id="slash-option-'+i+'" aria-selected="'+(i===commandIndex)+'" data-do="slashPick" data-id="'+c.name+'" class="commandOption '+(i===commandIndex?"active":"")+'"><strong>'+c.name+'</strong><span>'+esc(c.desc)+'</span></button>').join("");
-  field.setAttribute("aria-activedescendant","slash-option-"+commandIndex);
-}
-function pickCommand(name) {
-  const f=$("#update"),m=slashContext(f);
-  if(!m)return;
-  const suffix=name==="/steer"?" ":"";
-  f.value=f.value.slice(0,m.start)+name+suffix+f.value.slice(m.end);
-  f.focus();f.setSelectionRange(m.start+name.length+suffix.length,m.start+name.length+suffix.length);
-  commandDismissed=true;refreshComposer();
 }
 function invocationLabel(row) {
   if(!row)return "";
   const en=prefs.language==="en";
-  if(row.agent==="relay")return en?"Chat Agent · Relayed to Core":"Chat Agent · 已转达给 Core";
+  if(row.agent==="relay")return en?"Chat Agent · Core update":"Chat Agent · 同步 Core";
   const model=row.reportedModel?row.reportedModel+(en?" · reported":" · 已报告"):row.requested?row.requested+(en?" · requested":" · 指定"):row.configured?row.configured+(en?" · configured":" · 配置"):row.agent==="local"?(en?"no model":"无模型"):(en?"default model (not reported)":"默认模型未报告");
   return [row.agentName||row.agent,row.role,model,row.effort?effortLabel(row.effort)+" · "+row.effort:""].filter(Boolean).join(" / ");
+}
+function coreActionBadge(row){
+  const ca=row?.coreAction;
+  if(!ca?.label)return "";
+  const act=ca.action||"steer";
+  const kind=act==="pause"||act==="end"?"isWarn":act==="start"||act==="restart"||act==="adopted"?"isGo":"isSteer";
+  return '<span class="coreActionBadge '+kind+'" title="'+esc(ca.text||t(ca.label))+'">'+esc(t(ca.label))+'</span>';
 }
 function dispatchButton(){
   return '<button class="dispatchLaunch" type="button" data-do="dispatchLog" aria-haspopup="dialog">'+
@@ -1238,7 +1213,7 @@ function messageMarkup(m,i,opened){
     activity={started:m.invocation.time,finished:m.invocation.finished,mode:"model",status:m.invocation.status,events:[]};
   const key=activity?.id??m.seq??i;
   const name=mine?"你":m.by;
-  const identity=m.invocation?'<small class="senderIdentity">'+esc(invocationLabel(m.invocation))+'</small>':"";
+  const identity=m.invocation?'<small class="senderIdentity">'+esc(invocationLabel(m.invocation))+'</small>'+coreActionBadge(m.invocation):"";
   const ts=Number.isFinite(m.time)&&m.time>0?m.time:(Number.isFinite(activity?.finished)&&activity.finished>0?activity.finished:(Number.isFinite(activity?.started)&&activity.started>0?activity.started:0));
   const timeHtml=ts?'<div class="messageTime" title="'+esc(formatFullTime(ts))+'">'+esc(formatChatTime(ts))+'</div>':"";
   return '<div class="message '+(mine?"mine":ai?"aiReply":"peerReply")+'"><div class="sender">'+esc(name)+identity+'</div>'+(ai?activityMarkup(activity,key,opened):"")+'<div class="bubbleText">'+(mine||!ai?'<div class="userText">'+esc(m.text)+'</div>':prose(m.text))+'</div>'+timeHtml+'</div>';
@@ -1262,14 +1237,13 @@ function project() {
   if(same&&prevInput)chatDrafts.set(p.id,prevInput.value);
   const focus=same&&document.activeElement===prevInput;
   const caret=prevInput?.selectionStart??input.length,caretEnd=prevInput?.selectionEnd??caret;
-  if(!same){commandDismissed=false;commandIndex=0;}
   const keepFeed=same&&old&&old.scrollHeight-old.clientHeight-old.scrollTop>40?old.scrollTop:null;
   page.dataset.project=p.id;
   const running=["running","pausing","queued"].includes(p.state);
   const next=p.steps[p.cursor];
   const messages=p.chat?.length?p.chat:p.goal?[{by:"主持人",text:p.goal,time:p.events?.[0]?.time||p.updated||0}]:[];
   const opened=new Set(same?[...page.querySelectorAll("[data-chat-activity][open]")].map(n=>n.dataset.chatActivity):[]);
-  const feed=messages.length?messages.map((m,i)=>messageMarkup(m,i,opened)).join(""):'<p class="muted chatEmpty">告诉 Octo 你想完成什么。准备好后输入 /start。</p>';
+  const feed=messages.length?messages.map((m,i)=>messageMarkup(m,i,opened)).join(""):'<p class="muted chatEmpty">'+esc(t("告诉 Octo 你想完成什么，聊清楚后直接说一声「开工吧」即可。"))+'</p>';
   const pending=p.chatting?'<div class="message aiReply pendingReply"><div class="sender">Octo</div>'+(p.chatActivity?activityMarkup(p.chatActivity,p.chatActivity.id,opened,true):'<div class="thinking">Octo 正在回复…</div>')+'</div>':"";
   const projectColor=avatarColors[avatarFor(p).color]||avatarColors.teal;
   const statusText=label[p.state]||p.state;
@@ -1287,7 +1261,7 @@ function project() {
     '<div class="activityStrip"><i class="dot '+p.state+'"></i><span>'+esc(news)+'</span>'+budgetPill+controls+'</div>'+
     (!running&&next?.kind==="perform"?'<div class="opReview">'+esc(next.title)+btn("skipControl","跳过")+'</div>':"")+
     (!running&&next?.kind==="papers"?'<label>检索词</label><input id="paperQuery" value="'+esc(next.terms||p.query)+'">':"")+
-    '<div class="chatCompose"><div id="commands" class="commandMenu" role="listbox" aria-label="项目指令" hidden></div><textarea id="update" maxlength="4000" aria-label="消息" aria-controls="commands" aria-expanded="false" placeholder="与 Octo 对话，或输入 / 使用项目指令" rows="1"></textarea><div class="composeTools"><div class="row"><input type="file" id="projectFiles" hidden multiple>'+(p.remote?"":btn("projectAttach",plus,"flat iconbtn"))+'<button type="button" class="flat slashButton" data-do="commandMenu" title="项目指令">/</button></div><div class="row"><small class="composeHint">'+(runtimePrefs.sendKey==="mod-enter"?"⌘ / Ctrl ↵ 发送":"Shift ↵ 换行")+'</small><button type="button" data-do="chatSend" class="sendCircle" aria-label="发送" title="发送 (Enter)" disabled>↑</button></div></div></div></div>':
+    '<div class="chatCompose"><textarea id="update" maxlength="4000" aria-label="消息" placeholder="'+esc(t("与 Octo 对话，询问进展，或直接告诉它开工、暂停或调整方向"))+'" rows="1"></textarea><div class="composeTools"><div class="row"><input type="file" id="projectFiles" hidden multiple>'+(p.remote?"":btn("projectAttach",plus,"flat iconbtn"))+'</div><div class="row"><small class="composeHint">'+(runtimePrefs.sendKey==="mod-enter"?"⌘ / Ctrl ↵ 发送":"Shift ↵ 换行")+'</small><button type="button" data-do="chatSend" class="sendCircle" aria-label="发送" title="发送 (Enter)" disabled>↑</button></div></div></div></div>':
     '<div class="panel standalone"><div class="digestPage">'+
     (tab==="results"?doneMarkup(p,{...digestOptions,actionHtml:p.remote?"":dispatchButton()})+'<details data-fold="history" class="workHistory"><summary>'+(digestOptions.en?'Activity and reports':'执行记录与报告')+'</summary>'+report+results+btn("print","打印 / PDF","flat")+'</details>':
     '<section class="planFlowHero"><div class="digestHeadRow"><h2>'+(digestOptions.en?'Plan & Route':'执行路线图')+'</h2>'+(p.corePlanSummary?.time?'<time class="muted" title="'+esc(formatFullTime(p.corePlanSummary.time))+'">'+esc(formatChatTime(p.corePlanSummary.time))+'</time>':'')+'</div>'+
@@ -1682,29 +1656,12 @@ const actions = {
   projectAttach:()=>{if(!p.workspace)chooseFolder();else if(["running","queued","pausing"].includes(p.state))toast("请在暂停或完成后添加附件");else $("#projectFiles").click();},
   start:async()=>{await send({action:"start",fromChat:true});openDispatch();},
   dispatchLog:openDispatch,
-  slashPick:name=>pickCommand(name),
-  commandMenu:()=>{
-    const f=$("#update");if(!f)return;
-    f.focus();const at=f.selectionStart??f.value.length;
-    const prefix=at>0&&!/\s/.test(f.value[at-1])?" /":"/";
-    f.setRangeText(prefix,at,at,"end");refreshComposer(true);
-  },
   chatSend:async()=>{
     const field=$("#update"),text=field.value.trim();
     if(!text)return;
-    field.value="";commandDismissed=true;refreshComposer();
+    field.value="";refreshComposer();
     try{
-      if(text==="/start")await actions.start();
-      else if(text==="/stop")await send({action:"pause",fromChat:true});
-      else if(text==="/restart"||text.startsWith("/restart ")||/\s\/restart$/.test(text)){
-        const note=text==="/restart"?"":text.startsWith("/restart ")?text.slice(9).trim():text.replace(/\s\/restart$/,"").trim();
-        await send({action:"restart",text:note,fromChat:true});
-      }
-      else if(text==="/end")await send({action:"end",fromChat:true});
-      else if(/^\/(steer|update)\s+\S/.test(text))await send({action:"steer",text:text.replace(/^\/(steer|update)\s+/,""),fromChat:true});
-      else if(/\s\/steer$/.test(text))await send({action:"steer",text:text.replace(/\s\/steer$/,"").trim(),fromChat:true});
-      else if(text.startsWith("/"))throw Error("可用指令：/start /stop /restart /steer 新要求 /end");
-      else await send({action:"chat",text,ask:true});
+      await send({action:"chat",text,ask:true});
     }catch(e){if($("#update")){$("#update").value=text;refreshComposer();}throw e;}
   },
   details:()=>{
@@ -2403,8 +2360,7 @@ document.addEventListener("drop", (e) => {
   e.preventDefault();
   if ($("#goal")) loadFiles(e.dataTransfer.files).catch(fail);
 });
-document.addEventListener("input",e=>{if(e.target.id==="update")refreshComposer(true);});
-document.addEventListener("mousedown",e=>{if(e.target.closest('[data-do="slashPick"]'))e.preventDefault();});
+document.addEventListener("input",e=>{if(e.target.id==="update")refreshComposer();});
 document.addEventListener("keydown", (e) => {
   if($("#dispatchModal")?.open)return;
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-flow-node]")) {
@@ -2413,10 +2369,6 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if(e.target.id==="update"&&!modal.open&&!e.isComposing&&e.keyCode!==229){
-    const menu=$("#commands"),open=menu&&!menu.hidden,match=open?slashContext(e.target):null;
-    if(match&&["ArrowDown","ArrowUp"].includes(e.key)){e.preventDefault();commandIndex=(commandIndex+(e.key==="ArrowDown"?1:-1)+match.suggestions.length)%match.suggestions.length;refreshComposer();return;}
-    if(match&&e.key==="Escape"){e.preventDefault();commandDismissed=true;refreshComposer();return;}
-    if(match&&(e.key==="Tab"||e.key==="Enter"&&!e.shiftKey&&!e.metaKey&&!e.ctrlKey)){e.preventDefault();pickCommand(match.suggestions[commandIndex].name);return;}
     if(e.key==="Enter"&&!e.shiftKey&&(runtimePrefs.sendKey==="enter"||e.metaKey||e.ctrlKey)){e.preventDefault();actions.chatSend().catch(fail);return;}
   }
   if(e.isComposing||e.keyCode===229)return;

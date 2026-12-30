@@ -1080,7 +1080,7 @@ export class Engine {
       if(p.state==="queued") throw Error("项目已在执行队列");
       if(p.state==="ended") throw Error("项目已经终止");
       if(a.action==="restart"){
-        if(p.state==="draft")throw Error("项目尚未启动，请使用 /start");
+        if(p.state==="draft")throw Error("项目尚未启动，请先启动项目");
         if(this.running.has(id))throw Error("请先暂停并等待所有 Agent 停止");
         if(p.deadline&&Date.now()>=p.deadline)throw Error("已到运行期限，请先续期。");
         if(p.agent && model?.agent!==p.agent || p.model && (model?.model!==p.model||model?.base!==p.base))throw Error("当前模型已断开，请恢复项目设置");

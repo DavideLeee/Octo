@@ -298,7 +298,7 @@ export async function superStep(e,p,s,signal) {
     if(p.steerRelayPending&&!(p.pendingUpdate?.length)){
       const relayed=p.steerRelayPending;
       delete p.steerRelayPending;
-      e.message(p,"Octo","Core Agent 已收到并采纳你的新要求（「"+relayed+"」），已按新方向更新接下来的计划（可在 Plan 查看）。",false,{role:"Chat Agent",agent:"relay",agentName:"Chat Agent",status:"ok"});
+      e.message(p,"Octo","Core Agent 已收到并采纳你的新要求（「"+relayed+"」），已按新方向更新接下来的计划（可在 Plan 查看）。",false,{role:"Chat Agent",agent:"relay",agentName:"Chat Agent",status:"ok",coreAction:{action:"adopted",label:"Core 已采纳新要求"}});
     }
 
     const reason=clip(o.reason,1800);

@@ -40,7 +40,7 @@ Octo 把**管理工作**——计划、调度、审核、返工——也交给 A
 | **Plan · 打开即见实时流程图**<br/>点开 Plan 直接在最上方展示执行路线图，每个节点标明负责角色以及实际帮手与大模型（如 `Codex · GPT-6.3-Astra`），文字细则折叠在下方。 | <img src="../assets/feature-plan.jpg" width="100%" alt="Plan 页面" /> |
 | **动态路线图，而不是待办清单**<br/>并行分支、审核关口、条件分支和限轮返工一目了然，节点状态来自真实交付与验收。 | <img src="../assets/feature-route.jpg" width="100%" alt="执行路线图" /> |
 | **每一次交接都有记录**<br/>项目调度记录按时间展示 Core 派活、Dispatcher 选帮手、帮手交付、Core 验收或退回。 | <img src="../assets/feature-activity.jpg" width="100%" alt="项目调度记录" /> |
-| **聊天不打断项目，指令由 Chat 转达**<br/>Chat Agent 是唯一对外对话窗口：普通聊天不影响后台运行；发送 `/start`、`/steer`、`/stop` 时由 Chat 转达给 Core 并立刻回复确认，Core 采纳后再次回执。 | <img src="../assets/feature-chat.jpg" width="100%" alt="聊天页面" /> |
+| **自然语言对话指挥，无需斜杠指令**<br/>Chat Agent 是唯一对外窗口：日常问进度或讨论想法绝不打断 Core；明确说开工、暂停或调整方向时，由 Chat 操控 Core 并在回复顶部标出醒目回执标签。 | <img src="../assets/feature-chat.jpg" width="100%" alt="聊天页面" /> |
 | **用你自己的 Agent，支持同工具多模型**<br/>左边选 Harness，右边选模型，底部选思考强度；Sub Agents 支持同一 Harness 下勾选多个大模型由 Dispatcher 灵活调度。Octo 不读取、不复制你的密钥。 | <img src="../assets/feature-picker.jpg" width="100%" alt="Agent 选择器" /> |
 
 **另外还有：** 汇报篇幅 / 专业程度三档滑块（默认简短大白话）· 清晰的绿/红/灰形状状态图标 · 断网、限额、休眠重启都能接着跑 · 多项目排队并行 · 手机公网远程查看和下指令 · 通过邮箱邀请异地同事共同指挥、安全交接主机 · 本地优先 · 中英文界面与深浅色主题。
@@ -49,9 +49,9 @@ Octo 把**管理工作**——计划、调度、审核、返工——也交给 A
 
 ```mermaid
 flowchart LR
-    You([你]) -- 聊天与 /指令 --> Chat[Chat Agent<br/>唯一对外窗口]
-    Chat -. 解释进展与回执确认 .-> You
-    Chat -- 转达 /start · /steer · /stop --> Core[Core Agent<br/>项目唯一负责人]
+    You([你]) -- 自然语言对话 --> Chat[Chat Agent<br/>唯一对外窗口]
+    Chat -. 答疑与回执标签 .-> You
+    Chat -- 明确指令时操控 Core --> Core[Core Agent<br/>项目唯一负责人]
     Core -- 任务与验收标准 --> Dispatcher[Dispatcher<br/>选帮手与大模型]
     Dispatcher --> H1[帮手 · Codex]
     Dispatcher --> H2[帮手 · Gemini]

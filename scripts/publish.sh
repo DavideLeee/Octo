@@ -71,12 +71,8 @@ gh release create "v$VERSION" "$DMG_ASSET" "$DMG_ASSET.sha256" "$ASSET" "$ASSET.
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Chat Agent as Core Relay**: Slash commands (\`/start\`, \`/steer\`, \`/stop\`, \`/restart\`, \`/end\`) are now visibly relayed through Chat Agent with immediate confirmation in Chat plus a follow-up confirmation once Core adopts your \`/steer\` changes. Ordinary conversation remains isolated from Core.
-- **Unmistakable Sidebar Status Icons**: Replaced ambiguous Morandi dots with crisp Green / Red / Neutral shape icons (spinning green loader for running, green checkmark for completed, filled green badge for unread completion, red \`!\` for errors/attention, red \`⏸\` for paused).
-- **Flowchart Front & Center in Plan**: Opening Plan displays the live interactive workflow flowchart directly at the top, and every node shows both the business role and the actual helper Harness & Model (e.g. \`Codex · GPT-6.3-Astra\`).
-- **Multi-Model Sub Agents per Harness**: Select multiple models under the same Harness using a checkmark multi-select dropdown that stays open while picking.
-- **Locked Sub Agents While Running**: Running projects visually grey out and disable the Sub Agents section with a clear running-lock indicator alongside Core/Dispatcher/Chat settings.
-- **Website Refresh**: Softened Morandi Jelly hover/click motion on https://octodesk.cn while keeping the gentle idle breathing intact.
+- **Natural-Language Core Control (No Slash Commands)**: Removed the \`/\` button and slash command menu on desktop and mobile. Just talk naturally to Chat Agent — questions and brainstorming never interrupt Core, while explicit instructions (start, steer, pause, resume, end) are automatically executed against Core with a clear receipt badge right on the reply (plus a follow-up confirmation once Core adopts your changes). Quick Start / Pause / Resume buttons remain available as fallbacks.
+- **Updated Website & GitHub Architecture Flowcharts**: Updated the 4-role diagrams on https://octodesk.cn, https://octodesk.cn/philosophy, https://octodesk.cn/docs, and README to reflect Chat Agent as the sole natural-language interface to Core.
 
 #### Downloads
 - **macOS (Apple Silicon)**: \`Octo-$VERSION-macos-arm64.dmg\` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

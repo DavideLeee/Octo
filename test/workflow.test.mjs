@@ -133,7 +133,7 @@ test('AlphaLab-style multi-round quantitative research graph validates, layouts 
  assert.match(html,/执行与返工轨迹/);
 });
 
-test('v0.9.36: Chat Agent relays slash commands to Core with immediate ack and Core adoption follow-up',async t=>{
+test('v0.9.38: Chat Agent controls Core via natural language without slash commands and posts action receipts',async t=>{
  const root=dir(t);
  let coreCalls=0;
  const run=api(root,{
@@ -144,38 +144,47 @@ test('v0.9.36: Chat Agent relays slash commands to Core with immediate ack and C
     coreCalls++;
     return {text:JSON.stringify({decision:'wait',reason:'已核对并按新要求更新计划',confirmedRequirements:['主色调改成莫兰迪松石绿'],doneSummary:'暂无',planSummary:'按松石绿重新设计'}),reportedModel:'gpt-6.3-astra'};
    }
+   if(r.prompt.includes('只读项目对话助手')){
+    const q=JSON.parse(r.prompt.slice(r.prompt.lastIndexOf('\n')+1)).question;
+    if(q.includes('做到哪了'))return {text:'目前还在立项阶段，还没开工呢。',reportedModel:'gpt-6.3-astra'};
+    if(q.includes('开工吧'))return {text:'好的，已经通知 Core Agent 启动项目并制定计划。\n<octo_action>{"action":"start"}</octo_action>',reportedModel:'gpt-6.3-astra'};
+    if(q.includes('莫兰迪松石绿'))return {text:'收到，已经把主色调改成莫兰迪松石绿的新要求转达给 Core。\n<octo_action>{"action":"steer","text":"主色调改成莫兰迪松石绿"}</octo_action>',reportedModel:'gpt-6.3-astra'};
+    if(q.includes('接着跑'))return {text:'没问题，已经让 Core 结合新要求恢复推进。\n<octo_action>{"action":"restart"}</octo_action>',reportedModel:'gpt-6.3-astra'};
+   }
    return {text:'ok'};
   }
  });
- const waitFor=async pred=>{for(let i=0;i<60;i++){const cur=(await run({action:'get',id})).project;if(pred(cur))return cur;await delay(25);}throw Error('timed out waiting for project state');};
- const created=await run({action:'new',title:'转达测试',goal:'搭建测试页面',folder:root,draft:true,agent:'codex',roles:{core:{agent:'codex',model:'gpt-6.3-astra'},dispatcher:{agent:'codex',model:'gpt-6.3-astra'},chat:{agent:'codex',model:'gpt-6.3-astra'},helpers:[{agent:'codex',model:'gpt-6.3-astra'},{agent:'codex',model:'gpt-6.2-astra'}]}});
+ const waitFor=async pred=>{for(let i=0;i<80;i++){const cur=(await run({action:'get',id})).project;if(pred(cur))return cur;await delay(25);}throw Error('timed out waiting for project state');};
+ const created=await run({action:'new',title:'自然语言控制测试',goal:'搭建测试页面',folder:root,draft:true,agent:'codex',roles:{core:{agent:'codex',model:'gpt-6.3-astra'},dispatcher:{agent:'codex',model:'gpt-6.3-astra'},chat:{agent:'codex',model:'gpt-6.3-astra'},helpers:[{agent:'codex',model:'gpt-6.3-astra'},{agent:'codex',model:'gpt-6.2-astra'}]}});
  const p0=created.item||created.project;
  const id=p0.id;
- // /start via Chat Agent relay
- const started=await run({action:'start',id,rev:p0.rev,fromChat:true});
- const pStarted=started.item||started.project;
- const startMsgs=pStarted.chat.slice(-2);
- assert.equal(startMsgs[0].text,'/start');
- assert.equal(startMsgs[1].by,'Octo');
- assert.equal(startMsgs[1].invocation?.agent,'relay');
- assert.match(startMsgs[1].text,/已转达给 Core Agent/);
- const afterStart=await waitFor(p=>p.state==='waiting'&&!p.narrating);
- // /steer via Chat Agent relay
- const steered=await run({action:'steer',id,rev:afterStart.rev,text:'主色调改成莫兰迪松石绿',fromChat:true});
- const pSteered=steered.item||steered.project;
- const steerMsgs=pSteered.chat.slice(-2);
- assert.equal(steerMsgs[0].text,'/steer 主色调改成莫兰迪松石绿');
- assert.equal(steerMsgs[1].invocation?.agent,'relay');
- assert.match(steerMsgs[1].text,/已把你的新要求转达给 Core Agent/);
- assert.equal(pSteered.steerRelayPending,'主色调改成莫兰迪松石绿');
- // /restart lets Core adopt the steered requirement and Chat Agent confirms adoption
- const restarted=await run({action:'restart',id,rev:pSteered.rev,fromChat:true});
- const pRestarted=restarted.item||restarted.project;
- assert.match(pRestarted.chat.at(-1).text,/重新评估计划/);
- const finalItem=await waitFor(p=>coreCalls>=2&&p.state==='waiting'&&!p.narrating);
+ // 1. Ordinary question: Chat answers directly, Core is NOT triggered
+ await run({action:'chat',id,text:'现在做到哪了？',ask:true});
+ const afterAsk=await waitFor(p=>!p.chatting&&p.chat.some(m=>m.by==='Octo'&&m.text.includes('还在立项阶段')));
+ assert.equal(coreCalls,0);
+ assert.equal(afterAsk.state,'draft');
+ assert.equal(afterAsk.chat.at(-1).invocation?.coreAction,undefined);
+ // 2. Natural-language start: Chat strips tag, invokes Core, attaches receipt badge
+ await run({action:'chat',id,text:'可以了，开工吧',ask:true});
+ const afterStart=await waitFor(p=>coreCalls>=1&&p.state==='waiting'&&!p.chatting&&!p.narrating);
+ const startReply=afterStart.chat.find(m=>m.by==='Octo'&&m.invocation?.coreAction?.action==='start');
+ assert.ok(startReply);
+ assert.doesNotMatch(startReply.text,/octo_action/);
+ assert.equal(startReply.invocation.coreAction.label,'已启动 Core');
+ // 3. Natural-language steer: Chat relays direction change to Core
+ await run({action:'chat',id,text:'把主色调改成莫兰迪松石绿',ask:true});
+ const afterSteer=await waitFor(p=>!p.chatting&&p.chat.some(m=>m.by==='Octo'&&m.invocation?.coreAction?.action==='steer'));
+ const steerReply=afterSteer.chat.find(m=>m.by==='Octo'&&m.invocation?.coreAction?.action==='steer');
+ assert.ok(steerReply);
+ assert.doesNotMatch(steerReply.text,/octo_action/);
+ assert.equal(steerReply.invocation.coreAction.label,'已通知 Core 调整方向');
+ assert.equal(afterSteer.steerRelayPending,'主色调改成莫兰迪松石绿');
+ // 4. Natural-language restart: Core adopts steered requirement and posts adoption confirmation
+ await run({action:'chat',id,text:'按新方向接着跑吧',ask:true});
+ const finalItem=await waitFor(p=>coreCalls>=2&&p.state==='waiting'&&!p.chatting&&!p.narrating);
  assert.ok(coreCalls>=2);
  assert.equal(finalItem.steerRelayPending,undefined);
- assert.ok(finalItem.chat.some(m=>m.by==='Octo'&&m.invocation?.agent==='relay'&&m.text.includes('Core Agent 已收到并采纳你的新要求')));
+ assert.ok(finalItem.chat.some(m=>m.by==='Octo'&&m.invocation?.coreAction?.action==='adopted'&&m.text.includes('Core Agent 已收到并采纳你的新要求')));
 });
 
 test('v0.9.36: workflowMarkup displays helper Harness and readable model names and folds details',()=>{

@@ -2694,3 +2694,43 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 [data-theme=light] #modal.drawer .helperModelOpt:hover { background: #f4f5f7; color: #141517; }
 [data-theme=light] #modal.drawer .helperModelOpt.isChecked { background: #eceef2; color: #141517; }
 [data-theme=light] .helperOptCheck { color: #222326; }
+
+/* v0.9.38 — Natural-language Chat Agent Core control receipt badge */
+.chatView .message .sender {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+}
+.chatView .message.mine .sender { justify-content: flex-end; }
+.coreActionBadge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 1.5px 8px; border-radius: 999px;
+  font-size: calc(10.5px * var(--font-scale, 1));
+  font-weight: 540; line-height: 1.4;
+  border: 1px solid var(--octo-line);
+  background: color-mix(in srgb, var(--octo-accent) 14%, transparent);
+  color: var(--octo-accent);
+}
+.coreActionBadge.isGo {
+  border-color: rgba(63, 185, 80, .34);
+  background: rgba(63, 185, 80, .12);
+  color: #56d364;
+}
+.coreActionBadge.isSteer {
+  border-color: color-mix(in srgb, var(--octo-accent) 44%, transparent);
+  background: color-mix(in srgb, var(--octo-accent) 15%, transparent);
+  color: var(--octo-accent);
+}
+.coreActionBadge.isWarn {
+  border-color: rgba(229, 83, 75, .36);
+  background: rgba(229, 83, 75, .12);
+  color: #f07b74;
+}
+[data-theme=light] .coreActionBadge.isGo {
+  border-color: rgba(43, 147, 72, .30);
+  background: rgba(43, 147, 72, .10);
+  color: #217a3b;
+}
+[data-theme=light] .coreActionBadge.isWarn {
+  border-color: rgba(214, 69, 69, .30);
+  background: rgba(214, 69, 69, .10);
+  color: #b93838;
+}
