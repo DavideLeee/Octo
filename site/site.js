@@ -1,34 +1,36 @@
 (() => {
   const root = document.documentElement;
-  const savedTheme = localStorage.getItem("octo-site-theme");
-  if (savedTheme === "dark" || savedTheme === "light") root.dataset.theme = savedTheme;
-
   const savedLang = localStorage.getItem("octo-site-lang");
   const initialLang = savedLang === "en" || savedLang === "zh" ? savedLang : "zh";
   root.dataset.lang = initialLang;
   root.lang = initialLang === "en" ? "en" : "zh-CN";
 
-  const themeBtn = document.querySelector("[data-toggle-theme]");
+  const toggle = document.querySelector(".menu-toggle");
+  const nav = document.querySelector("#site-nav");
+  if (toggle && nav) {
+    function menu(open) {
+      nav.classList.toggle("is-open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+    }
+    toggle.addEventListener("click", () => {
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      menu(open);
+      if (open) nav.querySelector("a")?.focus({preventScroll:true});
+    });
+    document.addEventListener("click", e => { if (!toggle.contains(e.target)) menu(false); });
+    document.addEventListener("focusin", e => { if (!toggle.contains(e.target) && !nav.contains(e.target)) menu(false); });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && nav.classList.contains("is-open")) { menu(false); toggle.focus(); }
+    });
+  }
   const langBtn = document.querySelector("[data-toggle-lang]");
 
   function syncButtons() {
-    if (themeBtn) {
-      const dark = root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-      themeBtn.textContent = dark ? "☀" : "☾";
-      themeBtn.title = dark ? "浅色模式 / Light" : "深色模式 / Dark";
-    }
+    if (toggle) toggle.setAttribute("aria-label", root.dataset.lang === "en" ? "Menu" : "菜单");
     if (langBtn) {
       langBtn.textContent = root.dataset.lang === "en" ? "中文" : "EN";
     }
   }
-
-  themeBtn?.addEventListener("click", () => {
-    const dark = root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-    const next = dark ? "light" : "dark";
-    root.dataset.theme = next;
-    localStorage.setItem("octo-site-theme", next);
-    syncButtons();
-  });
 
   langBtn?.addEventListener("click", () => {
     const next = root.dataset.lang === "en" ? "zh" : "en";
@@ -520,7 +522,7 @@
   clock+=dt*16.67;ms=motion.matches?0:clock;
   const reduced=motion.matches;
   const t=reduced?0:ms/1580;
-  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark=true;
   const style=getComputedStyle(document.body);
   const ink=style.color;
   const accentHex=style.getPropertyValue('--accent').trim()||'#c96442';
@@ -696,11 +698,7 @@
   }
  });
  canvas.addEventListener('pointerleave',()=>{inside=false;canvas.classList.remove('is-interactive');if(motion.matches)start();});
- const scene=canvas.closest?.('.intro');
- let visible=true;
- function syncScene(){shown=visible&&scene?.style.visibility!=='hidden';start();}
- scene?.addEventListener('scenechange',syncScene);
- new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;syncScene();}).observe(canvas);
+ new IntersectionObserver(([entry])=>{shown=entry.isIntersecting;start();}).observe(canvas);
  motion.addEventListener('change',start);
  document.querySelectorAll('.icon-btn').forEach(b=>b.addEventListener('click',start));
  start();
@@ -926,7 +924,7 @@
   if(!motion.matches&&previous&&ms-previous<30){raf=requestAnimationFrame(draw);return;}
   const elapsed=previous?Math.min(55,ms-previous):0;
   previous=ms;
-  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark=true;
   const reduced=motion.matches;
   const t=reduced?0:ms/1000;
   ctx.clearRect(0,0,vw,vh);
@@ -1033,82 +1031,10 @@
   });
 })();
 
-// Keep native scrolling, momentum and anchor navigation. Only the opening
-// scene settles to a boundary when a short wheel gesture ends between scenes.
+// Only reveal content entering the viewport. Never intercept scrolling.
 (()=>{
- const intro=document.querySelector('.home .intro');
- const overview=document.querySelector('.home #overview');
- if(!intro||!overview||!window.matchMedia||!window.IntersectionObserver)return;
- const nav=document.querySelector('.home .topbar');
+ if(!document.querySelector('.home')||!window.matchMedia||!window.IntersectionObserver)return;
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- const body=document.body;
- const cards=[...overview.querySelectorAll('.ov-block:first-child .ov-card')];
- let height=0,enabled=false,frame=0,timer=0,held=false,previous=0,origin=0,settling=false;
- const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
- function paint(){
-  frame=0;
-  if(!enabled)return;
-  const y=Math.max(0,window.scrollY),p=Math.min(1,y/height);
-  const out=ease(p/.64),enter=ease((p-.31)/.61);
-  cards.forEach((card,i)=>{
-   const t=ease((p-.49-i*.05)/.38);
-   card.style.opacity=t;
-   card.style.translate=t<1?'0 '+(1-t)*26+'px':'';
-  });
-  intro.style.opacity=1-out;
-  intro.style.transform='translateY('+(-24*out)+'px) scale('+(1-.068*out)+')';
-  nav.style.opacity=1-ease(p/.32);
-  nav.style.transform='translateY('+Math.min(y,96)+'px)';
-  const visibility=p>=.64?'hidden':'';
-  if(intro.style.visibility!==visibility){
-   intro.style.visibility=visibility;
-   intro.dispatchEvent(new Event('scenechange'));
-  }
-  nav.style.visibility=p>=.32?'hidden':'';
-  overview.style.opacity=enter;
-  overview.style.transform=p<1?'translateY('+(-(height-y)*.83)+'px)':'';
-  overview.style.pointerEvents=p<.53?'none':'';
-  intro.style.pointerEvents=p>.36?'none':'';
- }
- function measure(){
-  clearTimeout(timer);
-  body.classList.toggle('diving',!motion.matches);
-  height=intro.offsetHeight;
-  enabled=!motion.matches&&height>0&&height<=window.innerHeight+2;
-  body.classList.toggle('diving',enabled);
-  if(!enabled){
-   for(const card of cards){card.style.opacity='';card.style.translate='';}
-   for(const el of [nav,intro,overview])for(const key of ['opacity','transform','visibility','pointerEvents'])el.style[key]='';
-   intro.dispatchEvent(new Event('scenechange'));
-  }
-  previous=origin=window.scrollY;settling=false;
-  paint();
- }
- function settle(){
-  const y=window.scrollY;
-  if(!enabled||held||y<=0||y>=height||settling)return;
-  const target=Math.abs(y-origin)>6?(y>origin?height:0):(y>height*.5?height:0);
-  settling=true;
-  window.scrollTo({top:target,behavior:'smooth'});
- }
- function scroll(){
-  if(!enabled)return;
-  if(!frame)frame=requestAnimationFrame(paint);
-  const y=window.scrollY;
-  if(y<=0||y>=height){origin=y;settling=false;}
-  clearTimeout(timer);
-  if(y>0&&y<height&&!held&&!settling)timer=setTimeout(settle,145);
-  previous=y;
- }
- function interrupt(){if(settling){origin=previous;settling=false;}}
- window.addEventListener('wheel',interrupt,{passive:true});
- window.addEventListener('touchstart',()=>{interrupt();held=true;},{passive:true});
- for(const event of ['touchend','touchcancel'])window.addEventListener(event,()=>{held=false;scroll();},{passive:true});
- window.addEventListener('scroll',scroll,{passive:true});
- window.addEventListener('resize',measure);
- window.addEventListener('pageshow',measure);
- motion.addEventListener('change',measure);
- measure();
  const observe=new IntersectionObserver(entries=>{
   for(const e of entries)if(e.isIntersecting){
    observe.unobserve(e.target);
@@ -1117,6 +1043,6 @@
  },{rootMargin:'0px 0px -4% 0px'});
  document.querySelectorAll('.home .ov-block:not(:first-child) .ov-head,.home .ov-card,.home .ov-how-box,.home .ov-philosophy-bar,.home .showcase > *,.home .faq h2,.home .faq details,.home .downloads > *,.home .foot-grid').forEach(el=>{
   if(el.matches('.ov-card')&&window.innerWidth>850)el.style.setProperty('--lag',Array.from(el.parentElement.children).indexOf(el)*85+'ms');
-  if(!enabled||!cards.includes(el))observe.observe(el);
+  observe.observe(el);
  });
 })();
