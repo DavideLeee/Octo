@@ -187,3 +187,63 @@ test('autoSync automatically syncs owned local projects to own account/mobile, s
  assert.equal(afterEnableAll.autoSync,true);
  assert.equal(afterEnableAll.projects.length,2);
 });
+
+test('deleting autoSync-linked projects unlinks cloud online/offline, supports trash restore re-sync, and keeps handoff protection',async t=>{
+ const {writeFileSync,existsSync}=await import('node:fs');
+ const origin='http://127.0.0.1:8787',mail=new Map();
+ const service=createAuthService({origin,secret:'relay-delete-secret-not-a-real-key-1234',relayEnabled:true,sendEmail:async({email,code})=>mail.set(email,code)});
+ const root=mkdtempSync(join(tmpdir(),'octo-delete-test-'));
+ t.after(()=>{service.close();rmSync(root,{recursive:true,force:true});});
+ let offline=false;
+ const fetcher=(url,init)=>{if(offline&&String(url).includes('/v1/relay/'))return Promise.reject(Object.assign(new Error('network down'),{status:0}));return service.handle(new Request(url,init),'fixture');};
+ async function desktop(name,email){
+  const dir=join(root,name),d=api(dir,{relayAuto:true,deviceName:name,catalog:[{id:'codex',ready:true,models:[]}],accountOptions:{fetcher},wait:1});t.after(()=>d.close());
+  await d({action:'accountConfig',origin});const start=await d({action:'accountStart'});
+  const page=await service.handle(new Request(start.url)),html=await page.text(),cookie=page.headers.get('set-cookie').split(';')[0],csrf=html.match(/name="csrf" value="([^"]+)"/)[1],id=new URL(start.url).searchParams.get('session');
+  const form=(path,body)=>service.handle(new Request(origin+path,{method:'POST',headers:{origin,cookie,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({id,csrf,...body})}));
+  assert.equal((await form('/login/email',{email})).status,200);assert.equal((await form('/login/verify',{code:mail.get(email)})).status,200);
+  await d({action:'accountPoll'});await d({action:'collabSync'});return d;
+ }
+ const owner=await desktop('Owner Mac','del-owner@example.test');
+ const peer=await desktop('Peer Mac','del-peer@example.test');
+ const p1=owner({action:'new',title:'Delete Online',goal:'First',draft:true,agent:'codex',folder:root}).project;
+ const p2=owner({action:'new',title:'Delete Offline',goal:'Second',draft:true,agent:'codex',folder:root}).project;
+ const p3=owner({action:'new',title:'Handoff Guard',goal:'Third',draft:true,agent:'codex',folder:root}).project;
+ const marker=join(p1.workspace.folder,'keep.txt');writeFileSync(marker,'safe');
+ let synced=await owner({action:'collabSync'});
+ assert.equal(synced.projects.length,3);
+
+ // 1. Online delete removes local + cloud record and preserves workspace files
+ await owner({action:'deleteProject',id:p1.id});
+ assert.equal(owner({action:'get',id:p1.id}).project,null);
+ assert.equal(existsSync(marker),true);
+ synced=await owner({action:'collabSync'});
+ assert.equal(synced.projects.some(x=>x.localId===p1.id),false);
+
+ // 2. Restore from Trash re-enables project and auto-syncs again
+ await owner({action:'projectTrash',restore:p1.id});
+ assert.equal(owner({action:'get',id:p1.id}).project.id,p1.id);
+ synced=await owner({action:'collabSync'});
+ assert.equal(synced.projects.some(x=>x.localId===p1.id),true);
+
+ // 3. Offline delete succeeds locally, records pendingDisable, and unlinks relay once back online
+ offline=true;
+ await owner({action:'deleteProject',id:p2.id});
+ assert.equal(owner({action:'get',id:p2.id}).project,null);
+ offline=false;
+ synced=await owner({action:'collabSync'});
+ assert.equal(synced.projects.some(x=>x.localId===p2.id),false);
+ assert.equal(synced.projects.filter(x=>x.title==='Delete Offline').length,0);
+
+ // 4. Offering / retired handoff state still blocks deletion
+ const c3=synced.projects.find(x=>x.localId===p3.id);
+ await owner({action:'collabInvite',project:c3.id,email:'del-peer@example.test'});
+ await peer({action:'collabAccept',project:c3.id});
+ const details=(await owner({action:'collabGet',project:c3.id})).project;
+ const peerDev=details.devices.find(d=>d.name==='Peer Mac');
+ await owner({action:'collabOffer',local:p3.id,target:peerDev.id});
+ await assert.rejects(()=>Promise.resolve().then(()=>owner({action:'deleteProject',id:p3.id})),/正在交接主机/);
+ await peer({action:'collabClaim',project:c3.id,folder:root,agent:'codex'});
+ await owner({action:'collabSync'});
+ await assert.rejects(()=>Promise.resolve().then(()=>owner({action:'deleteProject',id:p3.id})),/已交接至其他主机|已冻结或转移/);
+});

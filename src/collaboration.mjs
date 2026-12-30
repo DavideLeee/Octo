@@ -20,8 +20,8 @@ export function sharedSnapshot(p,chatting=false){
   workflow:p.workflow||null,workflowProgress:(p.workflowProgress||[]).slice(-100).map(x=>({nodeId:x.nodeId,state:x.state,time:x.time,role:x.role,agent:x.agent,model:x.model,modelReported:!!x.modelReported,reason:text(x.reason,400)})),deliverables:deliverableView(p,{shared:true}),done:text(p.coreSummary?.text||p.steps?.filter(s=>s.done&&s.result).map(s=>s.title+'：'+s.result).join('\n')),future:text(p.corePlanSummary?.text),requirements:(p.coreRequirements?.length?p.coreRequirements:p.instructions||[]).slice(-30).map(s=>text(s,500)),criteria:(p.criteria||[]).slice(0,20).map(s=>text(s,300)),calls:Math.max(0,Number(p.calls)||0),limit:Math.max(0,Number(p.limit)||0),deadline:Math.max(0,Number(p.deadline)||0),mode:p.mode==='step'?'step':'auto',lastEvent:text((p.events||[]).filter(e=>e.type!=='chat'&&e.type!=='user').at(-1)?.text,300),rev:p.rev,chatting};
 }
 export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,auto=true,deviceName=hostname()}){
- const file=join(dir,'.relay-state'),state=read(file)||{devices:{},links:{},journal:{},autoSync:{},optedOut:{}};
- state.devices??={};state.links??={};state.journal??={};state.autoSync??={};state.optedOut??={};
+ const file=join(dir,'.relay-state'),state=read(file)||{devices:{},links:{},journal:{},autoSync:{},optedOut:{},pendingDisable:{}};
+ state.devices??={};state.links??={};state.journal??={};state.autoSync??={};state.optedOut??={};state.pendingDisable??={};
  let cached=[],error='',syncing=null,lastAccount='',registered='',online=false;
  const save=()=>put(file,state);
  const current=()=>accounts.account();
@@ -76,6 +76,12 @@ export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,au
  async function refresh(){
   if(!current()){cached=[];online=false;error='';registered='';lastAccount='';return list();}
   if(lastAccount!==current().id){cached=[];registered='';lastAccount=current().id;}
+  const acctNow=current();
+  for(const [cloud,ownerId] of Object.entries(state.pendingDisable)){
+   if(ownerId!==acctNow.id)continue;
+   try{await call('disable',{project:cloud});}catch(e){if(e.status!==404&&e.status!==403)throw e;}
+   delete state.pendingDisable[cloud];save();
+  }
   const r=await call('list');cached=r.projects||[];online=true;error='';
   for(const [local,l] of Object.entries(state.links)){
    if(l.account!==current().id)continue;
@@ -184,5 +190,29 @@ export function collaboration({dir,accounts,engine,execute,canFreeze,chatting,au
    throw Error('Unsupported collaboration action');
   });
  }
- return {action,sync,list,cloudFor,linkFor,blocked,hiddenLocal,stop:()=>clearInterval(timer)};
+ async function unlinkForDelete(localId){
+  const initial=linkFor(localId);
+  if(!initial)return {ok:true};
+  if(initial.state==='offering')throw Error('项目正在交接主机，请先取消交接再删除。');
+  if(initial.state==='retired')throw Error('该项目已交接至其他主机，无法直接删除原始记录。');
+  return serial(async()=>{
+   const cur=linkFor(localId);
+   if(!cur)return {ok:true};
+   if(cur.state==='offering')throw Error('项目正在交接主机，请先取消交接再删除。');
+   if(cur.state==='retired')throw Error('该项目已交接至其他主机，无法直接删除原始记录。');
+   if(current()?.id===cur.account){
+    try{await call('disable',{project:cur.cloud});}
+    catch(e){
+     if(e.status!==404&&e.status!==403){state.pendingDisable[cur.cloud]=cur.account;}
+    }
+   }else{
+    state.pendingDisable[cur.cloud]=cur.account;
+   }
+   delete state.links[localId];
+   cached=cached.filter(p=>p.id!==cur.cloud);
+   save();
+   return {ok:true};
+  });
+ }
+ return {action,sync,list,cloudFor,linkFor,blocked,hiddenLocal,unlinkForDelete,stop:()=>clearInterval(timer)};
 }

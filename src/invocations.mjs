@@ -6,8 +6,11 @@ export function roleIdentity(role, cfg) {
   if(cfg?.model)return {role:roleName[role]||role,agent:cfg.source==="magpie"?"magpie":"api",agentName:cfg.source==="magpie"?"Magpie":"原生 API",requested:String(cfg.model).slice(0,150),configured:String(cfg.model).slice(0,150),provider:""};
   return {role:roleName[role]||role,agent:"local",agentName:"本地记录",requested:"",configured:"",provider:""};
 }
-export function beginInvocation(e,p,role,cfg) {
+export function beginInvocation(e,p,role,cfg,task) {
   const row={id:randomUUID(),...roleIdentity(role,cfg),status:"running",time:Date.now(),step:p.steps[p.cursor]?.title||""};
+  if(task && (role==="sub" || role==="dispatcher")) {
+    row.job={role:String(task.role||"").slice(0,80),request:String(task.request||"").slice(0,400),nodeId:String(task.nodeId||"").slice(0,80)};
+  }
   p.invocations=[...(p.invocations||[]).slice(-399),row];
   e.save(p);return row;
 }
@@ -16,13 +19,16 @@ export function finishInvocation(e,p,row,result,status="success") {
   if(typeof result?.reportedModel==="string" && /^[a-zA-Z0-9][a-zA-Z0-9_:/.-]{0,149}$/.test(result.reportedModel))row.reportedModel=result.reportedModel;
   e.save(p);
 }
-export async function trackedAgent(e,p,role,cfg,args) {
-  const row=beginInvocation(e,p,role,cfg);
+export async function trackedAgent(e,p,role,cfg,args,task) {
+  const row=beginInvocation(e,p,role,cfg,task);
   try {
     const r=await e.runAgent(args);
     args.signal?.throwIfAborted();
     finishInvocation(e,p,row,r);return {...r,invocation:row};
-  }catch(error){finishInvocation(e,p,row,null,args.signal?.aborted?"stopped":"failed");throw error;}
+  }catch(error){
+    if(!args.signal?.aborted && role!=="chat")row.problem=String(error.message||"").slice(0,280);
+    finishInvocation(e,p,row,null,args.signal?.aborted?"stopped":"failed");throw error;
+  }
 }
 export function identitySnapshot(p,chatCfg) {
   const roles=p.roles;

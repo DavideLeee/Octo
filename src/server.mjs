@@ -142,8 +142,7 @@ export function api(dir, options = {}) {
       });
     }
     if(typeof a.action==="string"&&a.action.startsWith("collab"))return collab.action(a);
-    if(a.id&&collab?.blocked(a.id)&&!["get","browserTranscript","projectMeta"].includes(a.action))throw Error("此项目的本地主机已冻结或转移，请从群聊中的当前主机操作。");
-    if(a.action==="deleteProject"&&collab?.linkFor(a.id))throw Error("请先关闭群聊或保留交接后的原始项目记录。");
+    if(a.id&&collab?.blocked(a.id)&&!["get","browserTranscript","projectMeta","deleteProject"].includes(a.action))throw Error("此项目的本地主机已冻结或转移，请从群聊中的当前主机操作。");
     if (typeof a.action==="string"&&a.action.startsWith("account")){
       const res=accounts(a);
       if(a.action==="accountSignOut")return Promise.resolve(res).then(v=>{void collab?.sync();return v;});
@@ -204,10 +203,14 @@ export function api(dir, options = {}) {
       }
       if(a.action==="deleteProject"){
         if(engine.running.has(p.id)||engine.queue.has(p.id)||conversations.has(p.id)||["running","pausing","queued"].includes(p.state))throw Error("请先暂停项目并等待所有回复完成");
-        const folder=join(dir,".trash");mkdirSync(folder,{recursive:true,mode:0o700});
-        rooms.get(p.id)?.stop();rooms.delete(p.id);
-        renameSync(join(dir,p.id+".json"),join(folder,p.id+".json"));engine.items.delete(p.id);
-        return {ok:true};
+        const finishDelete=()=>{
+          const folder=join(dir,".trash");mkdirSync(folder,{recursive:true,mode:0o700});
+          rooms.get(p.id)?.stop();rooms.delete(p.id);
+          renameSync(join(dir,p.id+".json"),join(folder,p.id+".json"));engine.items.delete(p.id);
+          return {ok:true};
+        };
+        if(!collab?.linkFor(p.id))return finishDelete();
+        return (async()=>{await collab.unlinkForDelete(p.id);return finishDelete();})();
       }
       const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       const messages=(p.chat?.length?p.chat:[{by:"主持人",text:p.goal}]).map(m=>'<section><small>'+esc(m.by)+'</small><p>'+esc(m.text)+'</p></section>').join("");
@@ -498,7 +501,7 @@ export async function serve(dir) {
   const dispatch = api(dir);
   let origin;
   const token = randomBytes(32).toString("hex");
-  const script = ["/app.js", "/report.js", "/workflow-view.js", "/deliverable-view.js"];
+  const script = ["/app.js", "/report.js", "/workflow-view.js", "/deliverable-view.js", "/dispatch-view.js"];
   const server = createServer(async (req, res) => {
     const respond = (v, code = 200) => {
       res.writeHead(code, { "Content-Type": "application/json" });

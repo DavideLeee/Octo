@@ -1,5 +1,5 @@
 import { mkdirSync, readdirSync, realpathSync, existsSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, basename } from "node:path";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { trackedAgent } from "./invocations.mjs";
@@ -10,6 +10,12 @@ import {findHtmlEntry,previewImagePaths,compactPreview,pickHtmlDir} from "./web-
 
 const clip = (v,n=1800) => String(v ?? "").trim().slice(0,n);
 const now = () => Date.now();
+function deliveryNames(files){
+  return files.map(f=>basename(f)).filter(name=>!name.startsWith("Octo-交付摘要-")).slice(0,6);
+}
+function recordDelivery(row,summary,files){
+  if(row)Object.assign(row,{summary:clip(summary,400),files:deliveryNames(files),delivered:now()});
+}
 const roleKey = r => (r?.agent || "") + "::" + (r?.model || "");
 export function roles(input, core, allowed = catalog()) {
   const ready = new Map(allowed.filter(a=>a.ready).map(a=>[a.id,a]));
@@ -149,7 +155,7 @@ async function call(e,p,kind,role,system,data,signal,cwd,readOnly=false,onIdenti
     e.save(p);
     const started = now();
     try {
-      const r=await trackedAgent(e,p,kind,role,{id:role.agent,model:role.model,...(kind==="core"&&role.effort?{effort:role.effort}:{}),cwd,prompt:system+"\n"+instructions+"\n"+JSON.stringify(data),signal,progress:()=>{},readOnly,images,timeoutMs:e.agentTimeoutMs});
+      const r=await trackedAgent(e,p,kind,role,{id:role.agent,model:role.model,...(kind==="core"&&role.effort?{effort:role.effort}:{}),cwd,prompt:system+"\n"+instructions+"\n"+JSON.stringify(data),signal,progress:()=>{},readOnly,images,timeoutMs:e.agentTimeoutMs},(kind==="dispatcher"||kind==="sub")?(data.task||data):undefined);
       signal.throwIfAborted();
       const elapsed = Math.max(0, now() - started);
       usage.elapsedMs += elapsed;
@@ -191,9 +197,18 @@ async function call(e,p,kind,role,system,data,signal,cwd,readOnly=false,onIdenti
   }
 }
 async function callJson(e,p,kind,role,system,data,signal,cwd,readOnly=false,onIdentity,images=[]) {
-  const raw = await call(e,p,kind,role,system,data,signal,cwd,readOnly,onIdentity,images);
+  let invocation;
+  const capture=row=>{invocation=row;onIdentity?.(row);};
+  const parseResponse=text=>{
+    try{return parseJson(text);}
+    catch(err){
+      if(invocation){invocation.status="failed";invocation.problem="返回格式不正确，无法读取结果。";e.save(p);}
+      throw err;
+    }
+  };
+  const raw = await call(e,p,kind,role,system,data,signal,cwd,readOnly,capture,images);
   try {
-    return parseJson(raw);
+    return parseResponse(raw);
   } catch (err) {
     signal.throwIfAborted();
     if (p.calls >= p.limit) throw err;
@@ -204,9 +219,9 @@ async function callJson(e,p,kind,role,system,data,signal,cwd,readOnly=false,onId
       e,p,kind,role,
       system + "\n注意：你上一次回复未包含有效 JSON。本次必须严格只返回一个可被 JSON.parse 解析的 JSON 对象，不要附加多余解释或代码块外杂项。",
       { ...data, formatError: "上次回复不是合法 JSON，请只输出合法 JSON 对象。" },
-      signal,cwd,readOnly,onIdentity,images,
+      signal,cwd,readOnly,capture,images,
     );
-    return parseJson(retryRaw);
+    return parseResponse(retryRaw);
   }
 }
 function candidateContext(e, helpers) {
@@ -243,7 +258,8 @@ export async function superStep(e,p,s,signal) {
     }
     if (reqPreview) delete p.requestedPreview;
     const coreImages = previewImagePaths(p.delivery?.webPreview || p.webPreview, 3);
-    const o=await callJson(e,p,"core",r.core,`你是 Octo 唯一项目负责人。只判断、计划、验收；大量工作交给调度。检查交付依据，可在项目目录只读核对文件。返回一个 JSON，不要调用其他 Agent。格式 {"decision":"task|accept|reject|done|wait","plan":["简明阶段"],"criteria":["可检验的验收标准"],"memory":"继续推进需要的关键决定和不确定性（最多2800字）","confirmedRequirements":["归纳全部仍然有效的明确用户要求"],"doneSummary":"用自然语言总结已验收的实际成果、证据、待复核或未完成事项","planSummary":"用自然语言说明接下来计划、依赖与当前重点","reason":"理由","task":"交付要求、材料、验收标准"}。首次必须提出 task 或 wait；有 pending 时只可 accept 或 reject 或 wait。没有未验收成果才能 done；无实际验收证据不可宣称完成。reject 必须具体说明缺陷。accept 后下一轮再决定。不能伪造验证结果。每次决定都更新 doneSummary 和 planSummary，验收通过时纳入本次交付，拒绝或待复核时不得算作完成。plan 仅列未来具体阶段，不写过去的步骤。handoff 是用户主动通过 /start 或 /restart 交接的对话，用户明确要求优先；Chat 的方案只作背景，不擅自将试探性讨论变成要求。整理为 confirmedRequirements，保留之前仍有效的要求，写入 memory。`+structuredPlanInstructions,snapshot(p),signal,p.workspace.folder,true,undefined,coreImages);
+    let coreRow;
+    const o=await callJson(e,p,"core",r.core,`你是 Octo 唯一项目负责人。只判断、计划、验收；大量工作交给调度。检查交付依据，可在项目目录只读核对文件。返回一个 JSON，不要调用其他 Agent。格式 {"decision":"task|accept|reject|done|wait","plan":["简明阶段"],"criteria":["可检验的验收标准"],"memory":"继续推进需要的关键决定和不确定性（最多2800字）","confirmedRequirements":["归纳全部仍然有效的明确用户要求"],"doneSummary":"用自然语言总结已验收的实际成果、证据、待复核或未完成事项","planSummary":"用自然语言说明接下来计划、依赖与当前重点","reason":"理由","task":"交付要求、材料、验收标准"}。首次必须提出 task 或 wait；有 pending 时只可 accept 或 reject 或 wait。没有未验收成果才能 done；无实际验收证据不可宣称完成。reject 必须具体说明缺陷。accept 后下一轮再决定。不能伪造验证结果。每次决定都更新 doneSummary 和 planSummary，验收通过时纳入本次交付，拒绝或待复核时不得算作完成。plan 仅列未来具体阶段，不写过去的步骤。handoff 是用户主动通过 /start 或 /restart 交接的对话，用户明确要求优先；Chat 的方案只作背景，不擅自将试探性讨论变成要求。整理为 confirmedRequirements，保留之前仍有效的要求，写入 memory。`+structuredPlanInstructions,snapshot(p),signal,p.workspace.folder,true,row=>coreRow=row,coreImages);
     if (o.preview && typeof o.preview === "object") {
       p.requestedPreview = { entry: clip(o.preview.entry, 200), hash: clip(o.preview.hash, 120) };
     }
@@ -271,6 +287,12 @@ export async function superStep(e,p,s,signal) {
     if(p.chatHandoff&&Array.isArray(o.confirmedRequirements)&&o.confirmedRequirements.length){p.lastChatHandoff=p.chatHandoff;delete p.chatHandoff;}
 
     const reason=clip(o.reason,1800);
+    const recordDecision=()=>{
+      const a=p.assignment;
+      coreRow.decision=o.decision;
+      coreRow.reason=clip(reason,500);
+      coreRow.tasks=(a?.tasks||(a?[a]:[])).map(t=>({role:clip(t.role,80),request:clip(t.request,300)}));
+    };
     const core={title:"Core · 检查目标与成果",kind:"core"};
     if(typeof o.decisionNodeId==="string"&&p.workflow?.nodes?.some(n=>n.id===o.decisionNodeId&&n.kind==="decision")){
       progress(p,o.decisionNodeId,{state:o.decision==="reject"?"returned":"passed",role:"Core",reason});
@@ -283,17 +305,20 @@ export async function superStep(e,p,s,signal) {
         const links=p.workflow.edges.filter(x=>x.kind!=="loop"),reach=(a,b,seen=new Set())=>a===b||!seen.has(a)&&(seen.add(a),links.filter(x=>x.from===a).some(x=>reach(x.to,b,seen)));
         for(const a of items)for(const b of items)if(a!==b&&reach(a.nodeId,b.nodeId))throw Error("有先后依赖的任务不能并行");
         p.assignment={request:items.map(x=>x.role+"："+x.request).join("\n"),tasks:items,attempts:[],completedBranches:{}};
+        recordDecision();
         for(const x of items)progress(p,x.nodeId,{state:"assigned",role:x.role});
         return {result:reason,insert:[{title:"Dispatcher · 并行调度 "+items.length+" 项独立任务",kind:"batch"}]};
       }
       const node=p.workflow?taskNode(p,o.nodeId):null;
       p.assignment={request:clip(o.task,4000),nodeId:node?.id,role:node?.role,attempts:[]};
+      recordDecision();
       progress(p,node?.id,{state:"assigned",role:node?.role});
       return {result:reason,insert:[{title:"Dispatcher · 安排临时帮手"+(node?" · "+node.role:""),kind:"dispatch"}]};
     }
     if(o.decision==="accept") {
       const nodeIds=p.assignment.tasks?.map(x=>x.nodeId)||[p.assignment.nodeId].filter(Boolean);
       const artifacts=checkedArtifacts(o.artifacts,pending.files);
+      recordDecision();coreRow.files=deliveryNames(pending.files);
       (p.accepted??=[]).push({id:randomUUID(),time:now(),task:p.assignment.request,nodeIds,summary:pending.summary,files:pending.files,reason,artifacts,coreSummary:clip(o.doneSummary,4000)||reason});
       for(const nodeId of nodeIds)progress(p,nodeId,{state:"accepted",reason,files:pending.files.length});
       updateDecisionGates(p,nodeIds,"passed",reason);
@@ -310,6 +335,7 @@ export async function superStep(e,p,s,signal) {
     if(o.decision==="reject") {
       const lastAttempt = p.assignment.attempts.at(-1);
       lastAttempt.feedback=reason;
+      recordDecision();lastAttempt.rejected=true;
       const nodeIds = p.assignment.tasks?.map(x=>x.nodeId)||[p.assignment.nodeId].filter(Boolean);
       for(const nodeId of nodeIds)progress(p,nodeId,{state:"rejected",reason});
       updateDecisionGates(p,nodeIds,"returned",reason);
@@ -325,6 +351,7 @@ export async function superStep(e,p,s,signal) {
       if(p.assignment.attempts.length>=r.retries) return {result:"未通过验收 · "+reason,blocked:true,insert:[{title:"Dispatcher · 根据返工意见重试",kind:p.assignment.tasks?"batch":"dispatch"}]};
       return {result:"退回修改 · "+reason,insert:[{title:"Dispatcher · 根据返工意见重试",kind:p.assignment.tasks?"batch":"dispatch"}]};
     }
+    recordDecision();
     if(o.decision==="done") {
       markFinalMilestones(p,reason);
       remember(p,"done",reason);
@@ -349,9 +376,12 @@ export async function superStep(e,p,s,signal) {
       }
       const result={nodeId:task.nodeId,role:task.role,request:task.request,files:[],summary:"",failed:false};
       try{
-        const chosen=await callJson(e,p,"dispatcher",r.dispatcher,"你只负责为指定业务角色挑选临时帮手，返回 JSON {index,reason,brief}。不要亲自执行。避开 coolingDown 为 true 的候选，根据以前失败反馈和历史表现避免重复错误。",{task,candidates,preference:r.preference,previous:prior?.branches,feedback:prior?.feedback},signal,folder(p,"调度"),true);
+        let dispatchRow;
+        const chosen=await callJson(e,p,"dispatcher",r.dispatcher,"你只负责为指定业务角色挑选临时帮手，返回 JSON {index,reason,brief}。不要亲自执行。避开 coolingDown 为 true 的候选，根据以前失败反馈和历史表现避免重复错误。",{task,candidates,preference:r.preference,previous:prior?.branches,feedback:prior?.feedback},signal,folder(p,"调度"),true,row=>dispatchRow=row);
         if(!Number.isInteger(chosen.index)||!candidates[chosen.index]||!clip(chosen.brief,4000))throw Error("调度未选择允许的帮手");
-        const h=r.helpers[chosen.index];result.agent=h.agent;result.model=h.model;progress(p,task.nodeId,{state:"running",role:task.role,agent:h.agent,model:h.model});
+        const h=r.helpers[chosen.index];
+        dispatchRow.selected=h.agent;dispatchRow.reason=clip(chosen.reason,320);
+        result.agent=h.agent;result.model=h.model;progress(p,task.nodeId,{state:"running",role:task.role,agent:h.agent,model:h.model});
         const cwd=folder(p,"交付");let identity;const subImages=previewImagePaths(p.webPreview,2);const report=await callJson(e,p,"sub",h,"你是一次性临时帮手，承担指定业务角色。只写当前独立交付目录；其他项目目录只读，不调用其他 Agent。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。返回 JSON {summary:实际成果、证据和不足}。",{task,brief:chosen.brief,feedback:prior?.feedback,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.path),...(p.sources||[]).map(f=>join(p.workspace.root,f.name))]},signal,cwd,false,row=>identity=row,subImages);
         result.summary=clip(report.summary,2400);if(!result.summary)throw Error("没有有效交付摘要");
         writeFileSync(join(cwd,"Octo-交付摘要-"+randomUUID().slice(0,8)+".md"),result.summary,{flag:"wx",mode:0o600});
@@ -360,6 +390,7 @@ export async function superStep(e,p,s,signal) {
           if (prev) result.webPreview = prev;
         }
         result.files=filesUnder(cwd).map(x=>join(cwd,x));
+        recordDelivery(identity,result.summary,result.files);
         a.completedBranches[task.nodeId] = result;
         progress(p,task.nodeId,{state:"delivered",role:task.role,agent:h.agent,model:identity?.reportedModel||h.model,modelReported:!!identity?.reportedModel});
       }catch(error){signal.throwIfAborted();result.failed=true;result.errorKind=errorKind(error);result.summary=clip(error.message,1000);progress(p,task.nodeId,{state:"failed",reason:result.summary});}
@@ -384,9 +415,11 @@ export async function superStep(e,p,s,signal) {
     if(candidates.every(c=>c.coolingDown)){
       return {result:"全部候选帮手额度暂时受限，等待恢复或更换模型",blocked:true,insert:[{title:"Dispatcher · 等待额度恢复后调度",kind:"dispatch"}]};
     }
-    const o=await callJson(e,p,"dispatcher",r.dispatcher,"你只负责选择临时帮手。考虑能力、模型、历史失败、coolingDown 状态和偏好。返回 JSON {index:候选编号,reason:选择理由,brief:给帮手的具体工作要求}。不要亲自做工作。优先避开 coolingDown 为 true 的候选，连续重复错误时优先换候选或改变方法。",{request:a.request,role:a.role,nodeId:a.nodeId,attempts:a.attempts,candidates,preference:r.preference,history:(p.assignments||[]).slice(-15).map(x=>({accepted:x.accepted,attempts:x.attempts.map(y=>({agent:y.agent,model:y.model,feedback:y.feedback,errorKind:y.errorKind}))}))},signal,folder(p,"调度"),true);
+    let dispatchRow;
+    const o=await callJson(e,p,"dispatcher",r.dispatcher,"你只负责选择临时帮手。考虑能力、模型、历史失败、coolingDown 状态和偏好。返回 JSON {index:候选编号,reason:选择理由,brief:给帮手的具体工作要求}。不要亲自做工作。优先避开 coolingDown 为 true 的候选，连续重复错误时优先换候选或改变方法。",{request:a.request,role:a.role,nodeId:a.nodeId,attempts:a.attempts,candidates,preference:r.preference,history:(p.assignments||[]).slice(-15).map(x=>({accepted:x.accepted,attempts:x.attempts.map(y=>({agent:y.agent,model:y.model,feedback:y.feedback,errorKind:y.errorKind}))}))},signal,folder(p,"调度"),true,row=>dispatchRow=row);
     if(!Number.isInteger(o.index)||!candidates[o.index]||!clip(o.brief,4000))throw Error("调度选择不在允许范围内");
     const h=r.helpers[o.index];
+    dispatchRow.selected=h.agent;dispatchRow.reason=clip(o.reason,320);
     a.selected={agent:h.agent,model:h.model,brief:clip(o.brief,4000)};
     progress(p,a.nodeId,{state:"running",role:a.role,agent:h.agent,model:h.model});
     return {result:"已安排 "+h.agent+(h.model?" · "+h.model:"")+" · "+clip(o.reason),insert:[{title:"临时帮手 · "+h.agent,kind:"sub"}]};
@@ -413,6 +446,7 @@ export async function superStep(e,p,s,signal) {
     writeFileSync(join(cwd,"Octo-交付摘要-"+randomUUID().slice(0,8)+".md"),summary,{flag:"wx",mode:0o600});
     const webPreview=findHtmlEntry(cwd)?await ensureWebPreview(e,p,cwd,join(cwd,"octo-preview")):null;
     const paths=filesUnder(cwd).map(x=>join(cwd,x));
+    recordDelivery(identity,summary,paths);
     a.attempts.push({agent:h.agent,model:h.model,files:paths});
     p.delivery={request:a.request,summary,files:paths,...(webPreview?{webPreview}:{})};
     progress(p,a.nodeId,{state:"delivered",role:a.role,agent:h.agent,model:identity?.reportedModel||h.model,modelReported:!!identity?.reportedModel});

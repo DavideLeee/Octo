@@ -1351,7 +1351,7 @@ const actions = {
   pinProject:id=>{hideMenu();return metaProject(id,{pin:!list.find(x=>x.id===id)?.pin});},
   unreadProject:id=>{hideMenu();return metaProject(id,{unread:!list.find(x=>x.id===id)?.unread});},
   renameProject:id=>{hideMenu();dialog('<h2>'+esc(t("重命名项目"))+'</h2><input id="name" maxlength="60" required>');$("#name").value=list.find(x=>x.id===id)?.title||"";submit=()=>metaProject(id,{title:$("#name").value});},
-  removeProject:id=>{hideMenu();dialog('<h2>'+esc(t("删除项目"))+'</h2><p>'+esc(list.find(x=>x.id===id)?.title||"")+'</p><p class="muted">'+esc(prefs.language==="en"?"Moves the project record to Recently deleted. Workspace files will not be deleted.":"项目记录将移入最近删除，可在通用设置恢复。工作目录及成果文件不会删除。")+'</p>');submit=async()=>{await api({action:"deleteProject",id});if(p?.id===id){p=null;returnProjectId=null;await send({action:"get",id:null});}else await refreshProjectList();};},
+  removeProject:id=>{hideMenu();dialog('<h2>'+esc(t("删除项目"))+'</h2><p>'+esc(list.find(x=>x.id===id)?.title||"")+'</p><p class="muted">'+esc(prefs.language==="en"?"Moves the project record to Recently deleted. Workspace files will not be deleted.":"项目记录将移入最近删除，可在通用设置恢复。工作目录及成果文件不会删除。")+'</p>');submit=async()=>{await api({action:"deleteProject",id});updateCloud().catch(()=>{});if(p?.id===id){p=null;returnProjectId=null;await send({action:"get",id:null});}else await refreshProjectList();};},
   restoreProject:async id=>{await api({action:"projectTrash",restore:id});await refreshProjectList();await renderPreferences();},
 
   diagnose:()=>navigate("diagnose"),
