@@ -2333,3 +2333,149 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 .oceanAmbience .kelp:last-of-type{right:0;--flip:-1;height:min(25%,162px);animation-delay:-4.1s}
 @keyframes kelpDrift{from{transform:scaleX(var(--flip,1)) skewX(-5.6deg)}to{transform:scaleX(var(--flip,1)) skewX(5.6deg)}}
 @media(prefers-reduced-motion:reduce){.oceanAmbience .kelp{animation:none;transform:scaleX(var(--flip,1))}}
+
+/* =========================================================
+   Orca-Style Agent Harness + Model + Dynamic Reasoning Effort Picker
+   ========================================================= */
+#modal.drawer .roleSetting{display:grid;gap:6px;margin:0 0 12px}
+#modal.drawer .roleSetting:last-of-type{margin-bottom:8px}
+.roleFieldHead{display:flex;align-items:center;justify-content:space-between;font-size:calc(12px * var(--font-scale,1));color:var(--octo-muted);font-weight:500}
+#modal.drawer .roleTrigger{
+  display:flex;align-items:center;gap:9px;width:100%;max-width:none;height:38px;
+  padding:0 12px;border-radius:10px;border:1px solid #3c3c3f;background:#242426;
+  color:#f0f0f2;font-size:calc(13px * var(--font-scale,1));justify-content:flex-start;
+  transition:border-color .15s,background .15s
+}
+#modal.drawer .roleTrigger:hover:not(:disabled){border-color:#535358;background:#2a2a2d}
+#modal.drawer .roleTrigger[aria-expanded="true"]{border-color:#68686f;background:#2a2a2d}
+.roleTriggerIcon{flex:none;width:18px;height:18px;display:grid;place-items:center}
+.roleTriggerText{flex:1;min-width:0;display:flex;align-items:baseline;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.roleTriggerText b{font-weight:560;color:inherit;flex:none}
+.roleTriggerText .roleTriggerSep{color:#77787f;flex:none;margin:0 5px}
+.roleTriggerText small{font-size:inherit;color:#a0a1a8;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.roleTriggerEffort{font-style:normal;color:#d6d4ce;font-size:calc(12px * var(--font-scale,1));flex:none;margin-left:6px}
+.roleChevron{flex:none;display:grid;place-items:center;width:16px;height:16px;font-style:normal;color:#8e9096;line-height:1;transition:transform .16s ease}
+.roleTrigger[aria-expanded="true"] .roleChevron{transform:rotate(180deg)}
+
+.harnessSvg{width:17px;height:17px;display:block}
+.harnessSvg.isDsh{color:#4d82f8}
+.harnessSvg.isGemini{color:#6f96f8}
+.harnessSvg.isClaude{color:#d97757}
+.harnessSvg.isCodex,.harnessSvg.isBuddy,.harnessSvg.isOpenCode,.harnessSvg.isLocal{color:currentColor}
+
+#modal.drawer .rolePicker{
+  margin:2px 0 4px;border:1px solid #343438;border-radius:14px;
+  background:#171718;box-shadow:0 18px 46px rgba(0,0,0,.55);overflow:hidden
+}
+.roleSearchWrap{
+  display:flex;align-items:center;gap:8px;padding:9px 12px;
+  border-bottom:1px solid #2a2a2d;background:#171718;color:#7e8087
+}
+.roleSearchWrap svg{width:15px;height:15px;flex:none;opacity:.85}
+#modal.drawer .rolePicker .roleSearch{
+  flex:1;min-width:0;border:0!important;background:transparent!important;
+  color:#efefef;padding:0!important;margin:0;height:22px;
+  font-size:calc(13px * var(--font-scale,1));outline:none;box-shadow:none
+}
+#modal.drawer .rolePicker .roleSearch::placeholder{color:#777980}
+
+#modal.drawer .rolePicker .roleColumns{
+  display:grid;grid-template-columns:50px minmax(0,1fr);height:242px;min-height:0
+}
+#modal.drawer .rolePicker .harnessList{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:8px 6px;background:#171718;border-right:1px solid #2a2a2d;
+  overflow-y:auto;scrollbar-width:none
+}
+#modal.drawer .rolePicker .harnessList::-webkit-scrollbar{width:0;height:0}
+#modal.drawer .rolePicker .harnessList button{
+  width:36px;height:36px;flex:none;padding:0;border:0;border-radius:10px;
+  display:grid;place-items:center;background:transparent;color:#b2b4bc;
+  transition:background .14s,color .14s
+}
+#modal.drawer .rolePicker .harnessList button:hover{background:rgba(255,255,255,.06);color:#f2f2f5}
+#modal.drawer .rolePicker .harnessList button.chosen{background:#313136;color:#fff}
+#modal.drawer .rolePicker .harnessList button .harnessSvg{width:19px;height:19px}
+
+#modal.drawer .rolePicker .modelList{
+  padding:6px;background:#171718;overflow-y:auto;display:flex;flex-direction:column;gap:2px;
+  scrollbar-width:thin;scrollbar-color:#3d3d42 transparent
+}
+#modal.drawer .rolePicker .modelList::-webkit-scrollbar{width:6px}
+#modal.drawer .rolePicker .modelList::-webkit-scrollbar-track{background:transparent}
+#modal.drawer .rolePicker .modelList::-webkit-scrollbar-thumb{background:#3b3b40;border-radius:99px}
+#modal.drawer .rolePicker .modelList button{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;padding:9px 11px;border:0;border-radius:8px;background:transparent;
+  color:#e4e5e9;font-size:calc(13px * var(--font-scale,1));line-height:1.35;text-align:left;
+  transition:background .12s,color .12s
+}
+#modal.drawer .rolePicker .modelList button:hover:not(:disabled){background:rgba(255,255,255,.055);color:#fff}
+#modal.drawer .rolePicker .modelList button.chosen{background:#2c2c30;color:#fff}
+.modelRowLead{display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1}
+.miniHarnessIcon{flex:none;width:15px;height:15px;display:grid;place-items:center}
+.miniHarnessIcon .harnessSvg{width:14px;height:14px}
+.modelRowLabel{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modelRowLabel small{color:#8c8e96;font-size:calc(11.5px * var(--font-scale,1))}
+.checkMark{flex:none;color:#d6d7dc;opacity:.92}
+
+/* Bottom Orca-style Dynamic Discrete Reasoning Effort Pill */
+.roleEffortBar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px 14px;border-top:1px solid #2a2a2d;background:#171718
+}
+.roleEffortBar[hidden]{display:none!important}
+.effortTierLabel{
+  font-size:calc(13px * var(--font-scale,1));font-weight:500;color:#e5e6ea;
+  min-width:44px;white-space:nowrap
+}
+.orcaEffortPill{
+  position:relative;display:grid;grid-template-columns:repeat(var(--stops,5),1fr);
+  align-items:center;height:26px;width:min(220px,calc(var(--stops,5) * 30px));
+  min-width:112px;border-radius:999px;background:#3a3a3e;padding:0;
+  cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none
+}
+.orcaEffortPill:focus-visible{outline:2px solid rgba(255,255,255,.35);outline-offset:2px}
+.orcaEffortThumb{
+  position:absolute;top:0;left:calc((var(--idx,0) + 0.5) * (100% / var(--stops,5)) - 13px);
+  width:26px;height:26px;border-radius:50%;background:#1c1c1f;
+  border:1.5px solid #8a8c94;box-shadow:0 2px 6px rgba(0,0,0,.48);
+  pointer-events:none;z-index:2;transition:left .16s cubic-bezier(.22,1,.36,1),border-color .14s
+}
+.orcaEffortPill:hover .orcaEffortThumb{border-color:#b2b4bc}
+.orcaEffortStop{
+  position:relative;z-index:1;height:26px;width:100%;border:0;background:transparent!important;
+  padding:0;margin:0;display:grid;place-items:center;cursor:pointer;box-shadow:none
+}
+.orcaEffortStop i{
+  width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.46);
+  transition:opacity .12s,transform .12s
+}
+.orcaEffortStop:hover i{background:rgba(255,255,255,.78);transform:scale(1.25)}
+.orcaEffortStop.isActive i{opacity:0}
+
+/* Light theme polish for Orca Picker */
+[data-theme=light] #modal.drawer .roleTrigger{background:#f5f5f7;border-color:#d5d6db;color:#1d1e20}
+[data-theme=light] #modal.drawer .roleTrigger:hover:not(:disabled),[data-theme=light] #modal.drawer .roleTrigger[aria-expanded="true"]{background:#eeeef1;border-color:#b9bbc2}
+[data-theme=light] .roleTriggerText small{color:#66686e}
+[data-theme=light] .roleTriggerEffort{color:#35373c}
+[data-theme=light] #modal.drawer .rolePicker{background:#fff;border-color:#d9dae0;box-shadow:0 16px 40px rgba(0,0,0,.14)}
+[data-theme=light] .roleSearchWrap{background:#fff;border-color:#ececf0;color:#787a82}
+[data-theme=light] #modal.drawer .rolePicker .roleSearch{color:#1d1e20}
+[data-theme=light] #modal.drawer .rolePicker .harnessList{background:#fafafc;border-color:#ececf0}
+[data-theme=light] #modal.drawer .rolePicker .harnessList button{color:#5e6068}
+[data-theme=light] #modal.drawer .rolePicker .harnessList button:hover{background:rgba(0,0,0,.05);color:#1d1e20}
+[data-theme=light] #modal.drawer .rolePicker .harnessList button.chosen{background:#e5e6eb;color:#141517}
+[data-theme=light] #modal.drawer .rolePicker .modelList{background:#fff;scrollbar-color:#c6c7ce transparent}
+[data-theme=light] #modal.drawer .rolePicker .modelList::-webkit-scrollbar-thumb{background:#c6c7ce}
+[data-theme=light] #modal.drawer .rolePicker .modelList button{color:#26272b}
+[data-theme=light] #modal.drawer .rolePicker .modelList button:hover:not(:disabled){background:#f4f5f7;color:#141517}
+[data-theme=light] #modal.drawer .rolePicker .modelList button.chosen{background:#eceef2;color:#141517}
+[data-theme=light] .checkMark{color:#26272b}
+[data-theme=light] .roleEffortBar{background:#fff;border-color:#ececf0}
+[data-theme=light] .effortTierLabel{color:#232428}
+[data-theme=light] .orcaEffortPill{background:#e1e2e7}
+[data-theme=light] .orcaEffortStop i{background:rgba(0,0,0,.30)}
+[data-theme=light] .orcaEffortStop:hover i{background:rgba(0,0,0,.58)}
+[data-theme=light] .orcaEffortThumb{background:#fff;border-color:#74767f;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+[data-theme=light] .orcaEffortPill:hover .orcaEffortThumb{border-color:#45474f}

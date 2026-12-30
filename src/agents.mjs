@@ -44,23 +44,25 @@ const dirs = isWin
     ];
 const deep = "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh";
 const gemini = "/Applications/Gemini.app/Contents/Helpers/agy";
-export function dshRoute(desktop, backend) {
+export function dshRoute(desktop, backend, effort = "") {
   const section = desktop.split(/^- id: /m).find((s) => s.startsWith("agent-default-model "));
   const provider = section?.match(/^    provider: (magpie(?:-responses)?) *$/m)?.[1];
   const model = section?.match(/^    model: ([a-zA-Z0-9_/.-]{1,150}) *$/m)?.[1];
   if (!provider || !model || !backend.includes("\n      " + provider + ":")) return "";
+  const validEffort = typeof effort === "string" && /^[a-z][a-z0-9_-]{0,23}$/.test(effort) ? effort : "";
   return (
     "- id: agent-default-model\n  config:\n    provider: " +
     provider +
     "\n    model: " +
     model +
-    "\n"
+    "\n" +
+    (validEffort ? "    reasoningEffort: " + validEffort + "\n" : "")
   );
 }
-function route() {
+function route(effort = "") {
   const read = (d) => readFileSync(join(home, ".dsh/profiles", d, "cordis.patch.yml"), "utf8");
   try {
-    return dshRoute(read("desktop"), read("headless"));
+    return dshRoute(read("desktop"), read("headless"), effort);
   } catch {
     return "";
   }
@@ -142,13 +144,26 @@ export function agentSpawnEnv(platform = process.platform, env = process.env) {
   };
 }
 const validModel = v => typeof v === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_:/.-]{0,149}$/.test(v);
+const validEffortToken = v => typeof v === "string" && /^[a-z][a-z0-9_-]{0,23}$/.test(v);
+const EFFORT_ORDER = ["none", "off", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "persistent"];
+function normalizeEfforts(list) {
+  const clean = [...new Set((Array.isArray(list) ? list : []).filter(validEffortToken))];
+  return clean.sort((a, b) => {
+    const ia = EFFORT_ORDER.indexOf(a), ib = EFFORT_ORDER.indexOf(b);
+    if (ia >= 0 && ib >= 0) return ia - ib;
+    if (ia >= 0) return -1;
+    if (ib >= 0) return 1;
+    return 0;
+  });
+}
 const uniqueModels = xs => [...new Set(xs.filter(validModel))];
 const localJson = path => JSON.parse(readFileSync(join(home,path),"utf8"));
 const codexHome=process.env.CODEX_HOME||join(home,".codex");
 export function codexOptions(cache, configured="") {
   const models=Array.isArray(cache?.models)?cache.models.filter(x=>x&&x.visibility!=="hide"&&validModel(x.slug)):[];
-  const efforts=Object.fromEntries(models.map(x=>[x.slug,[...new Set((Array.isArray(x.supported_reasoning_levels)?x.supported_reasoning_levels:[]).map(y=>typeof y==="string"?y:y?.effort).filter(y=>typeof y==="string"&&/^[a-z][a-z0-9_-]{0,23}$/.test(y)))]]));
-  return {models:uniqueModels([...models.map(x=>x.slug),configured]),efforts,defaultModel:validModel(configured)?configured:""};
+  const efforts=Object.fromEntries(models.map(x=>[x.slug,[...new Set((Array.isArray(x.supported_reasoning_levels)?x.supported_reasoning_levels:[]).map(y=>typeof y==="string"?y:y?.effort).filter(validEffortToken))]]));
+  const modelNames=Object.fromEntries(models.filter(x=>typeof x.display_name==="string"&&x.display_name.trim()).map(x=>[x.slug,x.display_name.trim().slice(0,120)]));
+  return {models:uniqueModels([...models.map(x=>x.slug),configured]),efforts,modelNames,defaultModel:validModel(configured)?configured:""};
 }
 function codexCatalog(){
   let cache;
@@ -157,67 +172,173 @@ function codexCatalog(){
 }
 export function effortArgs(agent,model,effort,entry){
   if(!effort)return [];
+  if(entry?.id && entry.id !== agent)throw Error("当前模型不支持此思考强度，请刷新或跟随默认设置。");
   const id=model||entry?.defaultModel;
-  if(agent!=="codex"||typeof effort!=="string"||!Array.isArray(entry?.efforts?.[id])||!entry.efforts[id].includes(effort))throw Error("当前模型不支持此思考强度，请刷新或跟随默认设置。");
-  return ["-c","model_reasoning_effort="+effort];
+  if(!validEffortToken(effort)||!Array.isArray(entry?.efforts?.[id])||!entry.efforts[id].includes(effort))throw Error("当前模型不支持此思考强度，请刷新或跟随默认设置。");
+  if(agent==="codex")return ["-c","model_reasoning_effort="+effort];
+  if(agent==="workbuddy"||agent==="gemini")return ["--effort",effort];
+  if(agent==="dsh"||agent==="opencode")return [];
+  throw Error("当前模型不支持此思考强度，请刷新或跟随默认设置。");
 }
 const geminiSettings = join(home,".gemini/antigravity-cli/magpie-settings.json");
 // Read the locally configured IDs only. Do not log or return connection details.
 export function geminiModelIds(cfg) {
   return uniqueModels([...Object.keys(cfg?.customModelsConfig?.customModels||{}),cfg?.model]);
 }
-export function opencodeModelIds(cfg, pluginText="") {
+export function geminiOptions(cfg) {
+  const rawModels = cfg?.customModelsConfig?.customModels || {};
+  const keys = uniqueModels([...Object.keys(rawModels), cfg?.model]);
+  const keySet = new Set(keys);
+  const baseModels = [];
+  const efforts = {};
+  const variantModels = {};
+  for (const k of keys) {
+    const colon = k.lastIndexOf(":");
+    const suffix = colon > 0 ? k.slice(colon + 1) : "";
+    const base = colon > 0 ? k.slice(0, colon) : "";
+    const thinking = rawModels[k]?.thinkingLevel;
+    if (base && keySet.has(base) && EFFORT_ORDER.includes(suffix)) {
+      efforts[base] = efforts[base] || [];
+      efforts[base].push(suffix);
+      variantModels[base] = variantModels[base] || {};
+      variantModels[base][suffix] = k;
+      continue;
+    }
+    if (base && keySet.has(base) && validEffortToken(thinking)) {
+      efforts[base] = efforts[base] || [];
+      efforts[base].push(thinking);
+      variantModels[base] = variantModels[base] || {};
+      variantModels[base][thinking] = k;
+      continue;
+    }
+    baseModels.push(k);
+  }
+  for (const [base, list] of Object.entries(efforts)) efforts[base] = normalizeEfforts(list);
+  const def = validModel(cfg?.model) ? cfg.model : "";
+  return { models: uniqueModels(baseModels), efforts, modelNames: {}, variantModels, defaultModel: def };
+}
+export function opencodeOptions(cfg, pluginText="") {
   const providers=cfg?.provider||cfg?.providers||{};
   const manual=Object.entries(providers).flatMap(([k,v])=>Object.keys(v?.models||{}).map(m=>k+"/"+m));
   let dynamic=[];
+  const modelNames={};
+  const efforts={};
   // Magpie's generated plugin includes its fallback model catalogue in a JSON literal.
   // Parse data, never execute the plugin or return the credential fields.
   if(providers.magpie&&pluginText)try{
     const literal=pluginText.split(/\r?\n/).find(l=>l.startsWith("const M = "))?.slice(10).trim().replace(/;$/,"");
     const snapshot=JSON.parse(literal);
     const entries=cfg.providers?(snapshot.v2||snapshot.v1):(snapshot.v1||snapshot.v2);
-    if(Array.isArray(entries))dynamic=entries.filter(x=>validModel(x?.id)).map(x=>"magpie/"+x.id);
+    if(Array.isArray(entries)){
+      for(const x of entries){
+        if(!validModel(x?.id))continue;
+        const full="magpie/"+x.id;
+        dynamic.push(full);
+        if(typeof x?.entry?.name==="string"&&x.entry.name.trim())modelNames[full]=x.entry.name.trim().slice(0,120);
+        const v=x?.entry?.variants;
+        const levels=Array.isArray(v)?v.map(it=>it?.id):v&&typeof v==="object"?Object.keys(v):[];
+        const clean=normalizeEfforts(levels);
+        if(clean.length)efforts[full]=clean;
+      }
+    }
   }catch{}
-  return uniqueModels([cfg?.model,...manual,...dynamic]);
+  return {models:uniqueModels([cfg?.model,...manual,...dynamic]),efforts,modelNames,defaultModel:validModel(cfg?.model)?cfg.model:""};
 }
-// DSH takes separate provider and model IDs. Match only Magpie providers and
-// model id entries under their models section in the actual headless profile.
-export function dshModelIds(text) {
-  const result=[];
-  let provider="",providerIndent=-1,modelsIndent=-1;
+export function opencodeModelIds(cfg, pluginText="") {
+  return opencodeOptions(cfg, pluginText).models;
+}
+// DSH takes separate provider and model IDs. Match only Magpie providers,
+// model ids, display names, and reasoningEfforts under their models section.
+export function dshOptions(text, configured = "") {
+  const models=[];
+  const modelNames={};
+  const efforts={};
+  let provider="",providerIndent=-1,modelsIndent=-1,cur="",effortIndent=-1;
   for(const line of String(text||"").split(/\r?\n/)){
     if(!line.trim()||line.trimStart().startsWith("#"))continue;
     const indent=line.length-line.trimStart().length;
-    if(provider&&indent<=providerIndent){provider="";modelsIndent=-1;}
-    if(modelsIndent>=0&&indent<=modelsIndent)modelsIndent=-1;
+    if(provider&&indent<=providerIndent){provider="";modelsIndent=-1;cur="";effortIndent=-1;}
+    if(modelsIndent>=0&&indent<=modelsIndent){modelsIndent=-1;cur="";effortIndent=-1;}
+    if(effortIndent>=0&&indent<=effortIndent){effortIndent=-1;}
     const p=line.match(/^\s{6}(magpie(?:-responses)?):\s*$/);
     if(p){provider=p[1];providerIndent=indent;continue;}
     if(provider&&line.match(/^\s*models:\s*$/)){modelsIndent=indent;continue;}
     if(provider&&modelsIndent>=0&&indent===modelsIndent+2){
       const m=line.match(/^\s*- id:\s*["']?([A-Za-z0-9_./:-]+)["']?\s*$/);
-      if(m&&validModel(m[1]))result.push(provider+"/"+m[1]);
+      if(m&&validModel(m[1])){cur=provider+"/"+m[1];models.push(cur);effortIndent=-1;}
+      else cur="";
+      continue;
+    }
+    if(cur&&indent>modelsIndent+2){
+      if(effortIndent>=0&&indent>effortIndent){
+        const em=line.match(/^\s*["']?([a-z][a-z0-9_-]{0,23})["']?\s*:/);
+        if(em&&validEffortToken(em[1])){
+          efforts[cur]=efforts[cur]||[];
+          if(!efforts[cur].includes(em[1]))efforts[cur].push(em[1]);
+        }
+        continue;
+      }
+      const nm=line.match(/^\s*name:\s*["']?(.+?)["']?\s*$/);
+      if(nm&&nm[1].trim()){modelNames[cur]=nm[1].trim().slice(0,120);continue;}
+      if(/^\s*reasoningEfforts:\s*$/.test(line)){effortIndent=indent;continue;}
     }
   }
-  return uniqueModels(result);
+  return {models:uniqueModels(models),efforts,modelNames,defaultModel:validModel(configured)?configured:""};
 }
-export function dshSelectedOverlay(model, available) {
+export function dshModelIds(text) {
+  return dshOptions(text).models;
+}
+export function dshSelectedOverlay(model, available, effort = "") {
   if(!available.includes(model))throw Error("所选模型未在 DeepSeek Harness 的后台配置中发现");
   const slash=model.indexOf("/"), provider=model.slice(0,slash), id=model.slice(slash+1);
   if(!/^magpie(?:-responses)?$/.test(provider)||!validModel(id))throw Error("模型路由无效");
-  return "- id: agent-default-model\n  config:\n    provider: "+provider+"\n    model: "+id+"\n";
+  const validEffort=validEffortToken(effort)?effort:"";
+  return "- id: agent-default-model\n  config:\n    provider: "+provider+"\n    model: "+id+"\n"+(validEffort?"    reasoningEffort: "+validEffort+"\n":"");
+}
+export function workbuddyOptions(items, configured = "") {
+  const arr=Array.isArray(items)?items:[];
+  const models=[], modelNames={}, efforts={};
+  for(const x of arr){
+    if(!x||typeof x.id!=="string")continue;
+    const full="custom-local:"+x.id;
+    if(!validModel(full))continue;
+    models.push(full);
+    if(typeof x.name==="string"&&x.name.trim())modelNames[full]=x.name.trim().slice(0,120);
+    const sup=normalizeEfforts(x.reasoning?.supportedEfforts);
+    if(sup.length)efforts[full]=sup;
+  }
+  const def=validModel(configured)?configured:(models.includes("custom-local:group/group")?"custom-local:group/group":"");
+  return {models:uniqueModels(models),efforts,modelNames,defaultModel:def};
+}
+function agentOptions(id) {
+  try {
+    if (id === "codex") return codexCatalog();
+    if (id === "workbuddy") return workbuddyOptions(localJson(".workbuddy/models.json"), describeAgent("workbuddy").configured);
+    if (id === "gemini" && !existsSync(gemini)) {
+      const m = localJson(".gemini/settings.json")?.model?.name;
+      return { models: uniqueModels([m]), efforts: {}, modelNames: {}, defaultModel: validModel(m) ? m : "" };
+    }
+    if (id === "gemini") return geminiOptions(localJson(".gemini/antigravity-cli/magpie-settings.json"));
+    if (id === "dsh") {
+      const desc = describeAgent("dsh");
+      const def = desc.provider && desc.configured ? desc.provider + "/" + desc.configured : "";
+      return dshOptions(readFileSync(join(home,".dsh/profiles/headless/cordis.patch.yml"),"utf8"), def);
+    }
+    if (id === "claude") {
+      const m = localJson(".claude/settings.json")?.model;
+      return { models: uniqueModels([m]), efforts: {}, modelNames: {}, defaultModel: validModel(m) ? m : "" };
+    }
+    if (id === "opencode") {
+      let plugin="";try{plugin=readFileSync(join(home,".config/opencode/plugins/magpie-models.js"),"utf8");}catch{}
+      return opencodeOptions(localJson(".config/opencode/opencode.json"),plugin);
+    }
+  } catch {}
+  return { models: [], efforts: {}, modelNames: {}, defaultModel: "" };
 }
 export function modelIds(id) {
   try {
-    if (id === "codex") return codexCatalog().models;
-    if (id === "workbuddy") return uniqueModels(localJson(".workbuddy/models.json").map(x=>"custom-local:"+x.id));
-    if (id === "gemini" && !existsSync(gemini)) return uniqueModels([localJson(".gemini/settings.json")?.model?.name]);
-    if (id === "gemini") return geminiModelIds(localJson(".gemini/antigravity-cli/magpie-settings.json"));
-    if (id === "dsh") return dshModelIds(readFileSync(join(home,".dsh/profiles/headless/cordis.patch.yml"),"utf8"));
-    if (id === "claude") return uniqueModels([localJson(".claude/settings.json")?.model]);
-    if (id === "opencode") {
-      let plugin="";try{plugin=readFileSync(join(home,".config/opencode/plugins/magpie-models.js"),"utf8");}catch{}
-      return opencodeModelIds(localJson(".config/opencode/opencode.json"),plugin);
-    }
+    if (id === "gemini" && existsSync(gemini)) return geminiModelIds(localJson(".gemini/antigravity-cli/magpie-settings.json"));
+    return agentOptions(id).models;
   } catch {}
   return [];
 }
@@ -247,8 +368,19 @@ export function describeAgent(id, requested = "") {
 export function catalog() {
   const buddy=locateBuddy();
   return [
-    ...Object.entries(names).map(([id, name]) => ({ id, name, ready: !!binary(id,buddy), ...(id==="codex"?codexCatalog():{models:modelIds(id)}),
-      ...(id==="workbuddy"?{reason:buddy.entry?"已找到 WorkBuddy 内置命令行":buddy.desktop?"已检测到桌面版，未找到内置命令行。请更新 WorkBuddy 或选择安装目录。":"未找到 WorkBuddy。请启动一次后刷新，或选择安装目录。"}:{}) })),
+    ...Object.entries(names).map(([id, name]) => {
+      const opt = agentOptions(id);
+      return {
+        id,
+        name,
+        ready: !!binary(id, buddy),
+        models: opt.models,
+        efforts: opt.efforts,
+        modelNames: opt.modelNames,
+        defaultModel: opt.defaultModel,
+        ...(id==="workbuddy"?{reason:buddy.entry?"已找到 WorkBuddy 内置命令行":buddy.desktop?"已检测到桌面版，未找到内置命令行。请更新 WorkBuddy 或选择安装目录。":"未找到 WorkBuddy。请启动一次后刷新，或选择安装目录。"}:{}),
+      };
+    }),
     {
       id: "agy",
       name: "Antigravity",
@@ -432,7 +564,10 @@ export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}
   const args = command(id, session, buddy?.entry);
   const nativeGemini=id==="gemini" && file!==gemini && !executable;
   if(nativeGemini)args.splice(0,args.length,"--output-format","text","-p","Read the task from standard input.",...(session?["--resume",session]:[]));
-  if(effort)args.splice(1,0,...effortArgs(id,model,effort,codexCatalog()));
+  const opt = effort ? agentOptions(id) : null;
+  const resolvedEffortArgs = effort ? effortArgs(id, model, effort, { id, ...opt }) : [];
+  if (effort && id === "codex") args.splice(1, 0, ...resolvedEffortArgs);
+  else if (effort && id === "workbuddy") args.push(...resolvedEffortArgs);
   const validImages = Array.isArray(images)
     ? images
         .filter((img) => typeof img === "string" && /\.(?:png|jpe?g|webp)$/i.test(img) && existsSync(img))
@@ -445,12 +580,23 @@ export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}
     if (!modelIds(id).includes(model)) throw Error("所选模型未在本地 Agent 配置中发现，请刷新或跟随默认设置。");
     if (id === "codex") args.splice(1, 0, "--model", model);
     else if (id === "claude") args.push("--model",model);
-    else if (id === "opencode") args.splice(1, 0, "--model", model);
-    else if (id === "gemini") args.push(...(nativeGemini?[]:["--settings",geminiSettings]),"--model",model);
+    else if (id === "opencode") args.splice(1, 0, "--model", effort ? model + "#" + effort : model);
+    else if (id === "gemini") {
+      const variant = effort ? opt?.variantModels?.[model]?.[effort] : "";
+      if (variant) args.push(...(nativeGemini?[]:["--settings",geminiSettings]),"--model",variant);
+      else args.push(...(nativeGemini?[]:["--settings",geminiSettings]),"--model",model,...resolvedEffortArgs);
+    }
     else if (id === "workbuddy") {
       const i = args.indexOf("--model");
       if (i >= 0) args[i + 1] = model;
       else args.splice(1, 0, "--model", model);
+    }
+  } else if (effort) {
+    if (id === "opencode" && opt?.defaultModel) args.splice(1, 0, "--model", opt.defaultModel + "#" + effort);
+    else if (id === "gemini") {
+      const variant = opt?.defaultModel ? opt?.variantModels?.[opt.defaultModel]?.[effort] : "";
+      if (variant) args.push(...(nativeGemini?[]:["--settings",geminiSettings]),"--model",variant);
+      else args.push(...resolvedEffortArgs);
     }
   }
   if (readOnly && id === "codex") args[args.indexOf("--sandbox") + 1] = "read-only";
@@ -468,7 +614,7 @@ export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}
     }
 
     if (id === "dsh") {
-      const overlay = model?dshSelectedOverlay(model,modelIds("dsh")):route();
+      const overlay = model?dshSelectedOverlay(model,modelIds("dsh"),effort):route(effort);
       if (overlay) {
         scratch = mkdtempSync(join(tmpdir(), "octo-route-"));
         const path = join(scratch, "model.yml");

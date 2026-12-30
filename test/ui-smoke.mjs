@@ -69,7 +69,12 @@ try{
  const coreChoice=coreChoices.find(b=>b.dataset.model==='gpt-6.2-sol')||coreChoices.at(-1);assert.ok(coreChoice);
  const coreModel=coreChoice.dataset.model;coreChoice.click();await wait(120);
  const effort=$('#core-effort'),configuredEffort=effort.options[1]?.value;
- if(configuredEffort){assert.equal(effort.closest('label').hidden,false);effort.value=configuredEffort;effort.dispatchEvent(new w.Event('change',{bubbles:true}));}
+ if(configuredEffort){
+  assert.equal($('[data-role-panel=core] .roleEffortBar').hidden,false);
+  assert.equal($('[data-role-panel=core] .orcaEffortPill').querySelectorAll('.orcaEffortStop').length,effort.options.length);
+  effort.value=configuredEffort;effort.dispatchEvent(new w.Event('change',{bubbles:true}));
+  $('[data-role-trigger=core]').click();
+ }
  assert.equal($('[data-role-panel=core]').hidden,true);assert.equal($('#role-core').value,'codex');assert.equal($('#drawerSaveBtn').disabled,false);
  $('[data-role-trigger=dispatcher]').click();for(const id of ['gemini','dsh','opencode']){const harness=$('[data-role-panel=dispatcher] [data-harness='+id+']');if(harness){harness.click();assert.equal($('[data-role-panel=dispatcher]').hidden,false);assert.ok(w.document.querySelectorAll('[data-role-panel=dispatcher] [data-model]').length>1);}}$('[data-role-panel=dispatcher] [data-harness=codex]').click();
  assert.equal($('[data-role-panel=dispatcher]').hidden,false);$('[data-role-panel=dispatcher] [data-model=""]').click();await wait(120);
@@ -80,7 +85,7 @@ try{
  $('[data-avatar-color=blue]').click();await wait(80);$('[data-avatar-icon=book]').click();await wait(80);
  $('[data-role-trigger=chat]').click();assert.equal($('[data-role-panel=chat]').hidden,false);
  $('[data-role-panel=chat] [data-harness=codex]').click();assert.ok($('[data-role-panel=chat] .modelList button'));assert.equal($('[data-role-panel=chat]').hidden,false);
- const modelChoice=$('[data-role-panel=chat] .modelList button[data-model]:not([data-model=""])');assert.ok(modelChoice);const chosenModel=modelChoice.dataset.model;modelChoice.click();await wait(120);assert.equal($('[data-role-panel=chat]').hidden,true);
+ const modelChoice=$('[data-role-panel=chat] .modelList button[data-model]:not([data-model=""])');assert.ok(modelChoice);const chosenModel=modelChoice.dataset.model;modelChoice.click();await wait(120);if(!$('[data-role-panel=chat]').hidden)$('[data-role-trigger=chat]').click();assert.equal($('[data-role-panel=chat]').hidden,true);
  $('#chatLength').value='2';$('#chatLength').dispatchEvent(new w.Event('input',{bubbles:true}));
  $('#projectName').value='自动保存后的项目';$('#projectName').dispatchEvent(new w.Event('input',{bubbles:true}));$('#pin').checked=true;$('#pin').dispatchEvent(new w.Event('change',{bubbles:true}));
  $('#mute').checked=true;$('#mute').dispatchEvent(new w.Event('change',{bubbles:true}));

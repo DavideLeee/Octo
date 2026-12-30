@@ -26,19 +26,21 @@ export function roles(input, core, allowed = catalog()) {
   const role = (r, fallback) => {
     const agent = r?.agent || fallback;
     if (!ready.has(agent)) throw Error("请选择已安装 Agent");
+    const entry = ready.get(agent);
     const model = clip(r?.model,150);
-    if (model && !ready.get(agent).models?.includes(model)) throw Error("请选择 Agent 已发现的模型");
-    return {agent,model};
+    if (model && !entry.models?.includes(model)) throw Error("请选择 Agent 已发现的模型");
+    const out = {agent,model};
+    if (r?.effort) {
+      effortArgs(agent, model, r.effort, entry);
+      out.effort = r.effort;
+    }
+    return out;
   };
   const main = role(input?.core,core);
-  if(input?.core?.effort){
-    effortArgs(main.agent,main.model,input.core.effort,ready.get(main.agent));
-    main.effort=input.core.effort;
-  }
   if(main.agent!==core) throw Error("主 Agent 配置不一致");
   const helpers = (input?.helpers ?? [{agent:main.agent,model:main.model}]).map(r=>role(r,main.agent));
   if (!helpers.length || helpers.length > 20) throw Error("请至少选择一位临时帮手");
-  return { core:main, dispatcher:role(input?.dispatcher,main.agent), chat:input?.chat?.agent ? role(input.chat,main.agent) : input ? null : {...main}, helpers:[...new Map(helpers.map(r=>[JSON.stringify(r),r])).values()], retries:Math.max(1,Math.min(5,Number(input?.retries)||3)), preference:["质量","速度","成本"].includes(input?.preference)?input.preference:"质量" };
+  return { core:main, dispatcher:role(input?.dispatcher,main.agent), chat:input?.chat?.agent ? role(input.chat,main.agent) : input ? null : {agent:main.agent,model:main.model}, helpers:[...new Map(helpers.map(r=>[JSON.stringify(r),r])).values()], retries:Math.max(1,Math.min(5,Number(input?.retries)||3)), preference:["质量","速度","成本"].includes(input?.preference)?input.preference:"质量" };
 }
 function parseJson(text) {
   const raw = String(text || "");
@@ -163,7 +165,7 @@ async function call(e,p,kind,role,system,data,signal,cwd,readOnly=false,onIdenti
       const task=kind==="dispatcher"||kind==="sub"
         ? {role:job.role,request:job.request,nodeId:job.nodeId,retry:!!(data.feedback||data.attempts?.length)}
         : undefined;
-      const r=await trackedAgent(e,p,kind,role,{id:role.agent,model:role.model,...(kind==="core"&&role.effort?{effort:role.effort}:{}),cwd,prompt:system+"\n"+instructions+"\n"+JSON.stringify(data),signal,progress:()=>{},readOnly,images,timeoutMs:e.agentTimeoutMs},task);
+      const r=await trackedAgent(e,p,kind,role,{id:role.agent,model:role.model,...(role.effort?{effort:role.effort}:{}),cwd,prompt:system+"\n"+instructions+"\n"+JSON.stringify(data),signal,progress:()=>{},readOnly,images,timeoutMs:e.agentTimeoutMs},task);
       signal.throwIfAborted();
       const elapsed = Math.max(0, now() - started);
       usage.elapsedMs += elapsed;

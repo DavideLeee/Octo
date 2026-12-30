@@ -1,4 +1,4 @@
-# Octo 0.9.31 · Mac / Windows / 手机工作台
+# Octo 0.9.32 · Mac / Windows / 手机工作台
 
 **官方网站：** https://octodesk.cn （使用文档：https://octodesk.cn/docs · 手机版：https://auth.octodesk.cn/mobile）
 

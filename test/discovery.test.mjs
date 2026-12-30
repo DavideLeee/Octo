@@ -18,7 +18,7 @@ test("desktop alone is not a runnable WorkBuddy CLI",()=>{
  assert.deepEqual(lookup([win32.join(installed,"WorkBuddy.exe")]),{desktop:true});
  assert.deepEqual(lookup([]),{desktop:false});
 });
-import {codexOptions,effortArgs,command} from "../src/agents.mjs";
+import {codexOptions,dshOptions,dshSelectedOverlay,workbuddyOptions,opencodeOptions,geminiOptions,effortArgs,command} from "../src/agents.mjs";
 import {roles} from "../src/super.mjs";
 const cap={id:"codex",ready:true,...codexOptions({models:[{slug:"a",supported_reasoning_levels:[{effort:"low"},{effort:"high"},"high","bad value"]},{slug:"b",supported_reasoning_levels:["low"]},{slug:"hidden",visibility:"hide"}]},"a")};
 test("Codex effort is scoped to the chosen model and checked again on invocation",()=>{
@@ -31,6 +31,57 @@ test("Codex effort is scoped to the chosen model and checked again on invocation
  const r=roles({core:{agent:"codex",model:"a",effort:"high"}},"codex",[cap]);
  assert.equal(r.core.effort,"high");assert.equal(r.helpers[0].effort,undefined);
  assert.throws(()=>roles({core:{agent:"codex",model:"b",effort:"high"}},"codex",[cap]));
+});
+test("Multi-harness options parse per-model display names and dynamic effort tiers cleanly",()=>{
+ const dshYml=`- id: llm-pi-ai
+  config:
+    providers:
+      magpie:
+        models:
+          - id: deepseek/deepseek-flash
+            name: DeepSeek V4.1 Flash · DeepSeek
+            reasoningEfforts:
+              "off": none
+              low: low
+              high: high
+              max: max
+          - id: minimax/MiniMax-M4
+            name: MiniMax-M4 · 杜老师的MiniMax
+            reasoningEfforts:
+              low: low
+              medium: medium
+              high: high
+              xhigh: xhigh
+              max: max
+          - id: minimax/MiniMax-M3
+            name: MiniMax-M3 · 杜老师的MiniMax
+`;
+ const dsh=dshOptions(dshYml,"magpie/minimax/MiniMax-M4");
+ assert.equal(dsh.modelNames["magpie/minimax/MiniMax-M4"],"MiniMax-M4 · 杜老师的MiniMax");
+ assert.deepEqual(dsh.efforts["magpie/deepseek/deepseek-flash"],["off","low","high","max"]);
+ assert.deepEqual(dsh.efforts["magpie/minimax/MiniMax-M4"],["low","medium","high","xhigh","max"]);
+ assert.equal(dsh.efforts["magpie/minimax/MiniMax-M3"],undefined);
+ const dshEntry={id:"dsh",ready:true,...dsh};
+ assert.deepEqual(effortArgs("dsh","magpie/minimax/MiniMax-M4","xhigh",dshEntry),[]);
+ assert.throws(()=>effortArgs("dsh","magpie/minimax/MiniMax-M3","low",dshEntry));
+ const overlay=dshSelectedOverlay("magpie/minimax/MiniMax-M4",dsh.models,"high");
+ assert.match(overlay,/reasoningEffort: high/);
+
+ const wb=workbuddyOptions([{id:"group/group",name:"码农组",reasoning:{supportedEfforts:["max","low","high"]}}]);
+ assert.deepEqual(wb.efforts["custom-local:group/group"],["low","high","max"]);
+ assert.deepEqual(effortArgs("workbuddy","custom-local:group/group","high",{id:"workbuddy",...wb}),["--effort","high"]);
+
+ const oc=opencodeOptions({model:"magpie/m1",providers:{magpie:{}}},"const M = " + JSON.stringify({v2:[{id:"m1",entry:{name:"Model One",variants:[{id:"max"},{id:"low"},{id:"none"}]}}]}) + ";");
+ assert.equal(oc.modelNames["magpie/m1"],"Model One");
+ assert.deepEqual(oc.efforts["magpie/m1"],["none","low","max"]);
+
+ const gm=geminiOptions({model:"magpie/x",customModelsConfig:{customModels:{"magpie/x":{},"magpie/x:high":{thinkingLevel:"high"},"magpie/x:low":{thinkingLevel:"low"}}}});
+ assert.deepEqual(gm.models,["magpie/x"]);
+ assert.deepEqual(gm.efforts["magpie/x"],["low","high"]);
+
+ const r2=roles({core:{agent:"dsh",model:"magpie/minimax/MiniMax-M4",effort:"xhigh"},dispatcher:{agent:"dsh",model:"magpie/deepseek/deepseek-flash",effort:"off"}},"dsh",[dshEntry]);
+ assert.equal(r2.core.effort,"xhigh");
+ assert.equal(r2.dispatcher.effort,"off");
 });
 test("WorkBuddy launches the exact discovered Windows entry before CLI flags",()=>{
  const args=command("workbuddy",null,cli(installed));

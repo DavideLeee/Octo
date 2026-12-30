@@ -2,7 +2,7 @@ import { describeAgent, classifyError } from "./agents.mjs";
 import { randomUUID } from "node:crypto";
 const roleName={core:"Core Agent",dispatcher:"Dispatcher Agent",sub:"Sub Agent",chat:"Chat Agent",legacy:"主 Agent"};
 export function roleIdentity(role, cfg) {
-  if(cfg?.agent) return {role:roleName[role]||role,...describeAgent(cfg.agent,cfg.model),...(role==="core"&&cfg.effort?{effort:cfg.effort}:{})};
+  if(cfg?.agent) return {role:roleName[role]||role,...describeAgent(cfg.agent,cfg.model),...(cfg.effort?{effort:cfg.effort}:{})};
   if(cfg?.model)return {role:roleName[role]||role,agent:cfg.source==="magpie"?"magpie":"api",agentName:cfg.source==="magpie"?"Magpie":"原生 API",requested:String(cfg.model).slice(0,150),configured:String(cfg.model).slice(0,150),provider:""};
   return {role:roleName[role]||role,agent:"local",agentName:"本地记录",requested:"",configured:"",provider:""};
 }

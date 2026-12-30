@@ -686,12 +686,36 @@ function defaultNewRoles(agent){
   const role={agent,model:agent===runtimePrefs.defaultAgent&&agents.find(a=>a.id===agent)?.models?.includes(runtimePrefs.defaultModel)?runtimePrefs.defaultModel:""};
   return {core:{...role},dispatcher:{...role},chat:{...role},helpers:[{...role}],preference:runtimePrefs.preference,retries:runtimePrefs.retries};
 }
+function harnessIcon(id){
+  if(id==="codex")return '<svg class="harnessSvg isCodex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2a4.6 4.6 0 0 1 4.1 2.5 4.6 4.6 0 0 1 3.7 5.8 4.6 4.6 0 0 1-1.9 5.3 4.6 4.6 0 0 1-5.9 2.9 4.6 4.6 0 0 1-4.1-2.5 4.6 4.6 0 0 1-3.7-5.8 4.6 4.6 0 0 1 1.9-5.3A4.6 4.6 0 0 1 12 3.2Z"/><path d="M12 7.2v9.6M7.8 9.6l8.4 4.8M16.2 9.6l-8.4 4.8"/></svg>';
+  if(id==="dsh")return '<svg class="harnessSvg isDsh" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.8 8.3c-.7-.3-1.4.2-2.1.8-.8-1.9-2.8-3.4-5.4-3.7-2.2-.2-4.2.5-5.6 1.7-.7-.4-1.5-.7-2.2-.5-.4.1-.5.6-.2 1 .4.5.9 1 1.1 1.6-.6 1.2-.8 2.6-.5 4 .6 2.9 3.2 5.3 6.8 5.6 3.7.3 6.7-1.6 7.9-4.5.7-1.7.9-3.6.7-5 .1-.4-.1-.8-.5-1Zm-9.9 3.9a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2Zm6.6 2.6c-1.4 1.3-3.5 1.8-5.4 1.2-.4-.1-.5-.5-.3-.8.2-.3.6-.4 1-.3 1.4.4 3 .1 4.1-.9.3-.3.7-.2.9.1.2.3.1.5-.3.7Z"/></svg>';
+  if(id==="gemini")return '<svg class="harnessSvg isGemini" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6c.7 4.7 3.7 7.9 8.4 9.4-4.7 1.5-7.7 4.7-8.4 9.4-.7-4.7-3.7-7.9-8.4-9.4 4.7-1.5 7.7-4.7 8.4-9.4Z"/></svg>';
+  if(id==="claude")return '<svg class="harnessSvg isClaude" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg>';
+  if(id==="workbuddy")return '<svg class="harnessSvg isBuddy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M9.2 9.5v5M14.8 9.5v5M9.2 12h5.6"/></svg>';
+  if(id==="opencode")return '<svg class="harnessSvg isOpenCode" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="2.6"/><rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1" fill="currentColor" stroke="none"/></svg>';
+  return '<svg class="harnessSvg isLocal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h9l4 4v12H6zM14 4v4h4M9 12h6M9 16h4"/></svg>';
+}
+const checkIcon='<svg class="checkMark" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 9.8 17.2 19 8"/></svg>';
+function modelDisplay(agentId,modelId){
+  if(!modelId)return t("默认");
+  const entry=agents.find(a=>a.id===agentId);
+  const named=entry?.modelNames?.[modelId];
+  if(named)return named;
+  return modelId.replace(/^custom-local:/,"");
+}
+function effortListFor(agentId,modelId){
+  const entry=agents.find(a=>a.id===agentId);
+  if(!entry)return [];
+  const key=modelId||entry.defaultModel;
+  const list=entry.efforts?.[key];
+  return Array.isArray(list)?list:[];
+}
 function updateNewAgentSummary(){
   const target=$("#newAgentSummary"),agent=$("#agent")?.value;
   if(!target)return;
   if(newRoles?.core.agent!==agent)newRoles=defaultNewRoles(agent);
   const core=newRoles?.core;
-  target.textContent=core?(agents.find(x=>x.id===core.agent)?.name||core.agent)+(core.model?" · "+core.model:"")+(core.effort?" · "+effortLabel(core.effort):""):"Octo";
+  target.textContent=core?(agents.find(x=>x.id===core.agent)?.name||core.agent)+(core.model?" · "+modelDisplay(core.agent,core.model):"")+(core.effort?" · "+effortLabel(core.effort):""):"Octo";
 }
 function agentView() {
   const on=!!$("#agent")?.value;
@@ -702,7 +726,8 @@ function agentView() {
 }
 function effortLabel(key){
   const en=prefs.language==="en";
-  const labels={none:["关闭","Off"],minimal:["最低","Minimal"],low:["低","Low"],medium:["中","Medium"],high:["高","High"],xhigh:["超高","Extra high"],max:["最大","Max"],ultra:["极高","Ultra"],persistent:["持续","Persistent"]};
+  if(!key)return en?"Default":"默认";
+  const labels={none:["关闭","Off"],off:["关闭","Off"],minimal:["最低","Minimal"],low:["低","Low"],medium:["中","Medium"],high:["高","High"],xhigh:["超高","Extra high"],max:["最大","Max"],ultra:["极高","Ultra"],persistent:["持续","Persistent"]};
   return labels[key]?.[+en]||key;
 }
 function effortRow(id){
@@ -710,12 +735,12 @@ function effortRow(id){
   return '<label class="settingRow effortRow" hidden><span>'+label+'</span><select id="'+id+'" aria-label="'+label+'"></select></label>';
 }
 function refreshEffort(id,agent,model,selected="",locked=false){
-  const input=$("#"+id),entry=agents.find(a=>a.id===agent);
-  const options=entry?.efforts?.[model||entry.defaultModel];
-  const levels=Array.isArray(options)?options:[];
-  input.parentElement.hidden=!levels.length;
+  const input=$("#"+id);
+  if(!input)return;
+  const levels=effortListFor(agent,model);
+  if(input.parentElement?.classList.contains("effortRow"))input.parentElement.hidden=!levels.length;
   input.disabled=locked||!levels.length;
-  input.innerHTML='<option value="">'+(prefs.language==="en"?"Use default":"跟随默认")+'</option>'+levels.map(v=>'<option value="'+esc(v)+'">'+esc(effortLabel(v))+' · '+esc(v)+'</option>').join("");
+  input.innerHTML='<option value="">'+(prefs.language==="en"?"Default":"默认")+'</option>'+levels.map(v=>'<option value="'+esc(v)+'">'+esc(effortLabel(v))+' · '+esc(v)+'</option>').join("");
   input.value=levels.includes(selected)?selected:"";
 }
 function selectNewAgents(){
@@ -724,7 +749,7 @@ function selectNewAgents(){
   const listOptions=(selected,allowEmpty=false)=> (allowEmpty?'<option value="">'+esc(t("仅本地记录"))+'</option>':"")+ready.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===selected?"selected":"")+'>'+esc(a.name)+'</option>').join("");
   const roleRow=(k,label)=>'<div class="newRoleRow"><span>'+esc(label)+'</span><div><select id="new-role-'+k+'" aria-label="'+esc(label)+'">'+listOptions(current?.[k]?.agent||"",k==="chat")+(k==="core"?'<option value="">Octo · '+esc(t("本地模式"))+'</option>':"")+'</select><select id="new-model-'+k+'" aria-label="'+esc(label)+' model"></select></div></div>';
   dialog('<div class="newAgentDialog"><h2>'+esc(t("Agent 配置"))+'</h2>'+roleRow("core","Core Agent")+effortRow("new-effort")+roleRow("dispatcher","Dispatcher Agent")+roleRow("chat","Chat Agent")+'<div class="newRoleHelpers"><h3>Sub Agents</h3>'+ready.map(a=>'<label class="newHelper"><input type="checkbox" data-new-helper="'+esc(a.id)+'" '+(current?.helpers.some(h=>h.agent===a.id)?"checked":"")+'><span>'+esc(a.name)+'</span><select data-new-helper-model="'+esc(a.id)+'" aria-label="'+esc(a.name)+' model"></select></label>').join("")+'</div><div class="newNativeActions" hidden>'+btn("settings",esc(t("配置原生 API")),"flat")+'</div><div class="newAgentFooter">'+btn("diagnose",esc(t("测试本地 Agent")),"flat")+'</div></div>');
-  const createOptions=(id,selected="")=>'<option value="">'+esc(t("跟随默认模型"))+'</option>'+(ready.find(a=>a.id===id)?.models||[]).map(m=>'<option value="'+esc(m)+'" '+(m===selected?"selected":"")+'>'+esc(m)+'</option>').join("");
+  const createOptions=(id,selected="")=>'<option value="">'+esc(t("跟随默认模型"))+'</option>'+(ready.find(a=>a.id===id)?.models||[]).map(m=>'<option value="'+esc(m)+'" '+(m===selected?"selected":"")+'>'+esc(modelDisplay(id,m))+'</option>').join("");
   for(const k of ["core","dispatcher","chat"]){
     const select=$("#new-role-"+k),model=$("#new-model-"+k);
     select.value=current?.[k]?.agent||"";
@@ -1643,8 +1668,8 @@ const actions = {
     if(p.remote){remoteDetails();return;}
     const options=(selected,empty="跟随默认")=>'<option value="">'+empty+'</option>'+agents.filter(a=>a.ready).map(a=>'<option value="'+esc(a.id)+'" '+(a.id===selected?"selected":"")+'>'+esc(a.name)+'</option>').join("");
     const current=p.roles||{core:{agent:p.agent},dispatcher:{agent:p.agent},chat:null,helpers:p.agent?[{agent:p.agent}]:[]};
-    const role=(key,label,def)=>'<div class="roleSetting"><div class="settingRow"><span>'+label+'</span><button type="button" class="roleTrigger" data-role-trigger="'+key+'" aria-expanded="false"><span></span><i>⌄</i></button></div><select hidden id="role-'+key+'">'+options(def?.agent,key==="chat"?"仅本地记录":"请选择 Agent")+'</select><select hidden id="model-'+key+'"></select><div class="rolePicker" data-role-panel="'+key+'" hidden><input class="roleSearch" type="search" placeholder="搜索模型" aria-label="搜索模型"><div class="roleColumns"><div class="harnessList"></div><div class="modelList"></div></div></div></div>';
-    const checks=agents.filter(a=>a.ready).map(a=>'<label class="helperRow"><input type="checkbox" data-helper="'+esc(a.id)+'" '+(current.helpers?.some(h=>h.agent===a.id)?"checked":"")+'>'+esc(a.name)+'<select data-helper-model="'+esc(a.id)+'"><option value="">默认模型</option>'+(a.models||[]).map(m=>'<option '+(current.helpers?.some(h=>h.agent===a.id&&h.model===m)?"selected ":"")+'value="'+esc(m)+'">'+esc(m)+'</option>').join("")+'</select></label>').join("");
+    const role=(key,label,def)=>'<div class="roleSetting"><div class="roleFieldHead"><span>'+label+'</span></div><button type="button" class="roleTrigger" data-role-trigger="'+key+'" aria-expanded="false"><span class="roleTriggerIcon"></span><span class="roleTriggerText"></span><i class="roleChevron" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></i></button><select hidden id="role-'+key+'">'+options(def?.agent,key==="chat"?"仅本地记录":"请选择 Agent")+'</select><select hidden id="model-'+key+'"></select><select hidden id="'+key+'-effort"></select><div class="rolePicker" data-role-panel="'+key+'" hidden><div class="roleSearchWrap">'+find+'<input class="roleSearch" type="search" placeholder="'+esc(prefs.language==="en"?"Search all models and agents...":"搜索所有模型和智能体...")+'" aria-label="'+esc(prefs.language==="en"?"Search all models and agents":"搜索所有模型和智能体")+'"></div><div class="roleColumns"><div class="harnessList" role="tablist" aria-label="Agent Harness"></div><div class="modelList"></div></div><div class="roleEffortBar" hidden></div></div></div>';
+    const checks=agents.filter(a=>a.ready).map(a=>'<label class="helperRow"><input type="checkbox" data-helper="'+esc(a.id)+'" '+(current.helpers?.some(h=>h.agent===a.id)?"checked":"")+'>'+esc(a.name)+'<select data-helper-model="'+esc(a.id)+'"><option value="">默认模型</option>'+(a.models||[]).map(m=>'<option '+(current.helpers?.some(h=>h.agent===a.id&&h.model===m)?"selected ":"")+'value="'+esc(m)+'">'+esc(modelDisplay(a.id,m))+'</option>').join("")+'</select></label>').join("");
     let selectedAvatar=avatarFor(p), photoPending=null;
     const styleNow=p.chatStyle||{length:1,tone:1};
     const lengthLabels={1:"简短",2:"适中",3:"详尽"},toneLabels={1:"大白话",2:"商务",3:"专业"};
@@ -1659,7 +1684,7 @@ const actions = {
         '<div class="workspaceCompact"><p class="path compactPath">'+esc(p.workspace?.folder||"尚未选择项目文件夹")+'</p><div class="row profileActions">'+btn("choose","工作位置")+'</div></div>'+
       '</div>'+
       '<section class="drawerGroup settingSection">'+toggle("pin","置顶",p.pin)+toggle("mute","免打扰",p.mute)+setting("推进方式",'<select id="runMode"><option value="auto">连续推进</option><option value="step" '+(p.mode==="step"?"selected":"")+'>逐步确认</option></select>')+'</section>'+
-      '<section class="drawerGroup settingSection"><h3 class="settingCaption">Agent 配置</h3>'+role("core","Core Agent",current.core)+effortRow("core-effort")+role("dispatcher","Dispatcher Agent",current.dispatcher)+role("chat","Chat Agent",current.chat)+chatStyleBox+'</section>'+
+      '<section class="drawerGroup settingSection"><h3 class="settingCaption">Agent 配置</h3>'+role("core","Core Agent",current.core)+role("dispatcher","Dispatcher Agent",current.dispatcher)+role("chat","Chat Agent",current.chat)+chatStyleBox+'</section>'+
       '<section class="drawerGroup settingSection helperSection"><h3 class="settingCaption">Sub Agents · 帮手</h3>'+checks+'</section>'+
       '<section class="drawerGroup settingSection"><h3 class="settingCaption">运行与资源</h3>'+setting("调度偏好",'<select id="preference">'+["质量","速度","成本"].map(k=>'<option '+(current.preference===k?"selected":"")+'>'+k+'</option>').join("")+'</select>')+setting("最大返工次数",'<div class="retryStepper"><button type="button" data-retry-delta="-1" aria-label="减少返工次数">−</button><input id="retries" type="number" min="1" max="5" value="'+(current.retries||3)+'" aria-label="最大返工次数"><button type="button" data-retry-delta="1" aria-label="增加返工次数">+</button></div>')+setting("项目内并行帮手",'<select id="helperParallelism">'+[1,2,3,4].map(v=>'<option value="'+v+'" '+(v===(p.helperParallelism||2)?"selected":"")+'>'+v+'</option>').join("")+'</select>')+setting("运行期限",'<select id="projectDays">'+[[0,"不设期限"],[1,"1 天"],[3,"3 天"],[7,"7 天"]].map(([v,l])=>'<option value="'+v+'" '+(v===(p.days||0)?"selected":"")+'>'+l+'</option>').join("")+'</select>')+
       dispatchButton()+'<p class="muted usageNote">'+(prefs.language==="en"?"Calls":"调用次数")+' '+p.calls+' / '+p.limit+(p.deadline?' · '+esc(formatFullTime(p.deadline)):'')+'</p><div class="row detailActions">'+btn("diagnose","检测 Agent")+btn("pickSources","选择资料")+(p.calls>=(p.limit||60)-5?btn("increase","增加调用额度"):"")+(p.days?btn("extend","续期 "+p.days+" 天"):"")+(!p.agent?btn("settings","旧版 API 连接"):"")+'</div></section>'+
@@ -1669,30 +1694,137 @@ const actions = {
     refreshGroupSettings();renderCloudSettings();
     const locked=["running","pausing","queued"].includes(p.state);
     for(const k of ["core","dispatcher","chat"]){
-      const select=$("#role-"+k),m=$("#model-"+k),trigger=modal.querySelector('[data-role-trigger="'+k+'"]'),panel=modal.querySelector('[data-role-panel="'+k+'"]'),search=panel.querySelector(".roleSearch");
-      const currentAgent=current[k]?.agent||"",currentModel=current[k]?.model||"";
+      const select=$("#role-"+k),m=$("#model-"+k),effortSel=$("#"+k+"-effort"),trigger=modal.querySelector('[data-role-trigger="'+k+'"]'),panel=modal.querySelector('[data-role-panel="'+k+'"]'),search=panel.querySelector(".roleSearch"),effortBar=panel.querySelector(".roleEffortBar");
+      const currentAgent=current[k]?.agent||"",currentModel=current[k]?.model||"",currentEffort=current[k]?.effort||"";
       if(currentAgent&&![...select.options].some(o=>o.value===currentAgent))select.add(new Option(currentAgent+"（未检测到）",currentAgent));
       select.value=currentAgent;
-      const setModels=(agent,model)=>{
-        m.innerHTML='<option value="">跟随当前设置</option>'+(agents.find(a=>a.id===agent)?.models||[]).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
-        if(model&&![...m.options].some(o=>o.value===model))m.add(new Option(model,model));
+      const setModels=(agent,model,keepEffort)=>{
+        const entry=agents.find(a=>a.id===agent);
+        m.innerHTML='<option value="">跟随当前设置</option>'+(entry?.models||[]).map(x=>'<option value="'+esc(x)+'">'+esc(modelDisplay(agent,x))+'</option>').join("");
+        if(model&&![...m.options].some(o=>o.value===model))m.add(new Option(modelDisplay(agent,model),model));
         m.value=model;
-        if(k==="core")refreshEffort("core-effort",agent,model,agent===currentAgent&&model===currentModel?current?.core?.effort:"",locked);
+        refreshEffort(k+"-effort",agent,model,keepEffort,locked);
       };
-      setModels(currentAgent,currentModel);
-      const renderTrigger=()=>{const name=agents.find(a=>a.id===select.value)?.name||select.value|| (k==="chat"?"仅本地记录":"选择 Agent");trigger.querySelector("span").textContent=name+(select.value?" / "+(m.value||"默认"):"");trigger.title=trigger.querySelector("span").textContent;};
+      setModels(currentAgent,currentModel,currentEffort);
+      const renderTrigger=()=>{
+        const aId=select.value,mId=m.value,eff=effortSel.value;
+        const name=agents.find(a=>a.id===aId)?.name||aId||(k==="chat"?t("仅本地记录"):t("请选择 Agent"));
+        const mLabel=aId?(mId?modelDisplay(aId,mId):(agents.find(a=>a.id===aId)?.defaultModel?modelDisplay(aId,agents.find(a=>a.id===aId).defaultModel):t("默认"))):"";
+        const effTag=eff?'<em class="roleTriggerEffort">· '+esc(effortLabel(eff))+'</em>':"";
+        trigger.querySelector(".roleTriggerIcon").innerHTML=harnessIcon(aId);
+        trigger.querySelector(".roleTriggerText").innerHTML='<b data-user-text>'+esc(name)+'</b>'+(aId?'<span class="roleTriggerSep"> · </span><small data-user-text>'+esc(mLabel)+'</small>'+effTag:"");
+        trigger.title=name+(aId?" · "+(mId||mLabel)+(eff?" · "+effortLabel(eff):""):"");
+      };
       renderTrigger();
       let preview=select.value;
+      const renderEffortBar=()=>{
+        const activeAgent=preview;
+        const activeModel=preview===select.value?m.value:"";
+        const levels=effortListFor(activeAgent,activeModel);
+        if(!levels.length){effortBar.hidden=true;effortBar.innerHTML="";return;}
+        const stops=["",...levels];
+        const chosenVal=preview===select.value?effortSel.value:"";
+        const idx=Math.max(0,stops.indexOf(chosenVal));
+        effortBar.hidden=false;
+        effortBar.innerHTML=
+          '<span class="effortTierLabel">'+esc(effortLabel(stops[idx]))+'</span>'+
+          '<div class="orcaEffortPill" role="slider" tabindex="0" aria-label="'+esc(prefs.language==="en"?"Reasoning effort":"思考强度")+'" aria-valuemin="0" aria-valuemax="'+(stops.length-1)+'" aria-valuenow="'+idx+'" aria-valuetext="'+esc(effortLabel(stops[idx]))+'" style="--stops:'+stops.length+';--idx:'+idx+'">'+
+            '<span class="orcaEffortThumb" aria-hidden="true"></span>'+
+            stops.map((val,i)=>'<button type="button" class="orcaEffortStop'+(i===idx?' isActive':'')+'" data-effort-val="'+esc(val)+'" data-effort-idx="'+i+'" title="'+esc(effortLabel(val))+'" aria-label="'+esc(effortLabel(val))+'"><i></i></button>').join("")+
+          '</div>';
+        const pill=effortBar.querySelector(".orcaEffortPill");
+        const applyStop=nextIdx=>{
+          const clamped=Math.max(0,Math.min(stops.length-1,nextIdx));
+          const val=stops[clamped];
+          if(select.value!==preview){
+            select.value=preview;
+            setModels(preview,"",val);
+          }else{
+            refreshEffort(k+"-effort",select.value,m.value,val,locked);
+          }
+          renderTrigger();
+          renderEffortBar();
+          effortSel.dispatchEvent(new Event("change",{bubbles:true}));
+        };
+        const idxFromClientX=clientX=>{
+          const rect=pill.getBoundingClientRect();
+          const stepW=rect.width/stops.length;
+          return Math.max(0,Math.min(stops.length-1,Math.floor((clientX-rect.left)/stepW)));
+        };
+        let dragging=false;
+        pill.addEventListener("pointerdown",ev=>{
+          if(locked)return;
+          ev.preventDefault();ev.stopPropagation();
+          dragging=true;
+          pill.setPointerCapture?.(ev.pointerId);
+          applyStop(idxFromClientX(ev.clientX));
+        });
+        pill.addEventListener("pointermove",ev=>{
+          if(!dragging||locked)return;
+          const next=idxFromClientX(ev.clientX);
+          if(next!==Number(pill.getAttribute("aria-valuenow")))applyStop(next);
+        });
+        const stopDrag=()=>{dragging=false;};
+        pill.addEventListener("pointerup",stopDrag);
+        pill.addEventListener("pointercancel",stopDrag);
+        pill.addEventListener("keydown",ev=>{
+          if(locked)return;
+          if(ev.key==="ArrowRight"||ev.key==="ArrowUp"){ev.preventDefault();applyStop(idx+1);}
+          else if(ev.key==="ArrowLeft"||ev.key==="ArrowDown"){ev.preventDefault();applyStop(idx-1);}
+          else if(ev.key==="Home"){ev.preventDefault();applyStop(0);}
+          else if(ev.key==="End"){ev.preventDefault();applyStop(stops.length-1);}
+        });
+      };
       const draw=()=>{
         const available=agents.filter(a=>a.ready);
-        const choices=k==="chat"?[{id:"",name:"本地记录"},...available]:available;
-        panel.querySelector(".harnessList").innerHTML=choices.map(a=>'<button type="button" data-harness="'+esc(a.id)+'" class="'+(preview===a.id?"chosen":"")+'">'+esc(a.name)+'</button>').join("");
-        const models=preview?[{id:"",name:"跟随默认模型"},...(available.find(a=>a.id===preview)?.models||[]).map(x=>({id:x,name:x}))]:[{id:"",name:k==="chat"?"不调用模型":"请先选择 Harness"}];
+        const choices=k==="chat"?[{id:"",name:t("仅本地记录")},...available]:available;
+        panel.querySelector(".harnessList").innerHTML=choices.map(a=>'<button type="button" data-harness="'+esc(a.id)+'" title="'+esc(a.name)+'" aria-label="'+esc(a.name)+'" aria-selected="'+String(preview===a.id)+'" class="'+(preview===a.id?"chosen":"")+'">'+harnessIcon(a.id)+'</button>').join("");
         const needle=search.value.trim().toLowerCase();
-        panel.querySelector(".modelList").innerHTML=models.filter(x=>x.name.toLowerCase().includes(needle)).map(x=>'<button type="button" data-model="'+esc(x.id)+'" '+(!preview&&k!=="chat"?"disabled":"")+' class="'+(preview===select.value&&x.id===m.value?"chosen":"")+'">'+esc(x.name)+'</button>').join("")||'<p class="muted">没有匹配的模型</p>';
+        const listEl=panel.querySelector(".modelList");
+        if(needle){
+          const matches=[];
+          for(const a of available){
+            const hMatch=a.name.toLowerCase().includes(needle)||a.id.toLowerCase().includes(needle);
+            for(const mid of (a.models||[])){
+              const disp=modelDisplay(a.id,mid);
+              if(hMatch||disp.toLowerCase().includes(needle)||mid.toLowerCase().includes(needle)){
+                matches.push({agent:a.id,agentName:a.name,id:mid,name:disp});
+              }
+            }
+          }
+          listEl.innerHTML=matches.map(x=>{
+            const sel=select.value===x.agent&&m.value===x.id;
+            return '<button type="button" data-model="'+esc(x.id)+'" data-model-harness="'+esc(x.agent)+'" class="'+(sel?"chosen":"")+'"><span class="modelRowLead"><i class="miniHarnessIcon">'+harnessIcon(x.agent)+'</i><span class="modelRowLabel" data-user-text>'+esc(x.name)+'</span></span>'+(sel?checkIcon:"")+'</button>';
+          }).join("")||'<p class="muted">'+esc(prefs.language==="en"?"No matching models":"没有匹配的模型")+'</p>';
+        }else{
+          const entry=available.find(a=>a.id===preview);
+          const defHint=entry?.defaultModel?modelDisplay(preview,entry.defaultModel):"";
+          const models=preview
+            ?[{id:"",name:t("跟随默认模型"),sub:defHint},...(entry?.models||[]).map(x=>({id:x,name:modelDisplay(preview,x),sub:""}))]
+            :[{id:"",name:k==="chat"?t("仅本地记录"):t("请选择 Agent"),sub:""}];
+          listEl.innerHTML=models.map(x=>{
+            const sel=preview===select.value&&x.id===m.value;
+            return '<button type="button" data-model="'+esc(x.id)+'" '+(!preview&&k!=="chat"?"disabled":"")+' class="'+(sel?"chosen":"")+'"><span class="modelRowLabel" data-user-text>'+esc(x.name)+(x.sub?'<small> · '+esc(x.sub)+'</small>':"")+'</span>'+(sel?checkIcon:"")+'</button>';
+          }).join("")||'<p class="muted">'+esc(prefs.language==="en"?"No matching models":"没有匹配的模型")+'</p>';
+        }
+        renderEffortBar();
       };
       const close=()=>{panel.hidden=true;trigger.setAttribute("aria-expanded","false");};
-      trigger.onclick=()=>{const open=panel.hidden;modal.querySelectorAll(".rolePicker").forEach(el=>el.hidden=true);modal.querySelectorAll(".roleTrigger").forEach(el=>el.setAttribute("aria-expanded","false"));if(open){preview=select.value|| (k==="chat"?"":agents.find(a=>a.ready)?.id||"");search.value="";draw();panel.querySelector(".modelList").scrollTop=0;panel.hidden=false;trigger.setAttribute("aria-expanded","true");}};
+      trigger.onclick=()=>{
+        const open=panel.hidden;
+        modal.querySelectorAll(".rolePicker").forEach(el=>el.hidden=true);
+        modal.querySelectorAll(".roleTrigger").forEach(el=>el.setAttribute("aria-expanded","false"));
+        if(open){
+          preview=select.value||(k==="chat"?"":agents.find(a=>a.ready)?.id||"");
+          search.value="";
+          draw();
+          panel.querySelector(".modelList").scrollTop=0;
+          panel.hidden=false;
+          trigger.setAttribute("aria-expanded","true");
+          const chosenItem=panel.querySelector(".modelList .chosen");
+          chosenItem?.scrollIntoView?.({block:"nearest"});
+        }
+      };
       search.oninput=draw;
       for(const column of panel.querySelectorAll(".harnessList,.modelList")){
         column.addEventListener("wheel",e=>{
@@ -1704,13 +1836,28 @@ const actions = {
       }
       panel.onclick=e=>{
         e.stopPropagation(); // draw() replaces clicked elements; never let the outside handler see a detached target.
-        const h=e.target.closest("[data-harness]"),model=e.target.closest("[data-model]");
-        if(h){preview=h.dataset.harness;search.value="";draw();panel.querySelector(".modelList").scrollTop=0;}
-        if(model&&!model.disabled){select.value=preview;setModels(preview,model.dataset.model);renderTrigger();close();m.dispatchEvent(new Event("change",{bubbles:true}));}
+        const h=e.target.closest("[data-harness]"),model=e.target.closest("[data-model]"),stopBtn=e.target.closest("[data-effort-idx]");
+        if(stopBtn)return;
+        if(h){preview=h.dataset.harness;search.value="";draw();panel.querySelector(".modelList").scrollTop=0;return;}
+        if(model&&!model.disabled){
+          const targetAgent=model.dataset.modelHarness!==undefined?model.dataset.modelHarness:preview;
+          const targetModel=model.dataset.model;
+          const alreadySelected=select.value===targetAgent&&m.value===targetModel;
+          const keepEff=effortListFor(targetAgent,targetModel).includes(effortSel.value)?effortSel.value:"";
+          preview=targetAgent;
+          select.value=targetAgent;
+          setModels(targetAgent,targetModel,keepEff);
+          renderTrigger();
+          m.dispatchEvent(new Event("change",{bubbles:true}));
+          const hasEfforts=effortListFor(targetAgent,targetModel).length>0;
+          if(alreadySelected||!hasEfforts){close();}
+          else{draw();}
+        }
       };
+      effortSel.onchange=()=>{renderTrigger();if(!panel.hidden)renderEffortBar();};
       if(locked)trigger.disabled=true;
     }
-    if(locked) for(const el of modal.querySelectorAll("[id^=role-],[id^=model-],[data-helper],[data-helper-model],#retries,#preference,[data-retry-delta]")) el.disabled=true;
+    if(locked) for(const el of modal.querySelectorAll("[id^=role-],[id^=model-],[id$=-effort],[data-helper],[data-helper-model],#retries,#preference,[data-retry-delta]")) el.disabled=true;
     modal.querySelector("#form").addEventListener("click",e=>{if(!e.composedPath().some(el=>el instanceof Element&&el.classList.contains("roleSetting"))){modal.querySelectorAll(".rolePicker").forEach(el=>el.hidden=true);modal.querySelectorAll(".roleTrigger").forEach(el=>el.setAttribute("aria-expanded","false"));}});
     const refreshAvatar=()=>{
       $("#editAvatar").innerHTML=avatarMarkup(selectedAvatar);
@@ -1740,9 +1887,8 @@ const actions = {
     $("#chatTone")?.addEventListener("input",syncStyleLabels);
     const read=()=>{
       const title=$("#projectName").value.trim(),description=($("#projectDescription")?.value||"").trim(),pin=$("#pin").checked,mute=$("#mute").checked,mode=$("#runMode").value;
-      const get=k=>({agent:$("#role-"+k).value,model:$("#model-"+k).value});
+      const get=k=>{const o={agent:$("#role-"+k).value,model:$("#model-"+k).value};const ef=$("#"+k+"-effort")?.value;if(ef)o.effort=ef;return o;};
       const core=get("core"),dispatcher=get("dispatcher"),chat=get("chat");
-      if($("#core-effort").value)core.effort=$("#core-effort").value;
       const helpers=[...modal.querySelectorAll("[data-helper]:checked")].map(el=>({agent:el.dataset.helper,model:modal.querySelector('[data-helper-model="'+el.dataset.helper+'"]').value}));
       const chatStyle={length:Number($("#chatLength")?.value||1),tone:Number($("#chatTone")?.value||1)};
       return {title,description,pin,mute,mode,chatStyle,helperParallelism:Number($("#helperParallelism")?.value||2),days:Number($("#projectDays")?.value||0),avatar:{...selectedAvatar},roles:{core,dispatcher:dispatcher.agent?dispatcher:core,chat:chat.agent?chat:null,helpers,retries:Number($("#retries").value),preference:$("#preference").value}};
@@ -1804,7 +1950,7 @@ const actions = {
       }
     };
     const schedule=e=>{
-      if(!e.target.matches("#projectName,#projectDescription,#pin,#mute,#runMode,#chatLength,#chatTone,#helperParallelism,#projectDays,[id^=role-],[id^=model-],[data-helper],[data-helper-model],#retries,#preference"))return;
+      if(!e.target.matches("#projectName,#projectDescription,#pin,#mute,#runMode,#chatLength,#chatTone,#helperParallelism,#projectDays,[id^=role-],[id^=model-],[id$=-effort],[data-helper],[data-helper-model],#retries,#preference"))return;
       syncDirty();
     };
     $("#form").addEventListener("input",schedule);$("#form").addEventListener("change",schedule);

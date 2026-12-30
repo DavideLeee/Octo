@@ -57,6 +57,7 @@ export function api(dir, options = {}) {
             result = await engine.runAgent({
               id: stepCfg.agent,
               model: stepCfg.model,
+              ...(stepCfg.effort ? { effort: stepCfg.effort } : {}),
               cwd,
               prompt: buildNarratorPrompt(project, currentOpts),
               signal: ctl,
@@ -364,7 +365,7 @@ export function api(dir, options = {}) {
             }
             if(cfg) {
               const cwd=realpathSync(mkdtempSync(join(tmpdir(),"octo-chat-")));
-              try {const result=await engine.runAgent({id:cfg.agent,model:cfg.model,cwd,prompt:sys+"\n"+JSON.stringify(data),signal:ctl,readOnly:true,progress});finishInvocation(engine,project,invocation,result);return result.text;}
+              try {const result=await engine.runAgent({id:cfg.agent,model:cfg.model,...(cfg.effort?{effort:cfg.effort}:{}),cwd,prompt:sys+"\n"+JSON.stringify(data),signal:ctl,readOnly:true,progress});finishInvocation(engine,project,invocation,result);return result.text;}
               finally {rmSync(cwd,{recursive:true,force:true});}
             }
             if(chatCfg) {let reportedModel;const text=await complete(chatCfg,sys,data,ctl,m=>reportedModel=m);finishInvocation(engine,project,invocation,{reportedModel});return text;}
