@@ -135,27 +135,41 @@
  const ctx=canvas.getContext('2d'),motion=matchMedia('(prefers-reduced-motion: reduce)');
  const W=600,H=490;
  const arms=[
-  {x:170,y:96, c1:[-102,2],  c2:[-8,80],  zh:'论文复现',en:'Research',  color:'#7f8db0',icon:'book',  layer:'back', labelTop:true, status:'review',  subZh:'第 3 轮验证', subEn:'Round 3'},
-  {x:430,y:94, c1:[104,-4],  c2:[8,78],   zh:'产品设计',en:'Design',    color:'#b88464',icon:'pen',   layer:'back', labelTop:true, status:'running', subZh:'进行中',     subEn:'Running'},
-  {x:96,y:202, c1:[-96,62],  c2:[56,-32], zh:'销售周报',en:'Sales',     color:'#6f8e82',icon:'chart', layer:'back', status:'done',    subZh:'已验收',     subEn:'Reviewed'},
-  {x:504,y:198,c1:[96,60],   c2:[-56,-30],zh:'摄影网站',en:'Portfolio', color:'#b8786e',icon:'camera',layer:'back', status:'running', subZh:'进行中',     subEn:'Running'},
-  {x:116,y:332,c1:[-84,74],  c2:[52,-42], zh:'访谈整理',en:'Interviews',color:'#a4845e',icon:'mic',   layer:'front',status:'done',    subZh:'已验收',     subEn:'Reviewed'},
-  {x:484,y:330,c1:[86,78],   c2:[-52,-44],zh:'市场调研',en:'Market',    color:'#6d8a96',icon:'globe', layer:'front',status:'running', subZh:'进行中',     subEn:'Running'},
-  {x:216,y:406,c1:[-60,96],  c2:[50,-48], zh:'数据分析',en:'Analytics', color:'#7c8e74',icon:'spark', layer:'front',status:'review',  subZh:'待确认',     subEn:'Needs review'},
-  {x:386,y:406,c1:[66,94],   c2:[-52,-48],zh:'课程笔记',en:'Notes',     color:'#927ea8',icon:'note',  layer:'front',status:'done',    subZh:'已验收',     subEn:'Reviewed'}
+  {x:176,y:106,c1:[-98,6],   c2:[-10,76], zh:'论文复现',en:'Research',  color:'#7f8db0',icon:'book',  layer:'back', labelTop:true, status:'review',  subZh:'第 3 轮验证', subEn:'Round 3'},
+  {x:424,y:104,c1:[100,2],   c2:[10,74],  zh:'产品设计',en:'Design',    color:'#b88464',icon:'pen',   layer:'back', labelTop:true, status:'running', subZh:'进行中',     subEn:'Running'},
+  {x:108,y:206,c1:[-94,64],  c2:[56,-34], zh:'销售周报',en:'Sales',     color:'#6f8e82',icon:'chart', layer:'back', status:'done',    subZh:'已验收',     subEn:'Reviewed'},
+  {x:492,y:202,c1:[94,62],   c2:[-56,-32],zh:'摄影网站',en:'Portfolio', color:'#b8786e',icon:'camera',layer:'back', status:'running', subZh:'进行中',     subEn:'Running'},
+  {x:124,y:326,c1:[-84,74],  c2:[52,-44], zh:'访谈整理',en:'Interviews',color:'#a4845e',icon:'mic',   layer:'front',status:'done',    subZh:'已验收',     subEn:'Reviewed'},
+  {x:476,y:324,c1:[86,78],   c2:[-52,-46],zh:'市场调研',en:'Market',    color:'#6d8a96',icon:'globe', layer:'front',status:'running', subZh:'进行中',     subEn:'Running'},
+  {x:218,y:396,c1:[-60,92],  c2:[48,-48], zh:'数据分析',en:'Analytics', color:'#7c8e74',icon:'spark', layer:'front',status:'review',  subZh:'待确认',     subEn:'Needs review'},
+  {x:382,y:396,c1:[64,90],   c2:[-48,-48],zh:'课程笔记',en:'Notes',     color:'#927ea8',icon:'note',  layer:'front',status:'done',    subZh:'已验收',     subEn:'Reviewed'}
  ].map((a,i)=>({...a,phase:i*0.85,ox:0,oy:0,vx:0,vy:0,midOX:0,midOY:0,midVX:0,midVY:0,hoverMix:0,armGlow:0,bounce:0,scale:1,tipX:a.x,tipY:a.y,midX:a.x,midY:a.y}));
 
- // Subtle organic freckles on the upper crown
+ // Subtle organic freckles nestled on the round upper dome
  const freckles=[
-  [-24,-40,2.2],[-15,-48,1.5],[19,-42,2.0],[28,-33,1.3],[-33,-22,1.6],[32,-21,1.4],[-8,-52,1.1],[12,-50,1.2]
+  [-21,-36,2.1],[-12,-44,1.4],[17,-38,1.9],[25,-28,1.3],[-30,-19,1.5],[29,-18,1.4],[-6,-47,1.1],[10,-45,1.2]
  ];
 
  ctx.setTransform(2,0,0,2,0,0);
 
- let mx=300,my=224,inside=false,last=-100,frame,shown=true;
- let bodyOffX=0,bodyOffY=0,bodyVX=0,bodyVY=0,bodyTilt=0,bodyVT=0;
+ let mx=300,my=218,pmx=300,pmy=218,mvx=0,mvy=0,inside=false,last=-100,frame,shown=true;
  let bodyRipple=0,pulse=0,squint=0,nextBlink=3400,blinkStart=-999,bodyHovered=false;
- let headX=300,headY=214,hoveredArm=-1;
+ let headX=300,headY=212,hoveredArm=-1;
+ const sparks=[];
+ function spawnBubbles(x,y,color,count=5){
+  for(let k=0;k<count;k++){
+   sparks.push({
+    x:x+(Math.random()-0.5)*24,
+    y:y-6+(Math.random()-0.5)*14,
+    vx:(Math.random()-0.5)*0.9,
+    vy:-0.75-Math.random()*1.15,
+    r:2.2+Math.random()*3.4,
+    life:1,
+    color,
+    wob:Math.random()*Math.PI*2,
+   });
+  }
+ }
 
  const hexToRgb=hex=>{
   const n=parseInt(hex.slice(1),16);
@@ -215,27 +229,27 @@
 
   ctx.save();
   ctx.translate(headX,headY);
-  ctx.rotate(bodyTilt);
-  const squish=1+pulse*0.08+Math.sin(ms/980)*0.012;
+  // Serene gentle breathing pulse only — head stays calm and centered, never yanked by cursor
+  const squish=1+pulse*0.045+(reduced?0:Math.sin(ms/1150)*0.011);
   ctx.scale(1/Math.sqrt(squish),squish);
 
-  // Graceful sculpted clay dome silhouette with clean soft rounded collar
+  // Soft, round, organic bulbous octopus dome tapering smoothly into a curved lower collar
   ctx.beginPath();
-  ctx.moveTo(-47,26);
-  ctx.bezierCurveTo(-47,-14,-53,-62,0,-64);
-  ctx.bezierCurveTo(53,-62,47,-14,47,26);
-  ctx.bezierCurveTo(47,50,30,57,0,56);
-  ctx.bezierCurveTo(-30,57,-47,50,-47,26);
+  ctx.moveTo(0,-58);
+  ctx.bezierCurveTo(30,-58,51,-38,50,-8);
+  ctx.bezierCurveTo(49,21,37,46,0,47);
+  ctx.bezierCurveTo(-37,46,-49,21,-50,-8);
+  ctx.bezierCurveTo(-51,-38,-30,-58,0,-58);
   ctx.closePath();
 
   // Velvety matte-terracotta editorial shading (no plastic shine)
-  const mantleGrad=ctx.createRadialGradient(-18,-30,10,4,10,74);
+  const mantleGrad=ctx.createRadialGradient(-17,-26,8,4,8,68);
   mantleGrad.addColorStop(0,lightTone);
-  mantleGrad.addColorStop(0.55,midTone);
+  mantleGrad.addColorStop(0.56,midTone);
   mantleGrad.addColorStop(1,shadeTone);
-  ctx.shadowColor=dark?'rgba(0,0,0,0.44)':'rgba(78,34,18,0.18)';
-  ctx.shadowBlur=20;
-  ctx.shadowOffsetY=9;
+  ctx.shadowColor=dark?'rgba(0,0,0,0.42)':'rgba(78,34,18,0.16)';
+  ctx.shadowBlur=18;
+  ctx.shadowOffsetY=8;
   ctx.fillStyle=mantleGrad;
   ctx.fill();
 
@@ -243,27 +257,27 @@
   ctx.shadowColor='transparent';
   ctx.save();
   ctx.clip();
-  const warmTop=ctx.createRadialGradient(-20,-42,2,-16,-36,44);
-  warmTop.addColorStop(0,dark?'rgba(255,228,208,0.20)':'rgba(255,244,230,0.26)');
+  const warmTop=ctx.createRadialGradient(-18,-36,2,-15,-30,42);
+  warmTop.addColorStop(0,dark?'rgba(255,228,208,0.22)':'rgba(255,244,230,0.28)');
   warmTop.addColorStop(1,'rgba(255,244,230,0)');
   ctx.fillStyle=warmTop;
-  ctx.fillRect(-60,-72,120,90);
+  ctx.fillRect(-58,-64,116,86);
 
   // Subtle organic crown freckles
-  ctx.fillStyle=dark?'rgba(72,28,18,0.24)':'rgba(128,50,30,0.16)';
+  ctx.fillStyle=dark?'rgba(72,28,18,0.22)':'rgba(128,50,30,0.15)';
   for(const [fx,fy,fr] of freckles){
    ctx.beginPath();ctx.arc(fx,fy,fr,0,Math.PI*2);ctx.fill();
   }
   ctx.restore();
 
   // Very gentle matte contour
-  ctx.strokeStyle=dark?'rgba(255,224,198,0.14)':'rgba(110,44,26,0.12)';
+  ctx.strokeStyle=dark?'rgba(255,224,198,0.14)':'rgba(110,44,26,0.11)';
   ctx.lineWidth=1;
   ctx.stroke();
 
   // Soft warm cheeks
-  oval(-25,18,6.5,3.5,dark?'rgba(255,196,178,0.18)':'rgba(255,212,196,0.26)');
-  oval(25,18,6.5,3.5,dark?'rgba(255,196,178,0.18)':'rgba(255,212,196,0.26)');
+  oval(-23,14,6.4,3.4,dark?'rgba(255,196,178,0.18)':'rgba(255,212,196,0.26)');
+  oval(23,14,6.4,3.4,dark?'rgba(255,196,178,0.18)':'rgba(255,212,196,0.26)');
 
   // Expressive eyes: warm cream sclera, brow shadow, espresso iris + deep pupil, twin catchlights, happy squint on click
   if(!reduced&&ms>nextBlink){
@@ -277,7 +291,7 @@
   const gazeY=(my-headY)/gazeDist;
 
   for(const side of [-1,1]){
-   const ex=side*16.5,ey=5;
+   const ex=side*15.8,ey=2;
    ctx.save();
    ctx.translate(ex,ey);
    if(squint>0.28&&!reduced){
@@ -316,8 +330,8 @@
   const midTone=mixRgb(accentRgb,[188,88,60],isBack?-0.08:0.06);
   const tipTone=mixRgb(accentRgb,[238,176,144],dark?(isBack?0.10:0.22):(isBack?0.18:0.30));
   const underTone=dark?'rgba(255,212,186,0.22)':'rgba(255,240,224,0.38)';
-  const waveTime=reduced?0:ms/240;
-  const waveAmp=reduced?0:(1.4+bodyRipple*5.6+pulse*4.5+a.armGlow*3.8);
+  const waveTime=reduced?0:ms/260;
+  const waveAmp=reduced?0:(5.2+bodyRipple*9.5+pulse*9.0+a.armGlow*10.5+a.bounce*8.0);
 
   const steps=56,leftPts=[],rightPts=[],centerPts=[],suckers=[];
   for(let j=0;j<=steps;j++){
@@ -326,9 +340,9 @@
    const [nx,ny]=curve(Math.min(1,u+0.004));
    const ang=Math.atan2(ny-by,nx-bx);
    const normX=Math.sin(ang),normY=-Math.cos(ang);
-   // Traveling underwater silk ripple anchored cleanly at root (u=0) and orb (u=1)
-   const env=Math.sin(u*Math.PI);
-   const ripple=waveAmp*env*Math.sin(waveTime-u*4.2+a.phase);
+   // Lush underwater traveling S-wave anchored smoothly at root (u=0) and orb (u=1)
+   const env=Math.sin(u*Math.PI)*Math.pow(u,0.35);
+   const ripple=waveAmp*env*(Math.sin(waveTime-u*4.9+a.phase)+0.32*Math.sin(waveTime*0.65-u*7.2+a.phase*1.7));
    const px=bx+normX*ripple,py=by+normY*ripple;
 
    const width=(isBack?2.0:2.3)+(isBack?10.5:13.2)*(1-u)**1.45;
@@ -386,27 +400,38 @@
 
  function drawOrb(info,dark,ink,en,ms,reduced){
   const {a,endX,endY,hoverMix}=info;
-  const r=22.5+hoverMix*4.2+a.bounce*4.8;
-  a.scale=r/22.5;
+  const r=23.5+hoverMix*4.4+a.bounce*5.2;
+  a.scale=r/23.5;
   const orbRgb=hexToRgb(a.color);
+  // Subtle organic bubble membrane elasticity (surface-tension wobble)
+  const bt=reduced?0:ms/520;
+  const wobAmp=reduced?0:(0.026+hoverMix*0.030+a.bounce*0.085);
+  const sx=1+Math.sin(bt+a.phase*1.7)*wobAmp;
+  const sy=1/sx;
+  const shimmerAng=reduced?0:ms/1700+a.phase;
+
   ctx.save();
   ctx.translate(endX,endY);
 
-  // Soft hover glow halo
-  if(hoverMix>0.02){
-   const halo=ctx.createRadialGradient(0,0,r*0.7,0,0,r+12);
-   halo.addColorStop(0,`rgba(${orbRgb[0]},${orbRgb[1]},${orbRgb[2]},${0.28*hoverMix})`);
-   halo.addColorStop(1,`rgba(${orbRgb[0]},${orbRgb[1]},${orbRgb[2]},0)`);
-   ctx.fillStyle=halo;
-   ctx.beginPath();ctx.arc(0,0,r+12,0,Math.PI*2);ctx.fill();
-  }
+  // Soft underwater luminescent halo
+  const haloR=r+10+hoverMix*8;
+  const halo=ctx.createRadialGradient(0,0,r*0.55,0,0,haloR);
+  halo.addColorStop(0,`rgba(${orbRgb[0]},${orbRgb[1]},${orbRgb[2]},${(dark?0.22:0.15)+hoverMix*0.22})`);
+  halo.addColorStop(1,`rgba(${orbRgb[0]},${orbRgb[1]},${orbRgb[2]},0)`);
+  ctx.fillStyle=halo;
+  ctx.beginPath();ctx.arc(0,0,haloR,0,Math.PI*2);ctx.fill();
 
-  // Jewel-like matte Morandi avatar disc
-  const orbGrad=ctx.createRadialGradient(-r*0.3,-r*0.34,2,r*0.12,r*0.18,r*1.15);
-  orbGrad.addColorStop(0,mixRgb(orbRgb,[255,252,248],0.26));
-  orbGrad.addColorStop(0.6,a.color);
-  orbGrad.addColorStop(1,mixRgb(orbRgb,[26,22,20],0.18));
-  ctx.shadowColor=dark?'rgba(0,0,0,0.44)':'rgba(25,18,12,0.14)';
+  // Bubble sphere with membrane wobble
+  ctx.save();
+  ctx.scale(sx,sy);
+
+  // Translucent sea-glass interior: airy luminous core, richer Fresnel rim
+  const orbGrad=ctx.createRadialGradient(-r*0.28,-r*0.32,2,0,0,r*1.08);
+  orbGrad.addColorStop(0,dark?`rgba(232,248,252,0.34)`:`rgba(255,255,255,0.72)`);
+  orbGrad.addColorStop(0.36,`rgba(${orbRgb[0]},${orbRgb[1]},${orbRgb[2]},${dark?0.52:0.60})`);
+  orbGrad.addColorStop(0.82,`rgba(${orbRgb[0]},${orbRgb[1]},${orbRgb[2]},${dark?0.80:0.84})`);
+  orbGrad.addColorStop(1,mixRgb(orbRgb,dark?[168,232,244]:[255,255,255],dark?0.28:0.22));
+  ctx.shadowColor=dark?'rgba(0,12,20,0.44)':'rgba(14,52,68,0.15)';
   ctx.shadowBlur=12+hoverMix*8;
   ctx.shadowOffsetY=4+hoverMix*2;
   ctx.beginPath();
@@ -414,27 +439,51 @@
   ctx.fillStyle=orbGrad;
   ctx.fill();
 
-  // Crisp subtle top inner highlight ring
+  // Subtle iridescent soap-film rim shimmer (aqua-pearl + warm coral glint)
   ctx.shadowColor='transparent';
   ctx.save();
-  ctx.beginPath();ctx.arc(0,0,r-0.8,0,Math.PI*2);ctx.clip();
-  ctx.strokeStyle=dark?'rgba(255,250,242,0.22)':'rgba(255,255,255,0.48)';
-  ctx.lineWidth=1.2;
-  ctx.beginPath();ctx.arc(0,0,r-1.1,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.clip();
+
+  // Soft bottom-right caustic bounce light inside the bubble
+  const caustic=ctx.createRadialGradient(r*0.36,r*0.42,1,r*0.32,r*0.38,r*0.72);
+  caustic.addColorStop(0,dark?'rgba(164,238,248,0.42)':'rgba(255,255,255,0.52)');
+  caustic.addColorStop(1,'rgba(164,238,248,0)');
+  ctx.fillStyle=caustic;
+  ctx.fillRect(-r,-r,r*2,r*2);
+
+  // Iridescent inner rim arcs
+  ctx.lineWidth=2.0;
+  ctx.strokeStyle=dark?'rgba(144,232,244,0.34)':'rgba(130,220,236,0.42)';
+  ctx.beginPath();ctx.arc(0,0,r-1.5,shimmerAng,shimmerAng+1.55);ctx.stroke();
+  ctx.strokeStyle=dark?'rgba(244,186,162,0.30)':'rgba(248,196,174,0.44)';
+  ctx.beginPath();ctx.arc(0,0,r-1.5,shimmerAng+Math.PI,shimmerAng+Math.PI+1.35);ctx.stroke();
+
+  // Crisp curved upper-left glass specular crescent + tiny pin catchlight
+  ctx.strokeStyle=dark?'rgba(255,255,255,0.72)':'rgba(255,255,255,0.92)';
+  ctx.lineWidth=2.4;
+  ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.arc(0,0,r*0.74,Math.PI*1.12,Math.PI*1.44);
+  ctx.stroke();
+  ctx.fillStyle=dark?'rgba(255,255,255,0.68)':'rgba(255,255,255,0.88)';
+  ctx.beginPath();ctx.arc(-r*0.52,-r*0.10,1.65,0,Math.PI*2);ctx.fill();
   ctx.restore();
 
-  ctx.lineWidth=1.35+hoverMix*0.65;
-  ctx.strokeStyle=dark?`rgba(255,250,242,${0.20+hoverMix*0.38})`:`rgba(255,255,255,${0.76+hoverMix*0.20})`;
+  // Outer translucent glass film edge
+  ctx.lineWidth=1.25+hoverMix*0.55;
+  ctx.strokeStyle=dark?`rgba(208,242,250,${0.32+hoverMix*0.42})`:`rgba(255,255,255,${0.86+hoverMix*0.14})`;
   ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
 
+  // Crisp floating icon inside the bubble
   drawOrbIcon(a.icon);
+  ctx.restore();
 
-  // Subtle live avatar presence dot tucked at bottom-right rim
-  const dotColor=a.status==='done'?'#5ba082':a.status==='review'?'#d4a25e':'#78a6a0';
+  // Subtle live status pearl tucked at bottom-right rim
+  const dotColor=a.status==='done'?'#58b89c':a.status==='review'?'#e0ac64':'#6cc4d0';
   const dotPulse=(!reduced&&a.status==='running')?(0.78+0.22*Math.sin(ms/420+a.phase)):1;
   const dx=r*0.70,dy=r*0.70;
   ctx.beginPath();ctx.arc(dx,dy,4.3,0,Math.PI*2);
-  ctx.fillStyle=dark?'#141413':'#faf9f5';
+  ctx.fillStyle=dark?'#0b161c':'#eef5f7';
   ctx.fill();
   ctx.beginPath();ctx.arc(dx,dy,2.95*dotPulse,0,Math.PI*2);
   ctx.fillStyle=dotColor;
@@ -445,14 +494,14 @@
   const subText=en?a.subEn:a.subZh;
   ctx.font=`${hoverMix>0.35?600:500} ${en?12.5:13.5}px -apple-system, "PingFang SC", sans-serif`;
   ctx.textAlign='center';
-  ctx.fillStyle=hoverMix>0.25?ink:(dark?'rgba(244,240,232,0.86)':'rgba(40,36,32,0.82)');
+  ctx.fillStyle=hoverMix>0.25?ink:(dark?'rgba(232,244,248,0.88)':'rgba(18,44,54,0.84)');
   if(a.labelTop){
    ctx.textBaseline='bottom';
    ctx.fillText(text,0,-r-9);
    if(hoverMix>0.08){
     ctx.globalAlpha=Math.min(1,hoverMix*1.25);
     ctx.font=`450 10.5px -apple-system, "PingFang SC", sans-serif`;
-    ctx.fillStyle=dark?'rgba(226,220,210,0.84)':'rgba(88,82,74,0.86)';
+    ctx.fillStyle=dark?'rgba(188,218,228,0.86)':'rgba(66,104,118,0.88)';
     ctx.fillText(subText,0,-r-28);
     ctx.globalAlpha=1;
    }
@@ -462,7 +511,7 @@
    if(hoverMix>0.08){
     ctx.globalAlpha=Math.min(1,hoverMix*1.25);
     ctx.font=`450 10.5px -apple-system, "PingFang SC", sans-serif`;
-    ctx.fillStyle=dark?'rgba(226,220,210,0.84)':'rgba(88,82,74,0.86)';
+    ctx.fillStyle=dark?'rgba(188,218,228,0.86)':'rgba(66,104,118,0.88)';
     ctx.fillText(subText,0,r+27);
     ctx.globalAlpha=1;
    }
@@ -484,30 +533,28 @@
   const accentRgb=hexToRgb(accentHex.startsWith('#')&&accentHex.length===7?accentHex:'#c96442');
   const en=document.documentElement.lang==='en';
 
-  const bodyDist=Math.hypot(mx-300,my-218);
-  bodyHovered=inside&&bodyDist<92;
+  const bodyDist=Math.hypot(mx-300,my-212);
+  bodyHovered=inside&&bodyDist<86;
   const targetRipple=bodyHovered&&!reduced?1:0;
   bodyRipple+=(targetRipple-bodyRipple)*(1-Math.pow(0.90,dt));
   pulse*=Math.pow(0.90,dt);
   squint*=Math.pow(0.89,dt);
 
-  const btx=inside&&!reduced?Math.max(-15,Math.min(15,(mx-300)*0.072)):0;
-  const bty=inside&&!reduced?Math.max(-11,Math.min(11,(my-218)*0.068)):0;
-  const btTilt=inside&&!reduced?Math.max(-0.10,Math.min(0.10,(mx-300)*0.0005)):0;
-  bodyVX=(bodyVX+(btx-bodyOffX)*0.12*dt)*Math.pow(0.76,dt);
-  bodyVY=(bodyVY+(bty-bodyOffY)*0.12*dt)*Math.pow(0.76,dt);
-  bodyVT=(bodyVT+(btTilt-bodyTilt)*0.12*dt)*Math.pow(0.74,dt);
-  bodyOffX+=bodyVX*dt;bodyOffY+=bodyVY*dt;bodyTilt+=bodyVT*dt;
+  // Smooth cursor velocity wake so sweeping the pointer creates organic underwater currents on tentacles
+  mvx=mvx*Math.pow(0.80,dt)+(mx-pmx)*0.45;
+  mvy=mvy*Math.pow(0.80,dt)+(my-pmy)*0.45;
+  pmx=mx;pmy=my;
 
-  const bob=Math.sin(t*1.12)*2.4+bodyOffY;
-  headX=300+bodyOffX;
-  headY=214+bob;
+  // Serene, free, unbothered central head: ONLY gentle breathing float, ZERO drag/tilt toward cursor
+  const bob=reduced?0:Math.sin(t*0.95)*2.4;
+  headX=300;
+  headY=212+bob;
 
   ctx.clearRect(0,0,W,H);
 
   // Pure circular radial gradient squashed vertically => zero sharp clipping edges
   ctx.save();
-  ctx.translate(headX,308);
+  ctx.translate(headX,304);
   ctx.scale(1,0.23);
   const shadow=ctx.createRadialGradient(0,0,8,0,0,145);
   shadow.addColorStop(0,dark?'rgba(0,0,0,0.34)':'rgba(54,34,18,0.062)');
@@ -519,11 +566,11 @@
 
   const armInfos=[];
   hoveredArm=-1;
-  let bestDist=54;
+  let bestDist=56;
 
-  // Detect hovered arm/orb & sympathy neighbor boost
+  // Detect hovered orb & mid-arm proximity (using current live tipX/tipY)
   const nearArm=arms.map((a)=>{
-   const dOrb=Math.hypot(mx-a.x,my-a.y);
+   const dOrb=Math.hypot(mx-a.tipX,my-a.tipY);
    const dMid=Math.hypot(mx-a.midX,my-a.midY);
    return {dOrb,dMid};
   });
@@ -536,40 +583,49 @@
    const row=i>>1;
    const {dOrb,dMid}=nearArm[i];
    const isHov=i===hoveredArm;
-   const orbInf=inside&&!reduced?Math.max(0,1-dOrb/118):0;
-   const midInf=inside&&!reduced?Math.max(0,1-dMid/86):0;
-   const neighborHov=(hoveredArm>=0&&(Math.abs(hoveredArm-i)===1||Math.abs(hoveredArm-i)===2))?0.35:0;
+   const orbInf=inside&&!reduced?Math.pow(Math.max(0,1-dOrb/175),1.15):0;
+   const midInf=inside&&!reduced?Math.pow(Math.max(0,1-dMid/145),1.1):0;
+   const neighborHov=(hoveredArm>=0&&(Math.abs(hoveredArm-i)===1||Math.abs(hoveredArm-i)===2))?0.45:0;
 
-   const pullX=orbInf*(mx-a.x)*0.25+(bodyRipple*Math.sin(t*3.8+a.phase)*10*side)+(neighborHov*Math.sin(t*2.6+a.phase)*4*side);
-   const pullY=orbInf*(my-a.y)*0.25+(bodyRipple*Math.cos(t*3.3+a.phase)*7)+(pulse*Math.sign(a.y-230)*18);
-   const swayX=reduced?0:Math.sin(t*1.22+a.phase)*(3.0+bodyRipple*5.5);
-   const swayY=reduced?0:Math.cos(t*1.52+a.phase)*(3.6+bodyRipple*4.8);
+   // Generous, buoyant underwater drifting even at rest
+   const swayX=reduced?0:(Math.sin(t*1.02+a.phase)*9.5+Math.cos(t*0.61+a.phase*1.7)*4.5);
+   const swayY=reduced?0:(Math.cos(t*1.18+a.phase)*10.5+Math.sin(t*0.68+a.phase*1.3)*4.2);
 
-   a.vx=(a.vx+(pullX-a.ox)*0.14*dt)*Math.pow(0.76,dt);
-   a.vy=(a.vy+(pullY-a.oy)*0.14*dt)*Math.pow(0.76,dt);
-   a.ox+=a.vx*dt;a.oy+=a.vy*dt;
+   // Mouse moves the TENTACLES & ORBS freely (fluid wake + graceful reach + chorus wave on head hover)
+   const wakeX=Math.max(-22,Math.min(22,mvx*1.55));
+   const wakeY=Math.max(-22,Math.min(22,mvy*1.55));
+   const pullX=orbInf*(mx-a.x)*0.34+midInf*wakeX*0.85+orbInf*wakeX*0.55+(bodyRipple*Math.sin(t*3.2+a.phase)*18*side)+(neighborHov*Math.sin(t*2.4+a.phase)*8*side);
+   const pullY=orbInf*(my-a.y)*0.34+midInf*wakeY*0.85+orbInf*wakeY*0.55+(bodyRipple*Math.cos(t*2.9+a.phase)*14)+(pulse*Math.sign(a.y-220)*24);
 
-   const midPullX=midInf*(mx-a.midX)*0.34;
-   const midPullY=midInf*(my-a.midY)*0.34;
-   a.midVX=(a.midVX+(midPullX-a.midOX)*0.15*dt)*Math.pow(0.74,dt);
-   a.midVY=(a.midVY+(midPullY-a.midOY)*0.15*dt)*Math.pow(0.74,dt);
-   a.midOX+=a.midVX*dt;a.midOY+=a.midVY*dt;
+   a.vx=(a.vx+(pullX-a.ox)*0.11*dt)*Math.pow(0.80,dt);
+   a.vy=(a.vy+(pullY-a.oy)*0.11*dt)*Math.pow(0.80,dt);
+   a.ox=Math.max(-34,Math.min(34,a.ox+a.vx*dt));
+   a.oy=Math.max(-32,Math.min(32,a.oy+a.vy*dt));
+
+   // Mid-tentacle reacts richly to mouse sweeping near the arm body (billowing silk curl)
+   const midPullX=midInf*((mx-a.midX)*0.56+wakeX*1.35)+orbInf*((mx-a.x)*0.22);
+   const midPullY=midInf*((my-a.midY)*0.56+wakeY*1.35)+orbInf*((my-a.y)*0.22);
+   a.midVX=(a.midVX+(midPullX-a.midOX)*0.13*dt)*Math.pow(0.76,dt);
+   a.midVY=(a.midVY+(midPullY-a.midOY)*0.13*dt)*Math.pow(0.76,dt);
+   a.midOX=Math.max(-42,Math.min(42,a.midOX+a.midVX*dt));
+   a.midOY=Math.max(-42,Math.min(42,a.midOY+a.midVY*dt));
 
    a.hoverMix+=((isHov?1:0)-a.hoverMix)*(1-Math.pow(0.84,dt));
-   a.armGlow+=((Math.max(orbInf,midInf))-a.armGlow)*(1-Math.pow(0.86,dt));
+   a.armGlow+=((Math.max(orbInf,midInf))-a.armGlow)*(1-Math.pow(0.85,dt));
    a.bounce*=Math.pow(0.86,dt);
 
-   const endX=a.x+swayX+a.ox;
-   const endY=a.y+swayY+a.oy;
+   const endX=Math.max(52,Math.min(W-52,a.x+swayX+a.ox));
+   const endY=Math.max(58,Math.min(H-54,a.y+swayY+a.oy));
    const isBack=a.layer==='back';
 
-   const sx=headX+side*[34,28,22,8][row];
-   const sy=headY+(isBack?[24,34,40,42][row]:[38,42,44,44][row]);
-   const waveAmt=bodyRipple*14+pulse*11;
-   const c1x=headX+a.c1[0]+Math.sin(t*2.4+a.phase)*waveAmt+a.midOX*0.65;
-   const c1y=headY+a.c1[1]+Math.cos(t*2.0+a.phase)*(waveAmt*0.48)+a.midOY*0.65;
-   const c2x=endX+a.c2[0]+Math.cos(t*2.0+a.phase)*(6.5+waveAmt*0.72)+a.ox*0.32+a.midOX*0.55;
-   const c2y=endY+a.c2[1]+Math.sin(t*2.3+a.phase)*(5.5+waveAmt*0.52)+a.oy*0.32+a.midOY*0.55;
+   const sx=headX+side*[31,26,20,8][row];
+   const sy=headY+(isBack?[18,28,34,36][row]:[32,36,38,38][row]);
+   const idleWave=reduced?0:12.5;
+   const waveAmt=idleWave+bodyRipple*19+pulse*15+a.armGlow*16;
+   const c1x=headX+a.c1[0]+Math.sin(t*1.85+a.phase)*waveAmt+a.midOX*0.85;
+   const c1y=headY+a.c1[1]+Math.cos(t*1.55+a.phase)*(waveAmt*0.65)+a.midOY*0.85;
+   const c2x=endX+a.c2[0]+Math.cos(t*1.75+a.phase-0.9)*(waveAmt*0.92)+a.ox*0.35+a.midOX*0.72;
+   const c2y=endY+a.c2[1]+Math.sin(t*1.95+a.phase-0.9)*(waveAmt*0.72)+a.oy*0.35+a.midOY*0.72;
 
    const curve=k=>{
     const u=1-k;
@@ -585,17 +641,38 @@
 
   canvas.classList.toggle('is-interactive',bodyHovered||hoveredArm>=0);
 
-  // Depth layering: rear arms -> front arms -> mantle -> jewel-like orbs
+  // Depth layering: rear arms -> front arms -> mantle -> translucent idea bubbles -> escaping micro-bubbles
   for(const info of armInfos) if(info.isBack) drawArm(info,dark,accentHex,accentRgb,ms,reduced,bodyRipple,pulse);
   for(const info of armInfos) if(!info.isBack) drawArm(info,dark,accentHex,accentRgb,ms,reduced,bodyRipple,pulse);
   drawMantle(dark,accentHex,accentRgb,ms,reduced);
   for(const info of armInfos) drawOrb(info,dark,ink,en,ms,reduced);
 
+  // Draw escaping micro-bubbles spawned on click
+  for(let k=sparks.length-1;k>=0;k--){
+   const s=sparks[k];
+   s.wob+=0.14*dt;
+   s.x+=(s.vx+Math.sin(s.wob)*0.35)*dt;
+   s.y+=s.vy*dt;
+   s.life-=0.022*dt;
+   if(s.life<=0){sparks.splice(k,1);continue;}
+   ctx.save();
+   ctx.globalAlpha=Math.min(1,s.life*1.25);
+   ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+   ctx.fillStyle=dark?'rgba(176,232,244,0.22)':'rgba(255,255,255,0.52)';
+   ctx.fill();
+   ctx.lineWidth=1;
+   ctx.strokeStyle=dark?'rgba(210,244,252,0.72)':'rgba(120,196,214,0.78)';
+   ctx.stroke();
+   ctx.fillStyle='rgba(255,255,255,0.88)';
+   ctx.beginPath();ctx.arc(s.x-s.r*0.32,s.y-s.r*0.32,Math.max(0.7,s.r*0.28),0,Math.PI*2);ctx.fill();
+   ctx.restore();
+  }
+
   if(!reduced)frame=requestAnimationFrame(paint);
  }
 
  window.__octoDebug=()=>({
-  headX,headY,tilt:bodyTilt,bodyRipple,pulse,squint,hoveredArm,
+  headX,headY,bodyRipple,pulse,squint,hoveredArm,
   arms:arms.map(a=>({zh:a.zh,tipX:a.tipX,tipY:a.tipY,midX:a.midX,midY:a.midY,scale:a.scale,hoverMix:a.hoverMix})),
  });
 
@@ -612,13 +689,16 @@
   track(e);
   if(!motion.matches){
    if(hoveredArm>=0){
-    arms[hoveredArm].bounce=1;
-    arms[hoveredArm].vx+=(Math.sign(arms[hoveredArm].x-300))*4;
-    arms[hoveredArm].vy+=Math.sign(arms[hoveredArm].y-230)*4;
+    const ha=arms[hoveredArm];
+    ha.bounce=1;
+    ha.vx+=(Math.sign(ha.x-300))*4;
+    ha.vy+=Math.sign(ha.y-230)*4;
+    spawnBubbles(ha.tipX,ha.tipY,ha.color,6);
    }else{
     pulse=1;
     squint=1;
     blinkStart=performance.now();
+    spawnBubbles(headX,headY-32,accentHex,7);
     arms.forEach(a=>{a.vx+=(Math.sign(a.x-300))*5;a.vy+=Math.sign(a.y-230)*4.5;});
    }
   }
@@ -628,4 +708,95 @@
  motion.addEventListener('change',start);
  document.querySelectorAll('.icon-btn').forEach(b=>b.addEventListener('click',start));
  start();
+})();
+
+// Subtle ambient underwater ocean atmosphere (sunlight shafts + sparse rising micro-bubbles)
+(()=>{
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const bg=document.createElement('canvas');
+ bg.id='sea-bg';
+ bg.setAttribute('aria-hidden','true');
+ document.body.prepend(bg);
+ const ctx=bg.getContext('2d');
+ if(!ctx)return;
+ let vw=0,vh=0,dpr=1,raf=0,visible=true;
+ const bubbles=Array.from({length:24},(_,i)=>({
+  x:((i*137.5)%100)/100,
+  y:((i*53.1)%100)/100,
+  r:2.6+(i%5)*1.75,
+  speed:0.00014+(i%4)*0.00006,
+  drift:0.006+(i%3)*0.004,
+  phase:i*0.95,
+  alpha:0.22+(i%4)*0.08,
+ }));
+
+ function resize(){
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  vw=window.innerWidth;vh=window.innerHeight;
+  bg.width=Math.round(vw*dpr);bg.height=Math.round(vh*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+ }
+ resize();
+ window.addEventListener('resize',resize,{passive:true});
+
+ function draw(ms){
+  if(!visible)return;
+  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const reduced=motion.matches;
+  const t=reduced?0:ms/1000;
+  ctx.clearRect(0,0,vw,vh);
+
+  // Soft sunlit caustic rays drifting lazily from the ocean surface
+  ctx.save();
+  for(let i=0;i<4;i++){
+   const bx=vw*(0.14+i*0.26)+Math.sin(t*0.28+i*1.6)*38;
+   const rw=Math.max(120,vw*0.14);
+   const rh=vh*0.72;
+   const grad=ctx.createLinearGradient(bx,-40,bx+110,rh);
+   const a0=(dark?0.048:0.085)*(0.78+0.22*Math.sin(t*0.42+i*2.1));
+   grad.addColorStop(0,dark?`rgba(122,212,232,${a0})`:`rgba(130,208,224,${a0})`);
+   grad.addColorStop(0.55,dark?`rgba(92,186,208,${a0*0.38})`:`rgba(146,216,228,${a0*0.42})`);
+   grad.addColorStop(1,'rgba(120,206,224,0)');
+   ctx.fillStyle=grad;
+   ctx.beginPath();
+   ctx.moveTo(bx-rw*0.45,-40);
+   ctx.lineTo(bx+rw*0.45,-40);
+   ctx.lineTo(bx+rw*0.95+90,rh);
+   ctx.lineTo(bx-rw*0.15+90,rh);
+   ctx.closePath();
+   ctx.fill();
+  }
+  ctx.restore();
+
+  // Sparse, delicate rising sea-glass micro-bubbles
+  for(const b of bubbles){
+   if(!reduced){
+    b.y-=b.speed*16.67;
+    if(b.y<-0.06){b.y=1.06;b.x=(b.x+0.31)%1;}
+   }
+   const x=(b.x+Math.sin(t*0.55+b.phase)*b.drift)*vw;
+   const y=b.y*vh;
+   ctx.save();
+   ctx.globalAlpha=b.alpha*(dark?0.75:0.95);
+   const g=ctx.createRadialGradient(x-b.r*0.32,y-b.r*0.32,0.5,x,y,b.r);
+   g.addColorStop(0,dark?'rgba(216,246,252,0.34)':'rgba(255,255,255,0.75)');
+   g.addColorStop(0.7,dark?'rgba(124,206,224,0.08)':'rgba(136,206,222,0.12)');
+   g.addColorStop(1,dark?'rgba(156,226,240,0.26)':'rgba(104,182,202,0.28)');
+   ctx.fillStyle=g;
+   ctx.beginPath();ctx.arc(x,y,b.r,0,Math.PI*2);ctx.fill();
+   ctx.lineWidth=0.85;
+   ctx.strokeStyle=dark?'rgba(182,236,248,0.36)':'rgba(116,192,210,0.42)';
+   ctx.stroke();
+   ctx.fillStyle=dark?'rgba(255,255,255,0.65)':'rgba(255,255,255,0.92)';
+   ctx.beginPath();ctx.arc(x-b.r*0.34,y-b.r*0.34,Math.max(0.7,b.r*0.22),0,Math.PI*2);ctx.fill();
+   ctx.restore();
+  }
+
+  if(!reduced)raf=requestAnimationFrame(draw);
+ }
+ const kick=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);};
+ document.addEventListener('visibilitychange',()=>{visible=!document.hidden;if(visible)kick();});
+ motion.addEventListener('change',kick);
+ document.querySelectorAll('.icon-btn').forEach(b=>b.addEventListener('click',kick));
+ kick();
 })();

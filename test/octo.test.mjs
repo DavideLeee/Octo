@@ -788,6 +788,9 @@ test("Super Agent · 先讨论后启动，调度、失败返工、验收再交�
   assert.equal(p.state,"done");assert.equal(p.accepted.length,1);
   assert.equal(p.assignments[0].attempts.length,2);
   assert.deepEqual(calls.map(x=>x.id),["codex","dsh","opencode","codex","dsh","workbuddy","codex","codex"]);
+  assert.deepEqual(p.invocations.filter(x=>x.selected).map(x=>[x.selected,x.job.retry]),[["opencode",false],["workbuddy",true]]);
+  assert.equal(p.usage.reworks,1);
+  assert.match(p.invocations[3].reason,/两周金额/);
   assert.ok(calls[4].prompt.includes("未按要求计算"));
   assert.ok(!calls[7].prompt.includes("换一位帮手独立复核"));
   assert.ok(calls[0].prompt.includes("请使用人民币元"));

@@ -49,6 +49,13 @@ test('batch executes independent helpers concurrently, actual outputs accepted a
  const step=await superStep(e,p,p.steps[0],signal);assert.equal(step.insert[0].kind,'batch');
  const batch=await superStep(e,p,step.insert[0],signal);assert.equal(peak,2);assert.equal(p.delivery.failed,false);assert.equal(p.delivery.branches.length,2);
  await superStep(e,p,batch.insert[0],signal);assert.deepEqual(p.accepted[0].nodeIds,['a','b']);assert.equal(p.workflowProgress.filter(x=>x.state==='accepted').length,2);assert.equal(deliverableView(p).primary[0].name,'result-A.md');
+ assert.deepEqual(p.invocations[0].tasks.map(x=>x.request),['试验','独立复核']);
+ assert.equal(p.invocations.filter(r=>r.selected==='codex').length,2);
+ assert.equal(p.invocations.at(-1).decision,'accept');
+ const deliveries=p.invocations.filter(r=>r.delivered);
+ assert.equal(deliveries.length,2);
+ assert.deepEqual(deliveries.map(r=>[r.job.nodeId,r.files[0]]).sort(),[['a','result-A.md'],['b','result-B.md']]);
+ assert.ok(deliveries.every(r=>r.files.length===1&&r.summary==='已交付实际报告'));
 });
 test('global runtime preferences persist and reject invalid values',async t=>{
  const root=dir(t),run=api(root);const r=await run({action:'runtimePreferences',patch:{maxProjects:5,helperParallelism:3,callLimit:300,retries:4,sendKey:'mod-enter',defaultFolder:root,keepAwake:false}});

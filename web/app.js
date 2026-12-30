@@ -1,3 +1,4 @@
+import {dispatchMarkup} from "./dispatch-view.js";
 import {doneMarkup,planGlance} from "./deliverable-view.js";
 import {workflowMarkup} from "./workflow-view.js";
 import { sample, metrics, amount, money, conflict } from "./report.js";
@@ -303,7 +304,7 @@ function formatFullTime(ts){
   try{const p=tzParts(ts,activeTimeZone());return p.year+"/"+p.month+"/"+p.day+" "+p.hour+":"+p.minute+":"+p.second;}catch{return "";}
 }
 const dictionary=Object.fromEntries([
-["项目","Projects"],["测试本地 Agent","Local Agents"],["项目成员","Members"],["搜索项目","Search projects"],["搜索 Agent","Search agents"],["新建项目","New project"],["我的项目","Projects"],["本地 Agent","Local agents"],["用户","Account"],["设置","Settings"],["返回应用","Back to Octo"],["通用","General"],["外观","Appearance"],["版本","Version"],["检查更新","Check for updates"],["检查 GitHub 是否有新版。","Check for local updates."],["语言","Language"],["字体大小","Font size"],["主题","Theme"],["深色","Dark"],["浅色","Light"],["小","Small"],["标准","Default"],["大","Large"],["特大","Extra large"],["本地用户","Local user"],["个人资料","Profile"],["退出本地身份","Sign out locally"],["创建本地身份","Create local profile"],["姓名","Name"],["在线账号尚未接入。此身份仅保存在本机。","Online accounts are not connected. This profile is stored locally."],["共享对话","Share chat"],["在浏览器中打开","Open in browser"],["置顶","Pin"],["取消置顶","Unpin"],["重命名","Rename"],["标为未读","Mark as unread"],["标为已读","Mark as read"],["删除项目","Delete project"],["最近删除","Recently deleted"],["恢复","Restore"],["没有已删除项目","No deleted projects"],["取消","Cancel"],["确认","Confirm"],["关闭","Close"],["未启动","Not started"],["正在暂停","Pausing"],["已终止","Ended"],["排队中","Queued"],["已暂停","Paused"],["已完成","Completed"],["运行中","Running"],["等待确认","Awaiting confirmation"],["需处理","Needs attention"],["项目详情","Project details"],["项目名称","Project name"],["工作位置","Workspace"],["邀请同事","Invite colleagues"],["免打扰","Mute"],["推进方式","Run mode"],["连续推进","Autonomous"],["逐步确认","Step by step"],["Agent 配置","Agent configuration"],["Sub Agents · 帮手","Sub Agents · Helpers"],["调度偏好","Dispatch preference"],["最大尝试次数","Maximum attempts"],["默认模型","Default model"],["跟随默认模型","Use default model"],["仅本地记录","Local records only"],["搜索模型","Search models"],["选择资料","Select files"],["检测 Agent","Detect agents"],["增加调用额度","Increase call limit"],["当前配置与最近调用记录","Configuration and recent calls"],["已保存","Saved"],["发送","Send"],["消息","Message"],["项目指令","Project commands"],["与 Octo 对话，或输入 / 使用项目指令","Chat with Octo or type / for commands"],["Shift ↵ 换行","Shift ↵ New line"],["你","You"],["启动","Start"],["暂停","Pause"],["继续","Resume"],["确认下一步","Continue"],["已经完成","Completed"],["接下来","Next steps"],["阶段计划","Plan stages"],["执行记录","Execution history"],["文件","Files"],["详细执行记录","Detailed activity"],["验收标准","Acceptance criteria"],["刷新","Refresh"],["连接测试","Connection test"],["运行连接测试","Run test"],["尚未测试","Not tested"],["已发现模型","Detected models"],["开启群聊","Enable group chat"],["关闭群聊","Close group chat"],["邀请链接","Invite link"],["复制链接","Copy link"],["成员","Members"],["主持人","Owner"],["群聊已开启","Group chat enabled"],["群聊尚未开启","Group chat not enabled"],["未找到相关项目","No matching projects"],["新建后，项目会保存在这里","Your projects will appear here"],["创建项目","Create project"],["主 Agent","Core Agent"],["材料","Files"],["推进模式","Run mode"],["本项目模型请求次数上限","Project model call limit"],["从示例开始","Start from an example"],["重命名项目","Rename project"],["颜色","Color"],["图标","Icon"],["上传图片","Upload image"],["质量","Quality"],["速度","Speed"],["成本","Cost"],["未读","Unread"],["本地模式","Local mode"]
+["项目","Projects"],["测试本地 Agent","Local Agents"],["项目成员","Members"],["搜索项目","Search projects"],["搜索 Agent","Search agents"],["新建项目","New project"],["我的项目","Projects"],["本地 Agent","Local agents"],["用户","Account"],["设置","Settings"],["返回应用","Back to Octo"],["通用","General"],["外观","Appearance"],["版本","Version"],["检查更新","Check for updates"],["检查 GitHub 是否有新版。","Check for local updates."],["语言","Language"],["字体大小","Font size"],["主题","Theme"],["深色","Dark"],["浅色","Light"],["小","Small"],["标准","Default"],["大","Large"],["特大","Extra large"],["本地用户","Local user"],["个人资料","Profile"],["退出本地身份","Sign out locally"],["创建本地身份","Create local profile"],["姓名","Name"],["在线账号尚未接入。此身份仅保存在本机。","Online accounts are not connected. This profile is stored locally."],["共享对话","Share chat"],["在浏览器中打开","Open in browser"],["置顶","Pin"],["取消置顶","Unpin"],["重命名","Rename"],["标为未读","Mark as unread"],["标为已读","Mark as read"],["删除项目","Delete project"],["最近删除","Recently deleted"],["恢复","Restore"],["没有已删除项目","No deleted projects"],["取消","Cancel"],["确认","Confirm"],["关闭","Close"],["未启动","Not started"],["正在暂停","Pausing"],["已终止","Ended"],["排队中","Queued"],["已暂停","Paused"],["已完成","Completed"],["运行中","Running"],["等待确认","Awaiting confirmation"],["需处理","Needs attention"],["项目详情","Project details"],["项目名称","Project name"],["工作位置","Workspace"],["邀请同事","Invite colleagues"],["免打扰","Mute"],["推进方式","Run mode"],["连续推进","Autonomous"],["逐步确认","Step by step"],["Agent 配置","Agent configuration"],["Sub Agents · 帮手","Sub Agents · Helpers"],["调度偏好","Dispatch preference"],["最大尝试次数","Maximum attempts"],["默认模型","Default model"],["跟随默认模型","Use default model"],["仅本地记录","Local records only"],["搜索模型","Search models"],["选择资料","Select files"],["检测 Agent","Detect agents"],["增加调用额度","Increase call limit"],["项目调度记录","Project activity"],["已保存","Saved"],["发送","Send"],["消息","Message"],["项目指令","Project commands"],["与 Octo 对话，或输入 / 使用项目指令","Chat with Octo or type / for commands"],["Shift ↵ 换行","Shift ↵ New line"],["你","You"],["启动","Start"],["暂停","Pause"],["继续","Resume"],["确认下一步","Continue"],["已经完成","Completed"],["接下来","Next steps"],["阶段计划","Plan stages"],["执行记录","Execution history"],["文件","Files"],["详细执行记录","Detailed activity"],["验收标准","Acceptance criteria"],["刷新","Refresh"],["连接测试","Connection test"],["运行连接测试","Run test"],["尚未测试","Not tested"],["已发现模型","Detected models"],["开启群聊","Enable group chat"],["关闭群聊","Close group chat"],["邀请链接","Invite link"],["复制链接","Copy link"],["成员","Members"],["主持人","Owner"],["群聊已开启","Group chat enabled"],["群聊尚未开启","Group chat not enabled"],["未找到相关项目","No matching projects"],["新建后，项目会保存在这里","Your projects will appear here"],["创建项目","Create project"],["主 Agent","Core Agent"],["材料","Files"],["推进模式","Run mode"],["本项目模型请求次数上限","Project model call limit"],["从示例开始","Start from an example"],["重命名项目","Rename project"],["颜色","Color"],["图标","Icon"],["上传图片","Upload image"],["质量","Quality"],["速度","Speed"],["成本","Cost"],["未读","Unread"],["本地模式","Local mode"]
 ]);
 Object.assign(dictionary,{"请选择 Agent":"Choose an agent","跟随默认":"Use default","设置项目头像":"Set project avatar","尚未选择项目文件夹":"No workspace selected","减少尝试次数":"Decrease attempts","增加尝试次数":"Increase attempts","保存中…":"Saving…","旧版 API 连接":"Legacy API connection","同事请求":"Colleague requests","纳入要求":"Add to requirements","忽略":"Dismiss","跳过":"Skip","检索词":"Search terms","打印 / PDF":"Print / PDF","等待 Core 更新计划说明。":"Waiting for Core to update the plan.","项目已完成，没有待执行的计划。":"Project completed. No remaining plan.","告诉 Octo 你想完成什么。准备好后输入 /start。":"Tell Octo what you want to achieve. Type /start when ready.","正在检查更新…":"Checking for updates…","项目操作":"Project actions","调整项目列表宽度":"Resize project list","持续工作期限":"Work duration","普通项目":"Standard project","最多 24 小时":"Up to 24 hours","最多 3 天":"Up to 3 days","最多 7 天":"Up to 7 days","在说明文件中查找（空格分隔）":"Search notes (space-separated)","公开论文检索词（可选）":"Paper search terms (optional)","选择项目文件夹":"Choose workspace folder","项目文件夹":"Workspace folder","选择文件夹":"Choose folder","项目材料":"Project materials","自动保存的成果":"Auto-saved deliverables","未检测到本地 Agent。":"No local agent detected.","请先选择一个项目。":"Select a project first.","未找到 Agent":"No matching agents"});
 Object.assign(dictionary,{"给项目起个名字":"Name your project","项目文件夹":"Project folder","配置原生 API":"Configure native API","选择文件夹":"Choose folder"});
@@ -753,7 +754,7 @@ function home() {
   railView="projects";homeNodes=null;newRoles=null;
   deep=false;sources=[];p=null;delete page.dataset.project;attach={};folder=runtimePrefs.defaultFolder||"";tab="chat";
   sidebar();
-  page.innerHTML='<div class="newHome"><div class="newShell"><h1 class="newSlogan">One Creator.<span>Thousandfold Output.</span></h1><div class="entry newEntry"><div class="newName"><label for="titleNew">'+esc("项目名称")+'</label><input id="titleNew" maxlength="60" placeholder="'+esc("给项目起个名字")+'" aria-label="'+esc("项目名称")+'"></div><div class="newConfig"><button class="newConfigRow" data-do="newAgents"><span class="newRowIcon">'+gear+'</span><span class="newRowLabel">'+esc("Agent 配置")+'</span><span id="newAgentSummary" class="newRowValue"></span><span class="newChevron">›</span></button><div id="location"></div></div><div class="newSubmit"><button data-do="create" class="primary" title="⌘ Enter">'+esc("创建项目")+arrow+'</button></div></div></div></div><div hidden id="newCompat">'+picker()+'<textarea id="goal" maxlength="4000"></textarea><div id="attachments"></div><input type="file" id="files" accept=".txt,.md,.csv" multiple><select id="mode"><option value="auto">auto</option><option value="step">step</option></select><input id="query"><input id="keywords"><input id="limit" value="60"><input id="days" value="0"><input id="macApp"><input type="checkbox" id="adaptive"><input type="checkbox" id="suggest"><input type="checkbox" id="autoCalculator"></div>';
+  page.innerHTML='<div class="newHome"><div class="oceanAmbience" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="newShell"><h1 class="newSlogan">One Creator.<span>Thousandfold Output.</span></h1><div class="entry newEntry"><div class="newName"><label for="titleNew">'+esc("项目名称")+'</label><input id="titleNew" maxlength="60" placeholder="'+esc("给项目起个名字")+'" aria-label="'+esc("项目名称")+'"></div><div class="newConfig"><button class="newConfigRow" data-do="newAgents"><span class="newRowIcon">'+gear+'</span><span class="newRowLabel">'+esc("Agent 配置")+'</span><span id="newAgentSummary" class="newRowValue"></span><span class="newChevron">›</span></button><div id="location"></div></div><div class="newSubmit"><button data-do="create" class="primary" title="⌘ Enter">'+esc("创建项目")+arrow+'</button></div></div></div></div><div hidden id="newCompat">'+picker()+'<textarea id="goal" maxlength="4000"></textarea><div id="attachments"></div><input type="file" id="files" accept=".txt,.md,.csv" multiple><select id="mode"><option value="auto">auto</option><option value="step">step</option></select><input id="query"><input id="keywords"><input id="limit" value="60"><input id="days" value="0"><input id="macApp"><input type="checkbox" id="adaptive"><input type="checkbox" id="suggest"><input type="checkbox" id="autoCalculator"></div>';
   const available=agents.find(a=>a.id===runtimePrefs.defaultAgent&&a.ready)||agents.find(a=>a.id==="codex"&&a.ready)||agents.find(a=>a.ready);
   if(available)$("#agent").value=available.id;$("#mode").value=runtimePrefs.mode;$("#limit").value=runtimePrefs.callLimit;$("#days").value=runtimePrefs.days;
   $("#agent").onchange=agentView;
@@ -1025,11 +1026,56 @@ function invocationLabel(row) {
   const model=row.reportedModel?row.reportedModel+" · 已报告":row.requested?row.requested+" · 指定":row.configured?row.configured+" · 配置":row.agent==="local"?"无模型":"默认模型未报告";
   return [row.agentName||row.agent,row.role,model,row.effort?effortLabel(row.effort)+" · "+row.effort:""].filter(Boolean).join(" / ");
 }
-function callRecords(p) {
-  const ids=p.identity||{};
-  const configRows=(ids.configured||[]).map(r=>'<div class="identityRow">'+esc(invocationLabel(r))+'</div>').join("");
-  const calls=(ids.recent||[]).slice().reverse().map(r=>'<div class="identityRow"><b>'+esc(r.role+" · "+r.step)+'</b><small>'+esc(invocationLabel(r))+' · '+esc(({running:"进行中",success:"已返回",failed:"失败",stopped:"已停止"})[r.status]||r.status)+'</small></div>').join("");
-  return '<details class="identityDetails"><summary>当前配置与最近调用记录</summary>'+configRows+'<h3>实际调用</h3>'+(calls||'<p class="muted">本项目旧记录未保存模型调用身份。不能从现在的设置推断过去使用了哪个模型。</p>')+'<p class="muted">若使用 Magpie 路由或 Agent 默认配置，实际提供商模型以运行时报告为准。</p></details>';
+function dispatchButton(){
+  return '<button class="dispatchLaunch" type="button" data-do="dispatchLog" aria-haspopup="dialog">'+
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 11a8.5 8.5 0 1 1 2 7M2 6l2 5 5-2M12 7v5l3 2"/></svg>'+
+    t("项目调度记录")+'<span aria-hidden="true">›</span></button>';
+}
+function refreshDispatch(){
+  const dialog=$("#dispatchModal");
+  if(!dialog?.open)return;
+  if(dialog.dataset.project!==p?.id){dialog.close();return;}
+  const box=dialog.querySelector(".dispatchBody");
+  if(p.rev!=null&&box.logRev===p.rev)return;
+  box.logRev=p.rev;
+  const markup=dispatchMarkup(p,{en:prefs.language==="en",zone:activeTimeZone()||"Asia/Shanghai"});
+  if(box.lastMarkup===markup)return;
+  const opened=new Set(Array.from(box.querySelectorAll("details[open]"),d=>d.dataset.record));
+  const focus=document.activeElement?.closest?.("[data-record]")?.dataset.record;
+  const scroll=box.scrollTop;
+  const anchor=scroll>0?Array.from(box.querySelectorAll(".logItem")).find(el=>el.getBoundingClientRect().bottom>box.getBoundingClientRect().top):null;
+  const top=anchor?.getBoundingClientRect().top;
+  box.innerHTML=markup;box.lastMarkup=markup;
+  const items=new Map(Array.from(box.querySelectorAll("[data-record]"),d=>[d.dataset.record,d]));
+  const older=items.get("older");
+  for(const key of opened){
+    const item=items.get(key);
+    if(item){item.open=true;if(older?.contains(item))older.open=true;}
+  }
+  items.get(focus)?.querySelector("summary")?.focus({preventScroll:true});
+  const next=items.get(anchor?.dataset.record);
+  if(next&&older?.contains(next))older.open=true;
+  box.scrollTop=next?box.scrollTop+next.getBoundingClientRect().top-top:scroll;
+}
+function openDispatch(){
+  if(!p||p.remote||$("#dispatchModal")?.open)return;
+  const dialog=document.createElement("dialog");
+  dialog.id="dispatchModal";
+  dialog.dataset.project=p.id;
+  dialog.setAttribute("aria-labelledby","dispatchTitle");
+  dialog.innerHTML='<div class="dispatchTop"><div><strong id="dispatchTitle">'+t("项目调度记录")+'</strong>'+
+    '<small data-user-text>'+esc(p.title)+'</small></div><button type="button" aria-label="'+t("关闭")+'">×</button></div>'+
+    '<div class="dispatchBody" tabindex="0" data-user-text></div>';
+  dialog.querySelector("button").onclick=()=>dialog.close();
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  dialog.addEventListener("click",e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  refreshDispatch();
 }
 function elapsedText(ms){
   const seconds=Math.max(0,Math.floor(ms/1000));
@@ -1142,6 +1188,7 @@ async function send(a) {
     direct = r.direct;
     gateway = r.gateway;
     p = r.project;
+    refreshDispatch();
     sidebar();
     if(railView==="diagnose"||railView==="preferences"||railView==="mobileAccess")return;
     if($("#groupSettings")&&modal.open)refreshGroupSettings();
@@ -1487,7 +1534,8 @@ const actions = {
   copyRoom:async()=>{const field=$("#memberUrl");field.select();try{await navigator.clipboard.writeText(field.value);toast("已复制邀请链接");}catch{if(document.execCommand("copy"))toast("已复制邀请链接");else toast("链接已选中，按 ⌘C 复制");}},
   fileReveal:path=>desk?desk.postMessage({action:"reveal",path}):winDesktop?api({action:"revealFile",path}):toast(path),
   projectAttach:()=>{if(!p.workspace)chooseFolder();else if(["running","queued","pausing"].includes(p.state))toast("请在暂停或完成后添加附件");else $("#projectFiles").click();},
-  start:()=>send({action:"start"}),
+  start:async()=>{await send({action:"start"});openDispatch();},
+  dispatchLog:openDispatch,
   slashPick:name=>pickCommand(name),
   commandMenu:()=>{
     const f=$("#update");if(!f)return;
@@ -1536,7 +1584,7 @@ const actions = {
       '<section class="drawerGroup settingSection"><h3 class="settingCaption">Agent 配置</h3>'+role("core","Core Agent",current.core)+effortRow("core-effort")+role("dispatcher","Dispatcher Agent",current.dispatcher)+role("chat","Chat Agent",current.chat)+chatStyleBox+'</section>'+
       '<section class="drawerGroup settingSection helperSection"><h3 class="settingCaption">Sub Agents · 帮手</h3>'+checks+'</section>'+
       '<section class="drawerGroup settingSection"><h3 class="settingCaption">运行与资源</h3>'+setting("调度偏好",'<select id="preference">'+["质量","速度","成本"].map(k=>'<option '+(current.preference===k?"selected":"")+'>'+k+'</option>').join("")+'</select>')+setting("最大返工次数",'<div class="retryStepper"><button type="button" data-retry-delta="-1" aria-label="减少返工次数">−</button><input id="retries" type="number" min="1" max="5" value="'+(current.retries||3)+'" aria-label="最大返工次数"><button type="button" data-retry-delta="1" aria-label="增加返工次数">+</button></div>')+setting("项目内并行帮手",'<select id="helperParallelism">'+[1,2,3,4].map(v=>'<option value="'+v+'" '+(v===(p.helperParallelism||2)?"selected":"")+'>'+v+'</option>').join("")+'</select>')+setting("运行期限",'<select id="projectDays">'+[[0,"不设期限"],[1,"1 天"],[3,"3 天"],[7,"7 天"]].map(([v,l])=>'<option value="'+v+'" '+(v===(p.days||0)?"selected":"")+'>'+l+'</option>').join("")+'</select>')+
-      '<p class="muted usageNote">已调用 '+p.calls+' 次'+(p.usage?'（Core '+(p.usage.core||0)+' · 调度 '+(p.usage.dispatcher||0)+' · 帮手 '+(p.usage.sub||0)+' · 对话 '+(p.usage.chat||0)+(p.usage.retries?' · 重试 '+p.usage.retries:'')+'）':'')+'。'+(p.deadline?' 期限至 '+esc(formatFullTime(p.deadline))+'。':'')+' 模型来自本机配置；跟随默认模型时以 Harness 实际设置为准。</p><div class="row detailActions">'+btn("diagnose","检测 Agent")+btn("pickSources","选择资料")+(p.calls>=(p.limit||60)-5?btn("increase","增加调用额度"):"")+(p.days?btn("extend","续期 "+p.days+" 天"):"")+(!p.agent?btn("settings","旧版 API 连接"):"")+'</div>'+callRecords(p)+'</section>'+
+      dispatchButton()+'<p class="muted usageNote">'+(prefs.language==="en"?"Calls":"调用次数")+' '+p.calls+' / '+p.limit+(p.deadline?' · '+esc(formatFullTime(p.deadline)):'')+'</p><div class="row detailActions">'+btn("diagnose","检测 Agent")+btn("pickSources","选择资料")+(p.calls>=(p.limit||60)-5?btn("increase","增加调用额度"):"")+(p.days?btn("extend","续期 "+p.days+" 天"):"")+(!p.agent?btn("settings","旧版 API 连接"):"")+'</div></section>'+
       '<section id="cloudSettings" class="drawerGroup settingSection groupSettings"></section>'+
       '<section id="groupSettings" class="drawerGroup settingSection groupSettings" data-project="'+esc(p.id)+'"></section>');
     modal.classList.add("drawer");
@@ -1925,7 +1973,7 @@ document.addEventListener("click", async (e) => {
   e.preventDefault();
   const k = b.dataset.do;
   try {
-    const skipFlush=["drawerCancel","unsavedKeep","unsavedDiscard","unsavedSave","close"].includes(k);
+    const skipFlush=["dispatchLog","drawerCancel","unsavedKeep","unsavedDiscard","unsavedSave","close"].includes(k);
     if(drawerSave&&modal.contains(b)&&!skipFlush&&drawerDirty?.())await drawerSave();
     await (actions[k] ? actions[k](b.dataset.id, e) : send({ action: k }));
   } catch (e) {
@@ -1967,6 +2015,7 @@ document.addEventListener("drop", (e) => {
 document.addEventListener("input",e=>{if(e.target.id==="update")refreshComposer(true);});
 document.addEventListener("mousedown",e=>{if(e.target.closest('[data-do="slashPick"]'))e.preventDefault();});
 document.addEventListener("keydown", (e) => {
+  if($("#dispatchModal")?.open)return;
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-flow-node]")) {
     e.preventDefault();
     e.target.click();
@@ -2003,7 +2052,7 @@ setInterval(async()=>{if(!accountState.account&&!relayState.projects.length)retu
  }
 }catch{}},2400);
 setInterval(() => {
-  if (!busy && ((!modal.open && (p?.room || p?.chatting || p?.narrating || (!p?.remote&&localProjects.some((x) => x.sharing||x.narrating||["running","pausing","queued"].includes(x.state))))) || (modal.open && $("#groupSettings") && p?.room)))
+  if (!busy && (((!modal.open||$("#dispatchModal")?.open) && (p?.room || p?.chatting || p?.narrating || (!p?.remote&&localProjects.some((x) => x.sharing||x.narrating||["running","pausing","queued"].includes(x.state))))) || (modal.open && $("#groupSettings") && p?.room)))
     send({ action: "get" }).catch(fail);
 }, 650);
 

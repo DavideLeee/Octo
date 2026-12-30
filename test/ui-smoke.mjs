@@ -16,6 +16,7 @@ const dispatch=api(root,{versionFetcher:async()=>{throw Error("offline test")},w
  if(r.prompt.includes('你是 Octo 唯一项目负责人')&&core===3){assert.match(r.prompt,/改用新版样式/);assert.match(r.prompt,/按最新讨论继续/);core++;return {text:JSON.stringify({decision:'wait',reason:'新需求已交接，等待确认',confirmedRequirements:'改用新版样式',doneSummary:'已核对前期产出',planSummary:'调整新版样式'})}}
  if(r.prompt.includes('你是 Octo 唯一项目负责人'))return {text:JSON.stringify(++core===1?{decision:'task',reason:'制定计划',task:'写入测试文件',nodeId:'write',workflow:{nodes:[{id:'write',title:'创建测试交付',role:'实施帮手',kind:'task',purpose:'真实文件',criteria:'文件存在',maxRuns:1},{id:'review',title:'检查成果',role:'Core',kind:'decision'}],edges:[{from:'write',to:'review',kind:'next'}]},plan:['准备','验收'],criteria:['文件存在'],doneSummary:'暂无已验收成果',planSummary:'先创建测试文件'} : core===2?{decision:'accept',reason:'已经验收',artifacts:[{file:'hello.txt',title:'核心测试成果',purpose:'用于验收的真实文件',evidence:'已核对存在',primary:true}],doneSummary:'Core 验收了测试文件',planSummary:'确认最终交付'}:{decision:'done',reason:'目标达成',doneSummary:'Core 完成全部工作',planSummary:'无剩余项目'})}
  if(r.prompt.includes('你只负责选择临时帮手'))return {text:'{"index":0,"reason":"有写入能力","brief":"创建 hello.txt"}'}
+ if(r.prompt.includes('你是一次性临时帮手'))await wait(950);
  fs.writeFileSync(r.cwd+'/hello.txt','hello');return {text:'{"summary":"文件已写入"}'}
 }})
 const html=fs.readFileSync('Octo.app/Contents/Resources/web/desktop.html','utf8')
@@ -84,6 +85,12 @@ try{
  $('#projectName').value='自动保存后的项目';$('#projectName').dispatchEvent(new w.Event('input',{bubbles:true}));$('#pin').checked=true;$('#pin').dispatchEvent(new w.Event('change',{bubbles:true}));
  $('#mute').checked=true;$('#mute').dispatchEvent(new w.Event('change',{bubbles:true}));
  assert.match($('#saveStatus').textContent,/有未保存/);
+ const savesBeforeLog=requests.filter(r=>r.action==='projectSettings').length;
+ click('dispatchLog');await wait(70);
+ assert.ok($('#dispatchModal')?.open);assert.match($('#dispatchTitle').textContent,/项目调度记录/);
+ assert.equal(requests.filter(r=>r.action==='projectSettings').length,savesBeforeLog);
+ assert.equal(requests.some(r=>r.action==='start'),false);
+ $('#dispatchModal button').click();await wait(80);assert.ok($('#modal').open);assert.equal($('#projectName').value,'自动保存后的项目');
  // Clicking outside with unsaved changes pops up the unsaved confirmation dialog.
  $('#modal').dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:-1,clientY:10}));await wait(100);
  assert.ok($('#unsavedModal')?.open&&$('.unsavedCard'));assert.equal($('#modal').open,true);
@@ -93,7 +100,21 @@ try{
  for(const action of ['projects','diagnose'])assert.ok($('#rail [data-do='+action+'] svg'));
  click('details');assert.equal($('#projectName').value,'自动保存后的项目');assert.equal($('#mute').checked,true);assert.equal($('#pin').checked,true);assert.ok($('#list .active .pinMarker svg'));assert.equal($('#role-core').value,'codex');assert.equal($('#model-core').value,coreModel);if(configuredEffort)assert.equal($('#core-effort').value,configuredEffort);assert.equal($('[data-role-trigger=chat]').title.includes(chosenModel),true);assert.equal($('#chatLength').value,'2');$('#editAvatar').click();assert.ok($('[data-avatar-icon=book]').classList.contains('chosen'));$('#modal').dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:-1,clientY:10}));await wait(100);assert.equal($('#modal').open,false);
  assert.equal($('[data-do=chatModel]'),null);type('解释下计划');assert.equal(key('Enter',{shiftKey:true}).defaultPrevented,false);assert.equal(key('Enter',{isComposing:true}).defaultPrevented,false);key('Enter');await wait(750);assert.ok($('.pendingReply [data-elapsed-start]'));assert.match($('.chatView').getAttribute('style'),/#8196ae/);assert.equal([...w.document.querySelectorAll('.message.mine .userText')].at(-1).textContent,'解释下计划');$('.pendingReply .chatActivity').open=true;assert.match($('.pendingReply .activityDetail').textContent,/正在执行本地命令/);await wait(1200);assert.match($('#feed').textContent,/已了解需求/);assert.match($('#feed').textContent,/mock-chat-model/);assert.ok($('.aiReply article'));assert.match($('.aiReply .chatActivity summary').textContent,/处理耗时/);assert.equal($('.aiReply .chatActivity').open,true);assert.match($('.aiReply .activityDetail').textContent,/已执行本地命令/);
- type('/');assert.equal($('#commands').hidden,false);assert.equal($('#commands').querySelectorAll('.commandOption').length,5);assert.match($('#commands').textContent,/\/steer/);assert.doesNotMatch($('#commands').textContent,/\/update/);key('Enter');assert.equal($('#update').value,'/start');assert.equal($('#commands').hidden,true);key('Enter');await wait(1400);assert.match($('.projectTitle').textContent,/已完成/)
+ type('/');assert.equal($('#commands').hidden,false);assert.equal($('#commands').querySelectorAll('.commandOption').length,5);assert.match($('#commands').textContent,/\/steer/);assert.doesNotMatch($('#commands').textContent,/\/update/);key('Enter');assert.equal($('#update').value,'/start');assert.equal($('#commands').hidden,true);
+ if(process.env.OCTO_TEST_START_BUTTON){type('');click('start');}else key('Enter');
+ for(let i=0;i<40&&!$('#dispatchModal .logItem');i++)await wait(50);
+ assert.ok($('#dispatchModal')?.open);
+ const activeLog=$('#dispatchModal .logItem');assert.ok(activeLog);activeLog.open=true;
+ const activeKey=activeLog.dataset.record;
+ for(let i=0;i<100&&!$('.projectTitle').textContent.includes('已完成');i++)await wait(50);
+ assert.match($('.projectTitle').textContent,/已完成/);
+ assert.equal($('#dispatchModal [data-record="'+activeKey+'"]').open,true);
+ assert.ok($('#dispatchModal')?.open);assert.match($('.dispatchBody').textContent,/主 Agent 验收通过/);
+ assert.match($('.dispatchBody').textContent,/调度员选中/);assert.match($('.dispatchBody').textContent,/hello.txt/);
+ assert.doesNotMatch($('.dispatchBody').textContent,/Chat Agent|mock-chat-model/);
+ $('#dispatchModal .logItem').open=true;
+ $('#dispatchModal').dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:-1,clientY:10}));await wait(80);
+ assert.ok(!$('#dispatchModal')?.open);
  $('[data-id="results"]').click();assert.match($('.standalone').textContent,/hello.txt/);assert.match($('.standalone').textContent,/核心测试成果/);assert.ok($('.doneFile'));assert.equal($('[data-fold=archive]').open,false);assert.match($('.digestCard').textContent,/验收/);assert.equal($('.digest progress').value,100);assert.match($('.standalone').textContent,/Core 完成全部工作/)
  $('[data-id="plan"]').click();assert.match($('.standalone').textContent,/无剩余项目/);assert.equal($('[data-fold=route]').open,false);$('[data-fold=route]').open=true;assert.ok($('.flowCanvas'));assert.match($('.flowCanvas').textContent,/实施帮手/)
  $('[data-id="chat"]').click();type('改用新版样式');key('Enter');await wait(900);type('按最新讨论继续 /restart');key('Enter');if($('#update').value.trim())key('Enter');await wait(1400);assert.equal(core,4);assert.match($('.projectTitle').textContent,/等待|暂停/);

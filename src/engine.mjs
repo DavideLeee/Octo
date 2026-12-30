@@ -438,7 +438,7 @@ export class Engine {
         continue;
       }
       delete p.sharing;
-      for(const row of p.invocations||[])if(row.status==="running")row.status="interrupted";
+      if(Array.isArray(p.invocations))for(const row of p.invocations)if(row?.status==="running")row.status="interrupted";
       this.items.set(p.id, p);
       if (["running", "pausing", "queued"].includes(p.state)) {
         const prevState = p.state;

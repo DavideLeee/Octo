@@ -1,4 +1,4 @@
-import { describeAgent } from "./agents.mjs";
+import { describeAgent, classifyError } from "./agents.mjs";
 import { randomUUID } from "node:crypto";
 const roleName={core:"Core Agent",dispatcher:"Dispatcher Agent",sub:"Sub Agent",chat:"Chat Agent",legacy:"主 Agent"};
 export function roleIdentity(role, cfg) {
@@ -9,7 +9,7 @@ export function roleIdentity(role, cfg) {
 export function beginInvocation(e,p,role,cfg,task) {
   const row={id:randomUUID(),...roleIdentity(role,cfg),status:"running",time:Date.now(),step:p.steps[p.cursor]?.title||""};
   if(task && (role==="sub" || role==="dispatcher")) {
-    row.job={role:String(task.role||"").slice(0,80),request:String(task.request||"").slice(0,400),nodeId:String(task.nodeId||"").slice(0,80)};
+    row.job={retry:!!task.retry,role:String(task.role||"").slice(0,80),request:String(task.request||"").slice(0,400),nodeId:String(task.nodeId||"").slice(0,80)};
   }
   p.invocations=[...(p.invocations||[]).slice(-399),row];
   e.save(p);return row;
@@ -26,7 +26,7 @@ export async function trackedAgent(e,p,role,cfg,args,task) {
     args.signal?.throwIfAborted();
     finishInvocation(e,p,row,r);return {...r,invocation:row};
   }catch(error){
-    if(!args.signal?.aborted && role!=="chat")row.problem=String(error.message||"").slice(0,280);
+    if(!args.signal?.aborted && role!=="chat")row.problem=error.octoError?String(error.message).slice(0,280):classifyError(error.message).message;
     finishInvocation(e,p,row,null,args.signal?.aborted?"stopped":"failed");throw error;
   }
 }

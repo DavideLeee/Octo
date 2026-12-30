@@ -1,4 +1,4 @@
-# Octo 0.9.22 · Mac / Windows / 手机工作台
+# Octo 0.9.25 · Mac / Windows / 手机工作台
 
 **官方网站：** https://octodesk.cn （使用文档：https://octodesk.cn/docs · 手机版：https://auth.octodesk.cn/mobile）
 
@@ -7,6 +7,8 @@
 在「测试本地 Agent」刷新安装列表。Windows 上找不到 WorkBuddy 时，点 WorkBuddy 并选择包含 WorkBuddy.exe 的目录。选择 Codex 主模型后，可按本机模型实际提供的档位设置思考强度。
 
 Done 先展示已验收任务的比例和最近三次进展。这个比例按任务数计算，不预测剩余时间。Plan 先显示当前和接下来的工作，展开后可以查看分支与返工条件。
+
+在主机上点击「启动」或发送 `/start`，会自动打开「项目调度记录」。关闭窗口不影响项目运行。可从项目详情的 Agent 配置区再次打开。总调用包含对话及后台总结，时间线只展示项目执行情况。
 
 ## 从旧版升级
 

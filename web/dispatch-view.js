@@ -32,7 +32,7 @@ function logCall(r,p,tr) {
     if(["reject","wait"].includes(r.decision))tone="warning";
     if(["accept","done"].includes(r.decision))tone="verified";
   }else if(dispatcher&&r.selected){
-    title=tr("调度员选中 ","Dispatcher selected ")+logName(r.selected);
+    title=(r.job?.retry?tr("调度员重新安排 ","Dispatcher reassigned to "):tr("调度员选中 ","Dispatcher selected "))+logName(r.selected);
   }else if(sub&&r.delivered){
     title=who+tr(" 已提交成果"," submitted work");
   }
@@ -74,7 +74,7 @@ function logDetails({r,note},tr){
   const duration=r.finished>=r.time?Math.max(0,(r.finished-r.time)/1000):null;
   const content=[
     field(tr("调用工具","Agent"),r.agentName),
-    field(label,model),
+    field(label,model||(!r.agentName?"":tr("未记录","Not recorded"))),
     field(tr("思考强度","Effort"),r.effort),
     field(tr("调用耗时","Call duration"),duration===null?"":duration<1?"< 1 s":Math.round(duration)+" s"),
     ...(r.tasks||[]).map(t=>field(t.role||tr("任务","Task"),t.request)),
@@ -92,7 +92,7 @@ export function dispatchMarkup(p,{en=false,zone="Asia/Shanghai"}={}){
   const tr=(zh,english)=>en?english:zh;
   const rows=(p.invocations||[]).filter(r=>logRoles.includes(r.role));
   const history=logEvents(p,rows,tr);
-  const reworks=[...(p.assignments||[]),p.assignment].flatMap(a=>a?.attempts||[]).filter(x=>x.rejected||x.feedback&&!x.errorKind).length;
+  const reworks=p.usage?.reworks??[...(p.assignments||[]),p.assignment].flatMap(a=>a?.attempts||[]).filter(x=>x.rejected||x.feedback&&!x.errorKind).length;
   const stats=[
     [tr("总调用","All calls"),p.calls??rows.length],
     [tr("调用帮手","Helper calls"),p.usage?.sub??rows.filter(r=>r.role==="Sub Agent").length],
