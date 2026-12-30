@@ -71,8 +71,7 @@ gh release create "v$VERSION" "$DMG_ASSET" "$DMG_ASSET.sha256" "$ASSET" "$ASSET.
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Unified Status Icons & Header Description**: Replaced the legacy status dot in the bottom activity strip above the chat composer with the new Green / Red / Neutral shape status icon, and replaced the redundant status line under the top project title with the project description.
-- **Natural-Language Core Control**: Continues v0.9.38's slash-free natural-language Chat Agent control with clear Core action receipt badges.
+- **Project Details Drawer Polish**: Fixed the square focus outline appearing around the project avatar when opening the details drawer, removed the redundant "Project name" sub-label, and fixed pressing Enter in the project name or description field so it cleanly exits editing instead of opening the workspace folder picker (added explicit \`type="button"\` to action buttons inside forms).
 
 #### Downloads
 - **macOS (Apple Silicon)**: \`Octo-$VERSION-macos-arm64.dmg\` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

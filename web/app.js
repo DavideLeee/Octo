@@ -78,7 +78,7 @@ const btn = (action, label, cls = "") => {
     settings: "模型设置",
   }[action];
   return (
-    '<button class="' +
+    '<button type="button" class="' +
     cls +
     '" data-do="' +
     action +
@@ -1708,7 +1708,7 @@ const actions = {
     const toggle=(id,label,on)=>'<label class="settingRow switchRow"><span>'+label+'</span><input class="switch" type="checkbox" role="switch" id="'+id+'" '+(on?"checked":"")+' aria-label="'+label+'"></label>';
     dialog('<div class="drawerHeading"><h2>项目详情</h2><span id="saveStatus" role="status">未修改</span></div>'+
       '<div class="drawerIdentity">'+
-        '<div class="projectProfile"><button type="button" id="editAvatar" aria-label="设置项目头像">'+avatarMarkup(selectedAvatar)+'</button><div class="profileName"><input id="projectName" maxlength="60" aria-label="项目名称" value="'+esc(p.title)+'"><small>项目名称</small></div>'+pencil+'</div>'+
+        '<div class="projectProfile"><button type="button" id="editAvatar" aria-label="设置项目头像">'+avatarMarkup(selectedAvatar)+'</button><div class="profileName"><input id="projectName" maxlength="60" aria-label="项目名称" value="'+esc(p.title)+'"></div>'+pencil+'</div>'+
         '<div id="avatarEditor" class="avatarEditor" hidden><div class="avatarChoices"><span>颜色</span><div>'+Object.entries(avatarColors).map(([key,color])=>'<button type="button" class="colorChoice" data-avatar-color="'+key+'" style="--swatch:'+color+'" aria-label="'+key+'"></button>').join("")+'</div></div><div class="avatarChoices"><span>图标</span><div>'+Object.entries(avatarIcons).map(([key,svg])=>'<button type="button" data-avatar-icon="'+key+'" title="'+avatarNames[key]+'" aria-label="'+avatarNames[key]+'">'+svg+'</button>').join("")+'</div></div><input type="file" id="avatarFile" accept="image/*" hidden><button type="button" id="uploadAvatar">上传本地照片</button><button type="button" id="removePhoto" class="flat">使用图标</button></div>'+
         '<div class="projectDescField"><label for="projectDescription">项目简介</label><input id="projectDescription" maxlength="160" placeholder="添加一句项目简介，将显示在左侧列表" aria-label="项目简介" value="'+esc(p.description||"")+'"></div>'+
         '<div class="workspaceCompact"><p class="path compactPath">'+esc(p.workspace?.folder||"尚未选择项目文件夹")+'</p><div class="row profileActions">'+btn("choose","工作位置")+'</div></div>'+
@@ -1721,6 +1721,14 @@ const actions = {
       '<section id="cloudSettings" class="drawerGroup settingSection groupSettings"></section>'+
       '<section id="groupSettings" class="drawerGroup settingSection groupSettings" data-project="'+esc(p.id)+'"></section>');
     modal.classList.add("drawer");
+    modal.tabIndex=-1;
+    modal.focus({preventScroll:true});
+    for(const fieldId of ["#projectName","#projectDescription"]){
+      const el=$(fieldId);
+      el?.addEventListener("keydown",e=>{
+        if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();el.blur();}
+      });
+    }
     refreshGroupSettings();renderCloudSettings();
     const locked=["running","pausing","queued"].includes(p.state);
     for(const k of ["core","dispatcher","chat"]){

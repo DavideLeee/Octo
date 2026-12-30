@@ -2599,6 +2599,10 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
   max-width: 100%;
 }
 .projectHeaderDesc.isEmpty { opacity: .52; }
+#modal.drawer:focus { outline: none; }
+#editAvatar { border-radius: 50%; }
+#editAvatar:focus:not(:focus-visible) { outline: none; }
+#modal.drawer .profileName { justify-content: center; }
 
 /* v0.9.36 — Plan flowchart front-and-center + helper Harness · Model badge */
 .panel.standalone .digestPage:has(.planFlowHero) { max-width: 900px; }
