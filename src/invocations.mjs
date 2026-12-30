@@ -14,9 +14,49 @@ export function beginInvocation(e,p,role,cfg,task) {
   p.invocations=[...(p.invocations||[]).slice(-399),row];
   e.save(p);return row;
 }
+// Conservative per-1M-token USD pricing table for common model families.
+// Returns null for unrecognized models so Octo never guesses blindly.
+const PRICING_PER_M = [
+  [/gpt-5\.4|gpt-6/i, { in: 2.5, out: 10, cached: 0.25 }],
+  [/gpt-5|gpt-4\.1-mini/i, { in: 0.4, out: 1.6, cached: 0.1 }],
+  [/gpt-4\.1|o3/i, { in: 2.0, out: 8.0, cached: 0.5 }],
+  [/claude-opus/i, { in: 5.0, out: 25.0, cached: 0.5 }],
+  [/claude-sonnet/i, { in: 3.0, out: 15.0, cached: 0.3 }],
+  [/claude-haiku/i, { in: 0.8, out: 4.0, cached: 0.08 }],
+  [/gemini.*pro/i, { in: 1.25, out: 10.0, cached: 0.31 }],
+  [/gemini.*flash/i, { in: 0.3, out: 2.5, cached: 0.075 }],
+  [/deepseek-r1|deepseek-reasoner/i, { in: 0.55, out: 2.19, cached: 0.14 }],
+  [/deepseek/i, { in: 0.27, out: 1.1, cached: 0.07 }],
+  [/minimax/i, { in: 0.3, out: 1.2, cached: 0.06 }],
+];
+export function estimateCostUsd(modelName, usage) {
+  if (!usage || (!usage.input && !usage.output)) return null;
+  const target = String(modelName || "");
+  const matched = PRICING_PER_M.find(([re]) => re.test(target));
+  if (!matched) return null;
+  const p = matched[1];
+  const cached = Math.min(Math.max(0, Number(usage.cached) || 0), Math.max(0, Number(usage.input) || 0));
+  const freshIn = Math.max(0, (Number(usage.input) || 0) - cached);
+  const out = Math.max(0, Number(usage.output) || 0);
+  const usd = (freshIn * p.in + cached * p.cached + out * p.out) / 1_000_000;
+  return Number(usd.toFixed(6));
+}
 export function finishInvocation(e,p,row,result,status="success") {
   row.status=status;row.finished=Date.now();
   if(typeof result?.reportedModel==="string" && /^[a-zA-Z0-9][a-zA-Z0-9_:/.-]{0,149}$/.test(result.reportedModel))row.reportedModel=result.reportedModel;
+  const u=result?.usage;
+  if(u && typeof u==="object" && ((Number(u.input)||0)>0 || (Number(u.output)||0)>0)){
+    const tokens={input:Math.max(0,Math.round(Number(u.input)||0)),output:Math.max(0,Math.round(Number(u.output)||0)),cached:Math.max(0,Math.round(Number(u.cached)||0))};
+    row.tokens=tokens;
+    const cost=estimateCostUsd(row.reportedModel||row.requested||row.configured,tokens);
+    if(cost!==null)row.costUsd=cost;
+    p.tokenStats??={input:0,output:0,cached:0,costUsd:0,reportedCalls:0};
+    p.tokenStats.input+=tokens.input;
+    p.tokenStats.output+=tokens.output;
+    p.tokenStats.cached+=tokens.cached;
+    p.tokenStats.reportedCalls=(p.tokenStats.reportedCalls||0)+1;
+    if(cost!==null)p.tokenStats.costUsd=Number(((p.tokenStats.costUsd||0)+cost).toFixed(6));
+  }
   e.save(p);
 }
 export async function trackedAgent(e,p,role,cfg,args,task) {

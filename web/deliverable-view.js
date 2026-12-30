@@ -1,6 +1,7 @@
 export const doneEsc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 export const doneText=x=>'<p class="doneText">'+doneEsc(x)+'</p>';
-export const doneFile=(f,remote=false)=>'<div class="doneFile'+(f.primary?' isPrimary':'')+'"><div class="doneFileIcon">'+doneEsc((f.name.split('.').at(-1)||'FILE').slice(0,5).toUpperCase())+'</div><div class="doneFileBody"><div class="doneFileHead"><b>'+doneEsc(f.title||f.name)+'</b>'+(f.verified?'<span class="doneBadge verified">已审核</span>':'<span class="doneBadge pending">待审核 / 复核</span>')+'</div>'+(f.title!==f.name?'<small>'+doneEsc(f.name)+'</small>':'')+(f.purpose?doneText(f.purpose):'')+(f.evidence?'<small class="doneEvidence">验收依据：'+doneEsc(f.evidence)+'</small>':'')+'</div>'+(f.exists&&f.path&&!remote?'<button data-do="fileReveal" data-id="'+doneEsc(f.path)+'">定位 ↗</button>':'<small class="doneFileHint">'+ (remote?'主机文件':f.exists===false?'文件已移动或不可访问':'')+'</small>')+'</div>';
+export const PREVIEWABLE_RE=/\.(html?|md|markdown|csv|tsv|png|jpe?g|webp|gif|svg|pdf|js|mjs|cjs|ts|tsx|jsx|py|json|css|txt|ya?ml|r|sql|sh|toml|xml|log)$/i;
+export const doneFile=(f,remote=false)=>{const canPreview=!remote&&f.exists&&f.path&&PREVIEWABLE_RE.test(f.name||'');const acts=(canPreview?'<button type="button" data-do="previewFile" data-id="'+doneEsc(f.path)+'">预览</button>':'')+(f.exists&&f.path&&!remote?'<button type="button" class="flat" data-do="fileReveal" data-id="'+doneEsc(f.path)+'">定位 ↗</button>':'<small class="doneFileHint">'+(remote?'主机文件':f.exists===false?'文件已移动或不可访问':'')+'</small>');return '<div class="doneFile'+(f.primary?' isPrimary':'')+'"><div class="doneFileIcon">'+doneEsc((f.name.split('.').at(-1)||'FILE').slice(0,5).toUpperCase())+'</div><div class="doneFileBody"><div class="doneFileHead"><b>'+doneEsc(f.title||f.name)+'</b>'+(f.verified?'<span class="doneBadge verified">已审核</span>':'<span class="doneBadge pending">待审核 / 复核</span>')+'</div>'+(f.title!==f.name?'<small>'+doneEsc(f.name)+'</small>':'')+(f.purpose?doneText(f.purpose):'')+(f.evidence?'<small class="doneEvidence">验收依据：'+doneEsc(f.evidence)+'</small>':'')+'</div><div class="doneFileActions">'+acts+'</div></div>';};
 export const doneFold=(label,files,remote)=>files?.length?'<details class="doneFold"><summary>'+doneEsc(label)+' <span>'+files.length+'</span></summary>'+files.map(f=>doneFile(f,remote)).join('')+'</details>':'';
 export function detailedDone(p){
  const v=p.deliverables||{},o=v.overview,summary=(!o?.stale&&o?.conclusion)||p.coreSummary?.text||o?.conclusion,remote=!!p.remote;
@@ -27,10 +28,10 @@ export function digestText(x,n=92){
  const s=String(x||'').replace(/^[#>*\s-]+/,'').replace(/\*\*|`/g,'').replace(/\s+/g,' ').trim();
  return doneEsc(s.length>n?s.slice(0,n)+'…':s);
 }
-function cleanText(x){
+export function cleanText(x){
  return String(x||'').replace(/^[#>*\s-]+/,'').replace(/\*\*|`/g,'').replace(/\s+/g,' ').trim();
 }
-function fullParagraphs(x){
+export function fullParagraphs(x){
  const lines=String(x||'').replace(/\*\*|`/g,'').trim().split(/\n+/).map(s=>s.trim()).filter(Boolean);
  return lines.map(s=>'<p>'+doneEsc(s)+'</p>').join('');
 }
@@ -42,7 +43,7 @@ export function digestClock(time,zone,en){
  const label=d.toLocaleString(en?'en-US':'zh-CN',options);
  return '<time datetime="'+d.toISOString()+'" title="'+doneEsc(d.toLocaleString(en?'en-US':'zh-CN',{...options,year:'numeric'}))+'">'+doneEsc(label)+'</time>';
 }
-function renderDigestCard(x,{zone,en,foldKey,L}){
+export function renderDigestCard(x,{zone,en,foldKey,L}){
  const rawTitle=cleanText(x.title);
  const rawBody=x.body&&cleanText(x.body)!==rawTitle?cleanText(x.body):'';
  const rawExtra=x.extra&&cleanText(x.extra)!==rawBody?cleanText(x.extra):'';
@@ -69,6 +70,20 @@ function renderDigestCard(x,{zone,en,foldKey,L}){
   (rawExtra?'<div class="digestExtraBlock"><small>'+L('详细交付说明','Delivery details')+'</small>'+fullParagraphs(x.extra)+'</div>':'')+
   (x.criteria?'<div class="digestExtraBlock"><small>'+L('验收标准','Acceptance criteria')+'</small>'+fullParagraphs(x.criteria)+'</div>':'')+
   '</div></details></article>';
+}
+export function tokenSummaryText(stats,en=false){
+ if(!stats||!stats.reportedCalls)return '';
+ const total=(Number(stats.input)||0)+(Number(stats.output)||0);
+ const fmt=n=>n>=1_000_000?(n/1_000_000).toFixed(2)+'M':n>=1000?(n/1000).toFixed(1)+'K':String(n);
+ const parts=[fmt(total)+' Tokens'];
+ if((Number(stats.input)||0)>0 && (Number(stats.cached)||0)>0){
+  const rate=Math.min(100,Math.round((Number(stats.cached)||0)*100/(Number(stats.input)||1)));
+  parts.push((en?'Cache ':'缓存命中 ')+rate+'%');
+ }
+ if((Number(stats.costUsd)||0)>0){
+  parts.push((en?'Est. $':'估算 $')+Number(stats.costUsd).toFixed(stats.costUsd<0.01?4:2));
+ }
+ return parts.join(' · ');
 }
 export function doneMarkup(p,{en=false,zone='Asia/Shanghai',actionHtml=''}={}){
  const L=(zh,eng)=>en?eng:zh,v=p.deliverables||{},g=projectGlance(p),o=v.overview;
@@ -99,14 +114,18 @@ export function doneMarkup(p,{en=false,zone='Asia/Shanghai',actionHtml=''}={}){
  const summary=g.stale?L('要求已更新，之前的结果需要重新核对。','Requirements changed. Earlier results need review.'):o?.conclusion||p.coreSummary?.text;
  const files=(v.primary||[]).filter(f=>f.verified&&f.exists!==false).slice(0,2);
  const zoneName=zone==='Asia/Shanghai'?L('北京时间','Beijing time'):zone;
- const progress=g.ratio!==null?'<div class="digestProgress"><span>'+L('计划任务已验收','Planned tasks accepted')+' '+g.done+' / '+g.tasks.length+'</span><b>'+g.ratio+'%</b></div><progress max="100" value="'+g.ratio+'" aria-label="'+L('任务验收','Task acceptance')+'"></progress>':'';
+ const tokenLine=tokenSummaryText(p.tokenStats,en);
+ const progress=g.ratio!==null?'<div class="digestProgress"><span>'+L('计划任务已验收','Planned tasks accepted')+' '+g.done+' / '+g.tasks.length+(tokenLine?' · <em class="digestTokenInline">'+doneEsc(tokenLine)+'</em>':'')+'</span><b>'+g.ratio+'%</b></div><progress max="100" value="'+g.ratio+'" aria-label="'+L('任务验收','Task acceptance')+'"></progress>':(tokenLine?'<p class="digestTokenLine">'+doneEsc(tokenLine)+'</p>':'');
+ const canUndo=!p.remote&&!['running','pausing','queued'].includes(p.state)&&Array.isArray(p.snapshots)&&p.snapshots.length>0;
+ const snapFold=canUndo?'<details class="doneFold snapshotFold" data-fold="snapshots"><summary>'+L('版本记录（随时可撤回）','Version history')+' <span>'+p.snapshots.length+'</span></summary>'+p.snapshots.slice().reverse().map(s=>'<div class="snapshotRow"><div><b>'+doneEsc(s.title)+'</b><small>'+L('改动了 '+s.fileCount+' 个文件',s.fileCount+' file'+(s.fileCount===1?'':'s'))+(s.time?' · '+digestClock(s.time,zone,en):'')+'</small></div><button type="button" class="flat" data-do="restoreSnapshot" data-id="'+doneEsc(s.id)+'">'+L('恢复到这一版之前','Undo this step')+'</button></div>').join('')+'</details>':'';
  return '<section class="digest"><div class="digestHeadRow"><h2>'+title+'</h2>'+(actionHtml||'')+'</div>'+progress+
   (summary?'<div class="digestLead">'+fullParagraphs(summary)+'</div>':'')+
   (o?.attention&&!g.stale?'<p class="digestNotice">'+doneEsc(cleanText(o.attention))+'</p>':'')+
-  (files.length?'<div class="digestFiles">'+files.map(f=>f.path&&!p.remote?'<button data-do="fileReveal" data-id="'+doneEsc(f.path)+'" title="'+doneEsc(f.name)+'">'+digestText(f.title||f.name,42)+' ↗</button>':'<span>'+digestText(f.title||f.name,42)+'</span>').join('')+'</div>':'')+
+  (files.length?'<div class="digestFiles">'+files.map(f=>f.path&&!p.remote?'<button type="button" data-do="previewFile" data-id="'+doneEsc(f.path)+'" title="'+doneEsc(f.name)+'">'+digestText(f.title||f.name,42)+' · 预览</button>':'<span>'+digestText(f.title||f.name,42)+'</span>').join('')+'</div>':'')+
   (cards.length?'<div class="digestCaption">'+L('最近进展','Recent activity')+'<small>'+doneEsc(zoneName)+'</small></div>'+cards.slice(0,3).join('')+
   (cards.length>3?'<details data-fold="older"><summary>'+L('更早的进展','Earlier activity')+' · '+(cards.length-3)+'</summary>'+cards.slice(3).join('')+'</details>':''):
   (!summary?'<p>'+L('还没有交付记录。','No deliveries yet.')+'</p>':''))+
+  snapFold+
   '<details data-fold="archive"><summary>'+L('全部成果与文件','All results and files')+'</summary>'+detailedDone(p)+'</details></section>';
 }
 

@@ -1,5 +1,5 @@
 import {dispatchMarkup} from "./dispatch-view.js";
-import {doneMarkup,planGlance} from "./deliverable-view.js";
+import {doneMarkup,planGlance,tokenSummaryText} from "./deliverable-view.js";
 import {workflowMarkup} from "./workflow-view.js";
 import { sample, metrics, amount, money, conflict } from "./report.js";
 const $ = (s) => document.querySelector(s);
@@ -268,7 +268,41 @@ let railView="projects",chosenAgent="",returnProjectId=null,returnTab="chat",hom
 const chatDrafts=new Map(),probeStates=new Map();
 let runtimePrefs={maxProjects:3,helperParallelism:2,callLimit:60,days:0,mode:"auto",retries:3,preference:"质量",keepAwake:true,sendKey:"enter",defaultAgent:"",defaultModel:"",defaultFolder:""};
 const runtimeReady=api({action:"runtimePreferences"}).then(r=>{runtimePrefs=r.preferences;}).catch(()=>{});
-let prefs={language:"zh",theme:"dark",font:100,name:"",timezone:"auto"},settingsTab="general";
+let prefs={language:"zh",theme:"dark",font:100,name:"",timezone:"auto",notifications:true},settingsTab="general";
+let playbooksList=[],apiProvidersList=[],mcpServersList=[];
+const prevProjectStates=new Map();
+let lastTrayKey="";
+window.octoOpenProject=id=>{if(!id)return;navigate("projects").then(()=>actions.open(id)).catch(fail);};
+function sendDesktopNotice(title,body,projectId=""){
+  if(prefs.notifications===false)return;
+  if(desk){Promise.resolve(desk.postMessage({action:"notify",title:String(title||"Octo"),body:String(body||""),projectId:String(projectId||"")})).catch(()=>{});return;}
+  try{
+    if(typeof Notification!=="undefined"&&Notification.permission==="granted"){
+      const n=new Notification(title,{body});
+      n.onclick=()=>{window.focus?.();if(projectId)window.octoOpenProject?.(projectId);};
+    }
+  }catch{}
+}
+function syncTrayAndNotify(rows){
+  const listRows=Array.isArray(rows)?rows:[];
+  const runningCount=listRows.filter(x=>["running","queued","pausing"].includes(x.state)).length;
+  const trayLabel=runningCount?(prefs.language==="en"?runningCount+" running":runningCount+" 个进行中"):"";
+  const trayKey=runningCount+"|"+trayLabel;
+  if(desk&&trayKey!==lastTrayKey){
+    lastTrayKey=trayKey;
+    Promise.resolve(desk.postMessage({action:"trayStatus",running:String(runningCount),label:trayLabel})).catch(()=>{});
+  }
+  const hasBaseline=prevProjectStates.size>0;
+  for(const row of listRows){
+    const prevState=prevProjectStates.get(row.id);
+    if(hasBaseline&&prevState&&prevState!==row.state&&["running","queued"].includes(prevState)&&!row.mute){
+      if(row.state==="done")sendDesktopNotice("Octo · "+row.title,prefs.language==="en"?"Project completed. Click to view deliverables.":"项目已完成，点击查看成果。",row.id);
+      else if(row.state==="waiting")sendDesktopNotice("Octo · "+row.title,prefs.language==="en"?"Waiting for your confirmation.":"正在等待你的确认，点击查看。",row.id);
+      else if(row.state==="error")sendDesktopNotice("Octo · "+row.title,prefs.language==="en"?"Needs your attention.":"运行遇到问题，需要你查看。",row.id);
+    }
+    prevProjectStates.set(row.id,row.state);
+  }
+}
 const systemTimeZone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";}catch{return "UTC";}};
 const activeTimeZone=()=>{const z=prefs.timezone;if(!z||z==="auto")return undefined;try{new Intl.DateTimeFormat("en-US",{timeZone:z});return z;}catch{return undefined;}};
 const timezoneChoices=()=>{
@@ -322,7 +356,7 @@ Object.assign(dictionary,{"给项目起个名字":"Name your project","项目文
 Object.assign(dictionary,{"开启群聊":"Enable group chat","同一可信局域网内可通过链接加入。连接未加密，不共享旧聊天及项目文件。":"Anyone with the link on a trusted local network can join. Unencrypted; earlier chats and project files are not shared.","局域网地址":"Local network address","未检测到可用的局域网地址。":"No local network address available.","名单来自发言记录，并非实时在线状态。":"Members shown have sent messages; this is not an online-status list.","正在开启":"Starting…","分享中":"Sharing","无法开启，请检查本地网络权限":"Could not start. Check local network permissions.","成员":"Members","曾发言":"Has chatted","主持人":"Host","邀请链接":"Invite link","复制链接":"Copy link"});
 Object.assign(dictionary,{"登录":"Sign in","退出登录":"Sign out","未登录":"Not signed in","账户服务":"Account service","配置账户服务":"Configure account service","账户服务地址":"Account service URL","尚未配置":"Not configured","在浏览器中登录":"Sign in in browser","再次打开浏览器":"Open browser again","等待浏览器授权…":"Waiting for browser authorization…","在浏览器中核对授权码":"Match this code in your browser","登录已完成":"Signed in","登录已过期，请重试。":"Sign-in expired. Try again.","账户服务暂时不可用，显示上次验证的账户。":"Offline · last verified account","本机已退出，远程会话暂未撤销。":"Signed out locally; remote session was not revoked.","本地项目无需登录即可使用。":"Local projects remain available without an account.","电子邮箱":"Email","登录方式":"Sign-in method","配置服务后即可使用浏览器授权登录。":"Configure the account service to sign in through your browser.","授权服务不可用，请检查配置。":"Account service unavailable. Check configuration."});
 Object.assign(dictionary,{"跨网络群聊":"Group chat","局域网群聊":"LAN chat","加入项目":"Join project","拒绝邀请":"Decline invitation","共享项目":"Shared project","主机":"Host","主机在线":"Host online","主机离线，消息将等待主机上线":"Host offline · commands will wait","邀请同事邮箱":"Invite by Octo email","邀请":"Invite","交接主机":"Transfer host","取消交接":"Cancel transfer","接管项目":"Accept host transfer","等待同事确认接管":"Waiting for the destination host","待接受":"Invited","移除":"Remove","关闭群聊":"Disable group chat","请先登录 Octo 账户":"Sign in to Octo first"});
-Object.assign(dictionary,{"手机远程控制":"Mobile remote","复制链接":"Copy link","打开手机工作台":"Open mobile workspace","汇报篇幅":"Report length","专业程度":"Technical depth","简短":"Brief","适中":"Balanced","详尽":"Detailed","大白话":"Plain talk","中等":"Balanced","专业":"Technical","同步控制 Chat 对话及 Done / Plan 的汇报口吻（默认最简大白话）":"Applies to Chat replies and Done / Plan summaries (defaults to brief plain talk)","保存":"Save","未修改":"No changes","有未保存的修改":"Unsaved changes","还有未保存的修改":"Unsaved changes","你修改了项目设置，是否保存后再关闭？":"You have unsaved changes. Save before closing?","继续编辑":"Keep editing","不保存":"Discard","时区":"Time zone","跟随系统":"System default","项目简介":"Description","暂无项目简介":"No description","添加一句项目简介，将显示在左侧列表":"Add a short summary shown in the sidebar","官方网站":"Website","收到群聊邀请":"Group chat invitation","当前时间":"Current time","基础设置":"General","运行与资源":"Execution & limits","最大返工次数":"Max rework rounds","项目内并行帮手":"Parallel helpers","减少返工次数":"Decrease rework rounds","增加返工次数":"Increase rework rounds","多选管理":"Select projects","全选":"All","删除":"Delete","批量删除":"Delete selected","运行中不可修改":"Locked while running","未启用":"Disabled","下一步任务清单":"Upcoming task list","项目目标、验收标准与执行记录":"Goal, criteria & run history"});
+Object.assign(dictionary,{"手机远程控制":"Mobile remote","复制链接":"Copy link","打开手机工作台":"Open mobile workspace","汇报篇幅":"Report length","专业程度":"Technical depth","简短":"Brief","适中":"Balanced","详尽":"Detailed","大白话":"Plain talk","中等":"Balanced","专业":"Technical","同步控制 Chat 对话及 Done / Plan 的汇报口吻（默认最简大白话）":"Applies to Chat replies and Done / Plan summaries (defaults to brief plain talk)","保存":"Save","未修改":"No changes","有未保存的修改":"Unsaved changes","还有未保存的修改":"Unsaved changes","你修改了项目设置，是否保存后再关闭？":"You have unsaved changes. Save before closing?","继续编辑":"Keep editing","不保存":"Discard","时区":"Time zone","跟随系统":"System default","项目简介":"Description","暂无项目简介":"No description","添加一句项目简介，将显示在左侧列表":"Add a short summary shown in the sidebar","官方网站":"Website","收到群聊邀请":"Group chat invitation","当前时间":"Current time","基础设置":"General","运行与资源":"Execution & limits","最大返工次数":"Max rework rounds","项目内并行帮手":"Parallel helpers","减少返工次数":"Decrease rework rounds","增加返工次数":"Increase rework rounds","多选管理":"Select projects","全选":"All","删除":"Delete","批量删除":"Delete selected","运行中不可修改":"Locked while running","未启用":"Disabled","下一步任务清单":"Upcoming task list","项目目标、验收标准与执行记录":"Goal, criteria & run history","桌面通知":"Desktop notifications","项目完成、等待确认或需要处理时发送系统通知。":"Notify when a project finishes, waits for confirmation, or needs attention.","一键下载并安装":"Download & install","API 直连密钥":"Direct API keys","外部工具（MCP）":"External tools (MCP)","项目模板":"Playbook template","自由项目（默认）":"Blank project (default)","存为我的模板":"Save as template","预览":"Preview","版本记录（随时可撤回）":"Version history","只读参考资料":"Read-only reference","在访达中打开":"Show in Finder"});
 const t=v=>prefs.language==="en"?(dictionary[v]||v):v;
 const originalText=new WeakMap(),originalAttrs=new WeakMap();
 const userDataSelector=".bubbleText,.projectTitle b,.listText b,.listText small,.projectGoal,article,.senderIdentity,.summaryMeta,.coreNarrative,.utilityProfile h2,.testResult,.identityRow,.path,#aboutStatus,.activityStrip span,.utilityRow,.planNode,.task b,.artifact span,.userMenuProfile b,[data-user-text]";
@@ -482,7 +516,7 @@ async function renderPreferences(){
   sidebar();
   if(!["general","appearance"].includes(settingsTab)){await renderRuntimeSettings();return;}
   page.innerHTML='<header class="utilityHeader"><b>'+esc(t("设置"))+' / '+esc(t(settingsTab==="general"?"通用":"外观"))+'</b>'+btn("projects","×","flat iconbtn")+'</header><div class="utilityPage preferencesPage"><h2>'+esc(t(settingsTab==="general"?"通用":"外观"))+'</h2>'+(settingsTab==="general"?
-  '<section class="prefsGroup"><div class="prefsRow"><div><label for="prefTimezone"><b>'+esc(t("时区"))+'</b></label><p class="muted" id="tzPreview">'+esc(t("当前时间"))+'：'+esc(formatFullTime(Date.now()))+'</p></div><select id="prefTimezone">'+timezoneChoices().map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join("")+'</select></div></section>'+
+  '<section class="prefsGroup"><div class="prefsRow"><div><label for="prefTimezone"><b>'+esc(t("时区"))+'</b></label><p class="muted" id="tzPreview">'+esc(t("当前时间"))+'：'+esc(formatFullTime(Date.now()))+'</p></div><select id="prefTimezone">'+timezoneChoices().map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join("")+'</select></div><label class="prefsRow switchRow"><div><b>'+esc(t("桌面通知"))+'</b><p class="muted">'+esc(t("项目完成、等待确认或需要处理时发送系统通知。"))+'</p></div><input class="switch" type="checkbox" role="switch" id="prefNotify" '+(prefs.notifications!==false?"checked":"")+' aria-label="'+esc(t("桌面通知"))+'"></label></section>'+
   '<section class="prefsGroup"><div class="prefsRow"><div class="settingsOcto">'+mark+'<div><b>Octo</b><p id="aboutVersion" class="muted">…</p></div></div><div class="row">'+btn("openWebsite",prefs.language==="en"?"Website":"官方网站","flat")+'<button data-do="checkUpdate">'+esc(t("检查更新"))+'</button></div></div><p id="aboutStatus" class="muted">'+esc(t("检查 GitHub 是否有新版。"))+'</p></section><section class="prefsGroup"><h3>'+esc(t("最近删除"))+'</h3><div id="trashList"></div></section>':
   '<section class="prefsGroup"><div class="prefsRow"><label for="prefLang">'+esc(t("语言"))+'</label><select id="prefLang"><option value="zh">简体中文</option><option value="en">English</option></select></div><div class="prefsRow"><label for="prefFont">'+esc(t("字体大小"))+'</label><select id="prefFont">'+Array.from({length:17},(_,i)=>75+i*5).map(v=>'<option value="'+v+'">'+v+'%'+(v===100?" · "+esc(t("标准")):"")+'</option>').join("")+'</select></div><div class="prefsRow"><span>'+esc(t("主题"))+'</span><div class="themeChoices">'+["dark","light"].map(k=>'<button data-do="setTheme" data-id="'+k+'" aria-pressed="'+String(prefs.theme===k)+'" class="'+(prefs.theme===k?"selected":"")+'"><i class="themeSample '+k+'"></i>'+esc(t(k==="dark"?"深色":"浅色"))+'</button>').join("")+'</div></div></section>')+'</div>';
   if(settingsTab==="appearance"){
@@ -496,6 +530,16 @@ async function renderPreferences(){
       tzSel.value=prefs.timezone||"auto";
       tzSel.onchange=async()=>{try{await savePrefs({timezone:tzSel.value});const pv=$("#tzPreview");if(pv)pv.textContent=t("当前时间")+"："+formatFullTime(Date.now());sidebar();}catch(e){fail(e);}};
     }
+    const notifyToggle=$("#prefNotify");
+    if(notifyToggle){
+      notifyToggle.onchange=async()=>{
+        const on=notifyToggle.checked;
+        try{
+          await savePrefs({notifications:on});
+          if(on&&!desk&&typeof Notification!=="undefined"&&Notification.permission==="default"){Notification.requestPermission?.().catch(()=>{});}
+        }catch(e){notifyToggle.checked=!on;fail(e);}
+      };
+    }
     const version=$("#aboutVersion"),trash=$("#trashList"),[v,r]=await Promise.all([api({action:"version"}),api({action:"projectTrash"})]);
     if(version.isConnected)version.textContent=t("版本")+" "+v.current;
     if(trash.isConnected)trash.innerHTML=r.items.map(x=>'<div class="prefsRow"><span data-user-text>'+esc(x.title)+'</span><button data-do="restoreProject" data-id="'+esc(x.id)+'">'+esc(t("恢复"))+'</button></div>').join("")||'<p class="muted">'+esc(t("没有已删除项目"))+'</p>';
@@ -503,14 +547,28 @@ async function renderPreferences(){
 }
 async function renderRuntimeSettings(){
   const en=prefs.language==="en",L=(zh,enText)=>en?enText:zh,cat=settingsTab;
-  const response=await api({action:"runtimePreferences"});if(railView!=="preferences"||settingsTab!==cat)return;runtimePrefs=response.preferences;
+  const reqs=[api({action:"runtimePreferences"})];
+  if(cat==="agents")reqs.push(api({action:"apiProviders"}).catch(()=>({providers:[]})),api({action:"mcpList"}).catch(()=>({servers:[]})));
+  const [response,provRes,mcpRes]=await Promise.all(reqs);
+  if(railView!=="preferences"||settingsTab!==cat)return;
+  runtimePrefs=response.preferences;
+  if(provRes)apiProvidersList=provRes.providers||[];
+  if(mcpRes)mcpServersList=mcpRes.servers||[];
   const row=(key,name,desc,options)=>'<div class="prefsRow runtimeRow"><div><b>'+esc(name)+'</b><p class="muted">'+esc(desc)+'</p></div><select data-runtime="'+key+'">'+options.map(([v,l])=>'<option value="'+esc(v)+'" '+(String(runtimePrefs[key])===String(v)?'selected':'')+'>'+esc(l)+'</option>').join("")+'</select></div>';
   const nums=(values)=>values.map(v=>[v,String(v)]);
   let body="";
-  if(cat==="agents")body=row("defaultAgent",L("默认主 Agent","Default Core Agent"),L("新项目默认使用；每个项目仍可单独配置。","Used for new projects; each project can override it."),[["",L("自动选择本机 Agent","Auto-select local Agent")],...agents.filter(a=>a.ready).map(a=>[a.id,a.name]) ])+row("defaultModel",L("默认主模型","Default Core model"),L("仅显示已选 Harness 发现的模型。","Models discovered by the selected Harness."),[["",L("跟随 Harness 默认设置","Harness default")],...(agents.find(a=>a.id===runtimePrefs.defaultAgent)?.models||[]).map(m=>[m,m])])+'<div class="prefsRow"><b>'+L("本机 Harness","Local harnesses")+'</b>'+btn("diagnose",L("检测与模型列表","Diagnostics"))+'</div>';
+  let extraSections="";
+  if(cat==="agents"){
+    body=row("defaultAgent",L("默认主 Agent","Default Core Agent"),L("新项目默认使用；每个项目仍可单独配置。","Used for new projects; each project can override it."),[["",L("自动选择本机 Agent","Auto-select local Agent")],...agents.filter(a=>a.ready).map(a=>[a.id,a.name]) ])+row("defaultModel",L("默认主模型","Default Core model"),L("仅显示已选 Harness 发现的模型。","Models discovered by the selected Harness."),[["",L("跟随 Harness 默认设置","Harness default")],...(agents.find(a=>a.id===runtimePrefs.defaultAgent)?.models||[]).map(m=>[m,m])])+'<div class="prefsRow"><b>'+L("本机 Harness","Local harnesses")+'</b>'+btn("diagnose",L("检测与模型列表","Diagnostics"))+'</div>';
+    const provRows=apiProvidersList.map(pr=>'<div class="prefsRow apiProviderRow"><div><b data-user-text>'+esc(pr.name)+'</b><p class="muted" data-user-text>'+esc(pr.configured?(pr.keyHint+" · "+pr.base):L("未配置密钥 · 可直接填入 Key 使用，无需安装命令行","Not configured · paste an API key to run without CLI tools"))+'</p></div><div class="row">'+(pr.configured?'<button type="button" class="flat" data-do="testApiProvider" data-id="'+esc(pr.id)+'">'+L("测试","Test")+'</button><button type="button" class="flat" data-do="deleteApiProvider" data-id="'+esc(pr.id)+'">'+L("移除","Remove")+'</button>':'')+'<button type="button" data-do="editApiProvider" data-id="'+esc(pr.id)+'">'+esc(pr.configured?L("修改","Edit"):L("配置","Configure"))+'</button></div></div>').join("");
+    extraSections+='<section class="prefsGroup"><div class="prefsSectionHead"><div><h3>'+esc(L("API 直连密钥","Direct API keys"))+'</h3><p class="muted">'+esc(L("零命令行直连 DeepSeek / OpenAI / Claude / Gemini 或自定义接口，密钥仅保存在本机。","Connect directly via API key with zero CLI setup. Keys stay local."))+'</p></div></div>'+provRows+'</section>';
+    const mcpRows=mcpServersList.length?mcpServersList.map(s=>'<div class="prefsRow mcpRow"><div class="mcpInfo"><div class="mcpNameLine"><b data-user-text>'+esc(s.name)+'</b><span class="mcpSourceBadge">'+esc(s.source==='octo'?L('自定义','Custom'):s.source)+'</span><span class="mcpSourceBadge">'+esc(s.transport)+'</span></div><p class="muted" data-user-text>'+esc(s.target||"")+(s.envKeys?.length?' · '+L('环境变量键：','Env keys: ')+esc(s.envKeys.join(', ')):'')+'</p></div><div class="row">'+(s.custom?'<button type="button" class="flat" data-do="deleteMcp" data-id="'+esc(s.id)+'">'+L("删除","Delete")+'</button>':'')+'<input class="switch" type="checkbox" role="switch" data-mcp-toggle="'+esc(s.id)+'" '+(s.enabled?"checked":"")+' aria-label="'+esc(s.name)+'"></div></div>').join(""):'<p class="muted">'+esc(L("未在 Claude / Cursor / Codex 中发现已配置的外部工具，你也可以手动添加。","No MCP tools detected in Claude / Cursor / Codex yet. You can add one manually."))+'</p>';
+    extraSections+='<section class="prefsGroup"><div class="prefsSectionHead"><div><h3>'+esc(L("外部工具（MCP）","External tools (MCP)"))+'</h3><p class="muted">'+esc(L("自动读取本机已配置的 MCP 工具（敏感密钥值已自动脱敏隐藏）。","Automatically discovers local MCP servers with secret values strictly redacted."))+'</p></div><button type="button" data-do="openMcpModal">'+esc(L("+ 添加 MCP 工具","+ Add MCP tool"))+'</button></div>'+mcpRows+'</section>';
+  }
   if(cat==="execution")body=row("maxProjects",L("同时运行项目","Concurrent projects"),L("超过上限的项目进入等待队列。","Extra projects wait in the queue."),nums([1,2,3,4,5,6,8,10]))+row("mode",L("默认推进方式","Default execution mode"),L("新项目自动推进或每步确认。","New projects run autonomously or step by step."),[["auto",L("自主推进","Autonomous")],["step",L("逐步确认","Step by step")]])+row("days",L("默认最长运行时间","Default run duration"),L("新项目运行期限。","Time limit for new projects."),[[0,L("不设期限","No time limit")],[1,L("1 天","1 day")],[3,L("3 天","3 days")],[7,L("7 天","7 days")]])+row("keepAwake",L("长时间执行保持唤醒","Keep Mac awake"),L("有项目运行时防止 Mac 空闲休眠（无需管理员权限，不影响手动关机或合盖）。","Prevents macOS idle sleep while any project is running (no admin permission needed)."),[["true",L("开启","On")],["false",L("关闭","Off")]])+row("sendKey",L("发送快捷键","Send shortcut"),L("聊天输入框的发送方式。","How to send chat messages."),[["enter","Enter"],["mod-enter","⌘ / Ctrl + Enter"]]);
-  page.innerHTML='<header class="utilityHeader"><b>'+esc(t("设置"))+' / '+esc(settingsName(cat))+'</b>'+btn("projects","×","flat iconbtn")+'</header><div class="utilityPage preferencesPage"><h2>'+esc(settingsName(cat))+'</h2><section class="prefsGroup">'+body+'</section></div>';
+  page.innerHTML='<header class="utilityHeader"><b>'+esc(t("设置"))+' / '+esc(settingsName(cat))+'</b>'+btn("projects","×","flat iconbtn")+'</header><div class="utilityPage preferencesPage"><h2>'+esc(settingsName(cat))+'</h2><section class="prefsGroup">'+body+'</section>'+extraSections+'</div>';
   page.querySelectorAll("[data-runtime]").forEach(el=>el.onchange=async()=>{try{let v=el.value,k=el.dataset.runtime;if(["maxProjects","helperParallelism","callLimit","days","retries"].includes(k))v=Number(v);if(k==="keepAwake")v=v==="true";const r=await api({action:"runtimePreferences",patch:{[k]:v}});runtimePrefs=r.preferences;if(k==="defaultAgent")await renderRuntimeSettings();}catch(e){fail(e);await renderRuntimeSettings();}});
+  page.querySelectorAll("[data-mcp-toggle]").forEach(el=>el.onchange=async()=>{const id=el.dataset.mcpToggle,on=el.checked;try{await api({action:"mcpToggle",serverId:id,enabled:on});toast(on?L("已启用 MCP 工具","MCP tool enabled"):L("已停用 MCP 工具","MCP tool disabled"));}catch(e){el.checked=!on;fail(e);}});
 }
 let selectMode=false,lastSelectedId=null;
 const selectedIds=new Set();
@@ -887,11 +945,25 @@ function folderLine() {
   const label=folder?leaf(folder):"选择文件夹",detail=folder?esc(folder):"";
   el.innerHTML='<button class="newConfigRow" data-do="choose" title="'+esc(folder||"选择文件夹")+'"><span class="newRowIcon">'+folderIcon+'</span><span class="newRowLabel">'+esc("项目文件夹")+(detail?'<small data-user-text>'+detail+'</small>':'')+'</span><span class="newRowValue">'+esc(label)+'</span><span class="newChevron">›</span></button>';
 }
+function refreshPlaybooksSelect(){
+  const sel=$("#playbookSelect");if(!sel)return;
+  const val=sel.value;
+  const en=prefs.language==="en";
+  sel.innerHTML='<option value="">'+esc(t("自由项目（默认）"))+'</option>'+playbooksList.map(pb=>'<option value="'+esc(pb.id)+'">'+esc(en?(pb.nameEn||pb.name):pb.name)+(pb.builtin?"":(en?" · custom":" · 自定义"))+'</option>').join("");
+  if(val&&[...sel.options].some(o=>o.value===val))sel.value=val;
+}
 function home() {
   railView="projects";homeNodes=null;newRoles=null;
   deep=false;sources=[];p=null;delete page.dataset.project;attach={};folder=runtimePrefs.defaultFolder||"";tab="chat";
   sidebar();
-  page.innerHTML='<div class="newHome"><div class="oceanAmbience" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><svg class="kelp" viewBox="0 0 160 220" preserveAspectRatio="xMinYMax meet"><path d="M0 220Q45 202 122 220ZM8 220C70 163 -30 86 37 1C-4 99 78 150 24 220ZM26 220C66 163 17 86 95 44C42 100 86 146 37 220ZM19 220Q37 160 0 118Q10 160 3 220ZM50 220C90 210 64 147 130 112C81 159 113 199 66 220ZM76 220Q105 182 154 179Q122 190 104 220ZM45 220Q85 176 79 109Q97 174 45 220Z"/></svg><svg class="kelp" viewBox="0 0 160 220" preserveAspectRatio="xMinYMax meet"><path d="M0 220Q45 202 122 220ZM8 220C70 163 -30 86 37 1C-4 99 78 150 24 220ZM26 220C66 163 17 86 95 44C42 100 86 146 37 220ZM19 220Q37 160 0 118Q10 160 3 220ZM50 220C90 210 64 147 130 112C81 159 113 199 66 220ZM76 220Q105 182 154 179Q122 190 104 220ZM45 220Q85 176 79 109Q97 174 45 220Z"/></svg></div><div class="newShell"><h1 class="newSlogan">One Creator.<span>Thousandfold Output.</span></h1><div class="entry newEntry"><div class="newName"><label for="titleNew">'+esc("项目名称")+'</label><input id="titleNew" maxlength="60" placeholder="'+esc("给项目起个名字")+'" aria-label="'+esc("项目名称")+'"></div><div class="newConfig"><button class="newConfigRow" data-do="newAgents"><span class="newRowIcon">'+gear+'</span><span class="newRowLabel">'+esc("Agent 配置")+'</span><span id="newAgentSummary" class="newRowValue"></span><span class="newChevron">›</span></button><div id="location"></div></div><div class="newSubmit"><button data-do="create" class="primary" title="⌘ Enter">'+esc("创建项目")+arrow+'</button></div></div></div></div><div hidden id="newCompat">'+picker()+'<textarea id="goal" maxlength="4000"></textarea><div id="attachments"></div><input type="file" id="files" accept=".txt,.md,.csv" multiple><select id="mode"><option value="auto">auto</option><option value="step">step</option></select><input id="query"><input id="keywords"><input id="limit" value="60"><input id="days" value="0"><input id="macApp"><input type="checkbox" id="adaptive"><input type="checkbox" id="suggest"><input type="checkbox" id="autoCalculator"></div>';
+  const readyAgents=agents.filter(a=>a.ready);
+  const en=prefs.language==="en";
+  const onboardingHtml=readyAgents.length===0?
+    '<section class="onboardingCard" aria-label="'+(en?'Quick start':'60 秒快速开始')+'"><div class="onboardingHead"><b>'+(en?'Get started in 60 seconds':'60 秒快速开始')+'</b><small>'+(en?'No CLI tool detected yet. Pick a way to start immediately.':'暂未检测到本机 AI 命令行，你可以任选一种方式立刻开始：')+'</small></div><div class="onboardingBtns">'+btn("openApiSetup",en?"Configure API key (no CLI needed)":"配置 API Key（无需安装命令行）","primary")+btn("refreshAgentsHome",en?"Detect local AI tools":"检测本机 AI 工具")+btn("quickExample",en?"Try a sample project":"一键体验示例项目","flat")+'</div></section>':"";
+  const playbookRow='<label class="newConfigRow playbookRowSelect"><span class="newRowIcon">'+paper+'</span><span class="newRowLabel">'+esc(t("项目模板"))+'</span><select id="playbookSelect" aria-label="'+esc(t("项目模板"))+'"><option value="">'+esc(t("自由项目（默认）"))+'</option></select></label>';
+  page.innerHTML='<div class="newHome"><div class="oceanAmbience" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><svg class="kelp" viewBox="0 0 160 220" preserveAspectRatio="xMinYMax meet"><path d="M0 220Q45 202 122 220ZM8 220C70 163 -30 86 37 1C-4 99 78 150 24 220ZM26 220C66 163 17 86 95 44C42 100 86 146 37 220ZM19 220Q37 160 0 118Q10 160 3 220ZM50 220C90 210 64 147 130 112C81 159 113 199 66 220ZM76 220Q105 182 154 179Q122 190 104 220ZM45 220Q85 176 79 109Q97 174 45 220Z"/></svg><svg class="kelp" viewBox="0 0 160 220" preserveAspectRatio="xMinYMax meet"><path d="M0 220Q45 202 122 220ZM8 220C70 163 -30 86 37 1C-4 99 78 150 24 220ZM26 220C66 163 17 86 95 44C42 100 86 146 37 220ZM19 220Q37 160 0 118Q10 160 3 220ZM50 220C90 210 64 147 130 112C81 159 113 199 66 220ZM76 220Q105 182 154 179Q122 190 104 220ZM45 220Q85 176 79 109Q97 174 45 220Z"/></svg></div><div class="newShell"><h1 class="newSlogan">One Creator.<span>Thousandfold Output.</span></h1>'+onboardingHtml+'<div class="entry newEntry"><div class="newName"><label for="titleNew">'+esc("项目名称")+'</label><input id="titleNew" maxlength="60" placeholder="'+esc("给项目起个名字")+'" aria-label="'+esc("项目名称")+'"></div><div class="newConfig"><button class="newConfigRow" data-do="newAgents"><span class="newRowIcon">'+gear+'</span><span class="newRowLabel">'+esc("Agent 配置")+'</span><span id="newAgentSummary" class="newRowValue"></span><span class="newChevron">›</span></button>'+playbookRow+'<div id="location"></div></div><div class="newSubmit"><button data-do="create" class="primary" title="⌘ Enter">'+esc("创建项目")+arrow+'</button></div></div></div></div><div hidden id="newCompat">'+picker()+'<textarea id="goal" maxlength="4000"></textarea><div id="attachments"></div><input type="file" id="files" accept=".txt,.md,.csv" multiple><select id="mode"><option value="auto">auto</option><option value="step">step</option></select><input id="query"><input id="keywords"><input id="limit" value="60"><input id="days" value="0"><input id="macApp"><input type="checkbox" id="adaptive"><input type="checkbox" id="suggest"><input type="checkbox" id="autoCalculator"></div>';
+  refreshPlaybooksSelect();
+  api({action:"listPlaybooks"}).then(r=>{playbooksList=r.playbooks||[];refreshPlaybooksSelect();}).catch(()=>{});
   const available=agents.find(a=>a.id===runtimePrefs.defaultAgent&&a.ready)||agents.find(a=>a.id==="codex"&&a.ready)||agents.find(a=>a.ready);
   if(available)$("#agent").value=available.id;$("#mode").value=runtimePrefs.mode;$("#limit").value=runtimePrefs.callLimit;$("#days").value=runtimePrefs.days;
   $("#agent").onchange=agentView;
@@ -984,10 +1056,25 @@ async function checkUpdate(){
   button.disabled=true;status.textContent="正在检查更新…";
   try{
     const result=await api({action:"checkUpdate"});if(!status.isConnected)return;
-    const english={available:"New public release: "+result.publicLatest+". Download from GitHub.",current:"You have the latest public release ("+result.current+").",development:"Development build "+result.current+"; latest public release "+result.publicLatest+".",unknown:"Unable to read the current version.",restart:"Newer local build "+result.latest+". Reopen Octo.",build:"Newer local source "+result.latest+". Build first.","local-current":"Latest local build ("+result.current+").","no-channel":"Current version: "+result.current+"."};
+    const english={available:"New public release: "+result.publicLatest+". Download and install directly or visit GitHub.",current:"You have the latest public release ("+result.current+").",development:"Development build "+result.current+"; latest public release "+result.publicLatest+".",unknown:"Unable to read the current version.",restart:"Newer local build "+result.latest+". Reopen Octo.",build:"Newer local source "+result.latest+". Build first.","local-current":"Latest local build ("+result.current+").","no-channel":"Current version: "+result.current+"."};
     status.textContent=prefs.language==="en"?(english[result.status]||result.message)+(result.online?"":" Unable to confirm the latest GitHub release."):result.message;
+    status.parentElement.querySelector(".updateActionsRow")?.remove();
     const old=status.parentElement.querySelector('[data-do="openReleases"]');old?.remove();
-    if(result.releasePage){const link=document.createElement("button");link.type="button";link.dataset.do="openReleases";link.className="flat";link.textContent=prefs.language==="en"?"View releases":"查看公开版本";status.after(link);}
+    const oldInstall=status.parentElement.querySelector('[data-do="installUpdate"]');oldInstall?.remove();
+    const actionsRow=document.createElement("div");actionsRow.className="row updateActionsRow";
+    if(result.status==="available"&&result.autoUrl){
+      const inst=document.createElement("button");
+      inst.type="button";inst.dataset.do="installUpdate";inst.className="primary";
+      inst.textContent=t("一键下载并安装")+" v"+result.publicLatest;
+      actionsRow.append(inst);
+    }
+    if(result.releasePage){
+      const link=document.createElement("button");
+      link.type="button";link.dataset.do="openReleases";link.className="flat";
+      link.textContent=prefs.language==="en"?"View releases":"查看公开版本";
+      actionsRow.append(link);
+    }
+    if(actionsRow.children.length)status.after(actionsRow);
   }
   catch(err){if(status.isConnected)status.textContent="检查失败："+err.message;}
   finally{button.disabled=false;}
@@ -1152,7 +1239,10 @@ function refreshDispatch(){
   const box=dialog.querySelector(".dispatchBody");
   if(p.rev!=null&&box.logRev===p.rev)return;
   box.logRev=p.rev;
-  const markup=dispatchMarkup(p,{en:prefs.language==="en",zone:activeTimeZone()||"Asia/Shanghai"});
+  const en=prefs.language==="en";
+  const tok=tokenSummaryText(p.tokenStats,en);
+  const tokenBar=tok?'<div class="dispatchTokenBar">'+esc(tok)+'</div>':(p.invocations?.length?'<div class="dispatchTokenBar isEmpty">'+esc(en?'Token usage not reported by this harness':'本轮工具未上报 Token / 费用信息')+'</div>':'');
+  const markup=tokenBar+dispatchMarkup(p,{en,zone:activeTimeZone()||"Asia/Shanghai"});
   if(box.lastMarkup===markup)return;
   const opened=new Set(Array.from(box.querySelectorAll("details[open]"),d=>d.dataset.record));
   const focus=document.activeElement?.closest?.("[data-record]")?.dataset.record;
@@ -1257,15 +1347,16 @@ function project() {
   const nav=[["results","Done"],["chat","Chat"],["plan","Plan"]].map(([k,v])=>'<button data-do="tab" data-id="'+k+'" class="pageTab '+(tab===k?"selected":"")+'"><i></i>'+v+'</button>').join("");
   const controls=p.hostFrozen?"":p.state==="draft"?btn("start","启动","primary"):["running","queued"].includes(p.state)?btn("pause","暂停","flat"):p.state==="pausing"?'<small>正在停止…</small>':next&&p.state!=="ended"?btn("resume",p.state==="waiting"?"确认下一步":"继续","primary"):"";
   const headerDesc=p.description||"";
+  const linkedStrip=(!p.remote&&p.linkedRefs?.length)?'<div class="linkedRefsStrip" aria-label="'+esc(t("只读参考资料"))+'">'+p.linkedRefs.map(r=>'<span class="refChip" title="'+esc(r.path)+'"><span class="refChipIcon">'+(r.kind==="dir"?folderIcon:paper)+'</span><span class="refChipName" data-user-text>'+esc(r.name)+'</span><small>只读</small><button type="button" class="refChipRemove" data-do="unlinkRef" data-id="'+esc(r.id)+'" aria-label="'+esc(t("移除"))+'">×</button></span>').join("")+'</div>':"";
   page.innerHTML='<header class="projectHeader"><div class="projectTitle"><b data-user-text>'+esc(p.title)+'</b><span class="projectHeaderDesc'+(headerDesc?"":" isEmpty")+'" data-user-text title="'+esc(headerDesc||t("暂无项目简介"))+'">'+esc(headerDesc||t("暂无项目简介"))+'</span></div><div class="pageTabs">'+nav+'</div>'+btn("details"," ··· ","flat iconbtn")+'</header>'+
     (tab==="chat"?'<div class="chatView" style="--project-color:'+projectColor+'"><div id="feed">'+(p.remote&&p.collaboration.historyCount>messages.length?'<div class="remoteHistory">'+btn("loadRemoteHistory","加载更早的聊天","flat")+'</div>':"")+feed+pending+'</div>'+
     '<div class="activityStrip">'+statusIcon(p.state,false)+'<span>'+esc(news)+'</span>'+budgetPill+controls+'</div>'+
     (!running&&next?.kind==="perform"?'<div class="opReview">'+esc(next.title)+btn("skipControl","跳过")+'</div>':"")+
     (!running&&next?.kind==="papers"?'<label>检索词</label><input id="paperQuery" value="'+esc(next.terms||p.query)+'">':"")+
-    '<div class="chatCompose"><textarea id="update" maxlength="4000" aria-label="消息" placeholder="'+esc(t("与 Octo 对话，询问进展，或直接告诉它开工、暂停或调整方向"))+'" rows="1"></textarea><div class="composeTools"><div class="row"><input type="file" id="projectFiles" hidden multiple>'+(p.remote?"":btn("projectAttach",plus,"flat iconbtn"))+'</div><div class="row"><small class="composeHint">'+(runtimePrefs.sendKey==="mod-enter"?"⌘ / Ctrl ↵ 发送":"Shift ↵ 换行")+'</small><button type="button" data-do="chatSend" class="sendCircle" aria-label="发送" title="发送 (Enter)" disabled>↑</button></div></div></div></div>':
+    '<div class="chatCompose">'+linkedStrip+'<textarea id="update" maxlength="4000" aria-label="消息" placeholder="'+esc(t("与 Octo 对话，询问进展，或直接告诉它开工、暂停或调整方向"))+'" rows="1"></textarea><div class="composeTools"><div class="row"><input type="file" id="projectFiles" hidden multiple>'+(p.remote?"":btn("projectAttach",plus,"flat iconbtn"))+'</div><div class="row"><small class="composeHint">'+(runtimePrefs.sendKey==="mod-enter"?"⌘ / Ctrl ↵ 发送":"Shift ↵ 换行")+'</small><button type="button" data-do="chatSend" class="sendCircle" aria-label="发送" title="发送 (Enter)" disabled>↑</button></div></div></div><div class="dropOverlay" hidden>松开以添加到项目（大文件或文件夹请点左下角 + 零拷贝引用）</div></div>':
     '<div class="panel standalone"><div class="digestPage">'+
     (tab==="results"?doneMarkup(p,{...digestOptions,actionHtml:p.remote?"":dispatchButton()})+'<details data-fold="history" class="workHistory"><summary>'+(digestOptions.en?'Activity and reports':'执行记录与报告')+'</summary>'+report+results+btn("print","打印 / PDF","flat")+'</details>':
-    '<section class="planFlowHero"><div class="digestHeadRow"><h2>'+(digestOptions.en?'Plan & Route':'执行路线图')+'</h2>'+(p.corePlanSummary?.time?'<time class="muted" title="'+esc(formatFullTime(p.corePlanSummary.time))+'">'+esc(formatChatTime(p.corePlanSummary.time))+'</time>':'')+'</div>'+
+    '<section class="planFlowHero"><div class="digestHeadRow"><h2>'+(digestOptions.en?'Plan & Route':'执行路线图')+'</h2><div class="row">'+((!p.remote&&p.workflow)?btn("saveAsPlaybook",t("存为我的模板"),"flat"):"")+(p.corePlanSummary?.time?'<time class="muted" title="'+esc(formatFullTime(p.corePlanSummary.time))+'">'+esc(formatChatTime(p.corePlanSummary.time))+'</time>':'')+'</div></div>'+
     (p.narrating?'<p class="donePending">'+(digestOptions.en?'Rewriting the plan in the new style…':'正在按新风格重写计划说明…')+'</p>':'')+
     (p.corePlanSummary&&!p.corePlanSummary.stale?'<div class="digestLead">'+prose(p.corePlanSummary.text)+'</div>':p.corePlanSummary?.stale?'<p class="donePending">'+(digestOptions.en?'Requirements changed; waiting for Core to update the plan.':'要求已变更，正在等待 Core 更新路线图。')+'</p>':'')+
     workflowMarkup({...p,graphScale:prefs.font/100,lang:prefs.language,agents})+
@@ -1304,6 +1395,7 @@ async function send(a) {
     agents = r.agents || [];
     addresses = r.addresses || [];
     localProjects = r.list;cacheRelay(r.collaboration||relayState);
+    syncTrayAndNotify(localProjects);
     config = r.config;
     choice = r.choice;
     direct = r.direct;
@@ -1538,6 +1630,170 @@ const actions = {
   openMobile:async()=>{const url=$("#mobileUrl")?.value;if(!url)return;if(desk){if(!await desk.postMessage({action:"openMobile",url}))throw Error("无法打开手机工作台");}else window.open(url,"_blank","noopener,noreferrer");},
   resetFont:async()=>{await savePrefs({font:100});await renderPreferences();},
   about, checkUpdate, userMenu, preferencesPage,
+  installUpdate:async()=>{
+    const btnEl=document.querySelector('[data-do="installUpdate"]');
+    const status=$("#aboutStatus");
+    if(btnEl)btnEl.disabled=true;
+    if(status)status.textContent=prefs.language==="en"?"Downloading and verifying SHA256…":"正在下载并校验安装包…";
+    try{
+      const res=await api({action:"installUpdate"});
+      if(res.needsNativeApply&&desk){
+        if(status)status.textContent=prefs.language==="en"?"Verified! Applying update and restarting…":"校验通过！正在自动安装并重启 Octo…";
+        await desk.postMessage({action:"applyUpdate",zipPath:res.filePath});
+      }else if(res.restarting){
+        if(status)status.textContent=res.message||"已启动安装向导。";
+      }else{
+        toast(prefs.language==="en"?"Verified update ready at "+res.filePath:"更新包已校验并下载至："+res.filePath);
+        if(status)status.textContent="已校验下载："+res.filePath;
+      }
+    }catch(e){
+      if(status)status.textContent=(prefs.language==="en"?"Update failed: ":"更新失败：")+e.message;
+      fail(e);
+    }finally{if(btnEl?.isConnected)btnEl.disabled=false;}
+  },
+  openApiSetup:async()=>{settingsTab="agents";await navigate("preferences");},
+  refreshAgentsHome:async()=>{probeStates.clear();await send({action:"get",refreshAgents:true});home();toast(agents.some(a=>a.ready)?(prefs.language==="en"?"Local AI tools detected!":"已检测到本机 AI 工具！"):(prefs.language==="en"?"No CLI tools found yet. Try configuring an API key.":"暂未检测到本机命令行，可直接配置 API Key。"));},
+  quickExample:()=>{
+    if($("#titleNew"))$("#titleNew").value=prefs.language==="en"?"Personal portfolio demo":"个人展示网站示例";
+    if($("#goal"))$("#goal").value=prefs.language==="en"?"Create a clean, responsive portfolio homepage with dark/light toggle.":"制作一个简洁、有设计感的个人作品集主页，支持深浅色切换和移动端自适应。";
+    const sel=$("#playbookSelect");if(sel&&[...sel.options].some(o=>o.value==="web-build"))sel.value="web-build";
+    $("#titleNew")?.focus();
+    toast(prefs.language==="en"?"Sample project filled. Click Create project!":"已填入示例项目，点击「创建项目」即可体验。");
+  },
+  editApiProvider:id=>{
+    const pr=apiProvidersList.find(x=>x.id===id);if(!pr)return;
+    const en=prefs.language==="en";
+    dialog('<h2>'+esc(pr.name)+'</h2><p class="muted">'+esc(en?"Stored locally with 0600 permissions. Keys are never sent to cloud or GitHub.":"密钥仅保存在本机（0600 权限），绝不会上传云端或仓库。")+'</p><label for="provBase">'+(en?"Base URL":"接口地址")+'</label><input id="provBase" type="url" value="'+esc(pr.base||"")+'" placeholder="https://api.example.com/v1"><label for="provKey">API Key</label><input id="provKey" type="password" autocomplete="off" placeholder="'+esc(pr.configured?(en?"Leave blank to keep "+pr.keyHint:"留空保留当前密钥 "+pr.keyHint):(en?"Paste your API key":"输入 API Key"))+'"><label for="provModels">'+(en?"Models (comma separated)":"可用模型（逗号分隔，可留空用默认）")+'</label><input id="provModels" value="'+esc((pr.models||[]).join(", "))+'"><label for="provDefault">'+(en?"Default model":"默认模型")+'</label><input id="provDefault" value="'+esc(pr.defaultModel||"")+'">');
+    submit=async()=>{
+      const models=$("#provModels").value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+      const r=await api({action:"saveApiProvider",provider:{id,base:$("#provBase").value.trim(),key:$("#provKey").value.trim(),models,defaultModel:$("#provDefault").value.trim()}});
+      if(r.agents)agents=r.agents;
+      apiProvidersList=r.providers||[];
+      modal.close();
+      toast(en?"API provider saved":"已保存 API 配置");
+      if(railView==="preferences")await renderRuntimeSettings();
+    };
+  },
+  testApiProvider:async id=>{
+    toast(prefs.language==="en"?"Testing API connection…":"正在测试 API 连接…");
+    const r=await api({action:"testApiProvider",providerId:id});
+    toast(r.ok?(prefs.language==="en"?"Connected! ":"连接成功！"+(r.model?" · "+r.model:"")):(r.error||"连接失败"));
+  },
+  deleteApiProvider:async id=>{
+    const r=await api({action:"deleteApiProvider",providerId:id});
+    if(r.agents)agents=r.agents;
+    toast(prefs.language==="en"?"Provider removed":"已移除该 API 配置");
+    if(railView==="preferences")await renderRuntimeSettings();
+  },
+  openMcpModal:()=>{
+    const en=prefs.language==="en";
+    dialog('<h2>'+esc(en?"Add MCP Tool":"添加外部工具（MCP）")+'</h2><p class="muted">'+esc(en?"Supports local stdio command or remote HTTP URL. Secret env values are redacted in UI.":"支持本地命令行（stdio）或远程 HTTP 服务。")+'</p><label for="mcpName">'+(en?"Name":"名称")+'</label><input id="mcpName" maxlength="60" placeholder="filesystem / search"><label for="mcpCmd">'+(en?"Command or HTTP URL":"启动命令或 HTTP 地址")+'</label><input id="mcpCmd" placeholder="npx -y @modelcontextprotocol/server-filesystem /path"><label for="mcpArgs">'+(en?"Extra args (space separated, optional)":"额外参数（空格分隔，可选）")+'</label><input id="mcpArgs" placeholder="">');
+    submit=async()=>{
+      const name=$("#mcpName").value.trim(),raw=$("#mcpCmd").value.trim();
+      if(!name||!raw)throw Error(en?"Please fill name and command/URL":"请填写名称和命令或地址");
+      const isUrl=/^https?:\/\//i.test(raw);
+      const args=$("#mcpArgs").value.trim()?$("#mcpArgs").value.trim().split(/\s+/):[];
+      await api({action:"mcpSave",server:isUrl?{name,url:raw}:{name,command:raw,args}});
+      modal.close();
+      toast(en?"MCP tool added":"已添加 MCP 工具");
+      if(railView==="preferences")await renderRuntimeSettings();
+    };
+  },
+  deleteMcp:async id=>{
+    await api({action:"mcpDelete",serverId:id});
+    toast(prefs.language==="en"?"MCP tool deleted":"已删除 MCP 工具");
+    if(railView==="preferences")await renderRuntimeSettings();
+  },
+  saveAsPlaybook:()=>{
+    if(!p?.workflow)return;
+    const en=prefs.language==="en";
+    dialog('<h2>'+esc(t("存为我的模板"))+'</h2><p class="muted">'+esc(en?"Save this project's workflow, criteria, and guidance for reuse on new projects.":"将当前项目的流程图、验收标准和推进思路保存为可复用模板。")+'</p><label for="pbName">'+(en?"Template name":"模板名称")+'</label><input id="pbName" maxlength="60" value="'+esc(p.title)+'"><label for="pbDesc">'+(en?"Short description":"一句话说明")+'</label><input id="pbDesc" maxlength="160" value="'+esc(p.description||"")+'">');
+    submit=async()=>{
+      const name=$("#pbName").value.trim();
+      if(!name)throw Error(en?"Name required":"请填写模板名称");
+      const r=await api({action:"savePlaybook",projectId:p.id,name,desc:$("#pbDesc").value.trim()});
+      playbooksList=r.playbooks||playbooksList;
+      modal.close();
+      toast(en?"Template saved":"已存为我的模板");
+    };
+  },
+  unlinkRef:async refId=>{
+    if(!p?.id)return;
+    const r=await api({action:"unlinkRef",id:p.id,refId});
+    p.linkedRefs=r.linkedRefs||[];
+    project();
+    toast(prefs.language==="en"?"Reference removed":"已移除只读引用");
+  },
+  restoreSnapshot:async snapshotId=>{
+    if(!p?.id||!snapshotId)return;
+    const msg=prefs.language==="en"?"Restore workspace files to before this step? Current files will be backed up first.":"确认恢复到这一版改动之前的文件状态？当前文件会自动先留一份备份。";
+    if(!confirm(msg))return;
+    const r=await api({action:"restoreSnapshot",id:p.id,snapshotId});
+    toast(prefs.language==="en"?"Restored previous version":"已恢复到之前版本（已自动留存备份）");
+    await send({action:"get",id:p.id});
+    return r;
+  },
+  previewFile:async filePath=>{
+    if(!p?.id||!filePath)return;
+    const data=await api({action:"previewFile",id:p.id,path:filePath});
+    $("#previewModal")?.remove();
+    const en=prefs.language==="en";
+    const dlg=document.createElement("dialog");
+    dlg.id="previewModal";
+    dlg.className="previewModal";
+    let bodyHtml="";
+    if(data.kind==="html"){
+      bodyHtml='<iframe class="previewFrame" sandbox="allow-scripts" title="'+esc(data.name)+'"></iframe>';
+    }else if(data.kind==="markdown"){
+      bodyHtml='<div class="previewProse">'+prose(data.content||"")+(data.truncated?'<p class="muted">'+esc(en?"File truncated for preview.":"文件较长，已截断显示。")+'</p>':'')+'</div>';
+    }else if(data.kind==="csv"){
+      const rows=data.rows||[];
+      bodyHtml='<div class="previewTableWrap"><table class="previewTable">'+(rows.length?'<thead><tr>'+rows[0].map(c=>'<th>'+esc(c)+'</th>').join("")+'</tr></thead><tbody>'+rows.slice(1).map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join("")+'</tr>').join("")+'</tbody>':'')+'</table>'+(data.truncated?'<p class="muted">'+esc(en?"Showing first 120 rows.":"仅预览前 120 行。")+'</p>':'')+'</div>';
+    }else if(data.kind==="image"){
+      bodyHtml='<div class="previewImageWrap"><img src="'+esc(data.dataUrl)+'" alt="'+esc(data.name)+'"></div>';
+    }else if(data.kind==="pdf"){
+      bodyHtml='<iframe class="previewFrame previewPdf" src="'+esc(data.dataUrl)+'" title="'+esc(data.name)+'"></iframe>';
+    }else if(data.kind==="code"){
+      bodyHtml='<pre class="previewCode"><code>'+esc(data.content||"")+'</code></pre>'+(data.truncated?'<p class="muted">'+esc(en?"File truncated for preview.":"文件较长，已截断显示。")+'</p>':'');
+    }else{
+      bodyHtml='<div class="previewBinary"><p>'+esc(en?"This file type can't be previewed inline.":"该文件类型暂不支持直接预览。")+'</p><button type="button" class="primary" data-preview-reveal="1">'+esc(t("在访达中打开"))+'</button></div>';
+    }
+    dlg.innerHTML='<div class="previewHeader"><div class="previewTitleWrap"><strong data-user-text>'+esc(data.name)+'</strong><small data-user-text>'+esc(data.path)+'</small></div><div class="row"><button type="button" class="flat" data-preview-reveal="1">'+esc(t("在访达中打开"))+'</button><button type="button" class="flat previewCloseBtn" aria-label="'+esc(t("关闭"))+'">×</button></div></div>'+
+      '<div class="previewBody" tabindex="0">'+bodyHtml+'</div>'+
+      '<div class="previewAnnotBar"><div class="previewSelChip" id="previewSelChip" hidden><span id="previewSelText"></span><button type="button" id="previewSelClear" aria-label="'+esc(t("清除"))+'">×</button></div><div class="previewAnnotRow"><input id="previewAnnotInput" type="text" maxlength="1000" placeholder="'+esc(en?"Leave revision feedback on this deliverable…":"对这份成果留条修改意见…")+'"><button type="button" class="primary" id="previewAnnotSend">'+esc(en?"Send feedback":"发送修改意见")+'</button></div></div>';
+    if(data.kind==="html"){
+      dlg.querySelector(".previewFrame").srcdoc=data.content||"";
+    }
+    let selectedQuote="";
+    const captureSelection=()=>{
+      try{
+        const s=window.getSelection()?.toString().trim().replace(/\s+/g," ").slice(0,220)||"";
+        if(s&&dlg.contains(window.getSelection().anchorNode)){
+          selectedQuote=s;
+          dlg.querySelector("#previewSelText").textContent="“"+(s.length>70?s.slice(0,70)+"…":s)+"”";
+          dlg.querySelector("#previewSelChip").hidden=false;
+        }
+      }catch{}
+    };
+    dlg.querySelector(".previewBody").addEventListener("mouseup",captureSelection);
+    dlg.querySelector("#previewSelClear").onclick=()=>{selectedQuote="";dlg.querySelector("#previewSelChip").hidden=true;};
+    dlg.querySelector(".previewCloseBtn").onclick=()=>dlg.close();
+    dlg.querySelectorAll("[data-preview-reveal]").forEach(el=>el.onclick=()=>actions.fileReveal(data.path));
+    const sendAnnot=async()=>{
+      const note=dlg.querySelector("#previewAnnotInput").value.trim();
+      if(!note&&!selectedQuote){dlg.querySelector("#previewAnnotInput").focus();return;}
+      const msg=(en?`Regarding deliverable "${data.name}"`:`针对成果「${data.name}」`)+(selectedQuote?(en?` (excerpt: "${selectedQuote}")`:`（引用：「${selectedQuote}」）：`):"：")+(note||(en?"Please review and refine this section.":"请帮我检查并改进这一处。"));
+      dlg.close();
+      tab="chat";project();
+      await send({action:"chat",text:msg,ask:true});
+    };
+    dlg.querySelector("#previewAnnotSend").onclick=()=>sendAnnot().catch(fail);
+    dlg.querySelector("#previewAnnotInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendAnnot().catch(fail);}});
+    dlg.addEventListener("close",()=>dlg.remove(),{once:true});
+    dlg.addEventListener("click",e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();}});
+    document.body.append(dlg);
+    dlg.showModal();
+  },
   openReleases:async()=>{const url="https://github.com/DavideLeee/Octo/releases";if(desk)await desk.postMessage({action:"openReleases"});else window.open(url,"_blank","noopener,noreferrer");},
   openWebsite:async()=>{const url="https://octodesk.cn";if(desk)await desk.postMessage({action:"openWebsite"});else window.open(url,"_blank","noopener,noreferrer");},
   runtimeFolder:async()=>{let path=desk?await desk.postMessage({action:"folder"}):prompt("Absolute folder path");if(path){runtimePrefs=(await api({action:"runtimePreferences",patch:{defaultFolder:path}})).preferences;await renderRuntimeSettings();}},
@@ -1654,7 +1910,21 @@ const actions = {
   projects:()=>navigate("projects"),
   copyRoom:async()=>{const field=$("#memberUrl");field.select();try{await navigator.clipboard.writeText(field.value);toast("已复制邀请链接");}catch{if(document.execCommand("copy"))toast("已复制邀请链接");else toast("链接已选中，按 ⌘C 复制");}},
   fileReveal:path=>desk?desk.postMessage({action:"reveal",path}):winDesktop?api({action:"revealFile",path}):toast(path),
-  projectAttach:()=>{if(!p.workspace)chooseFolder();else if(["running","queued","pausing"].includes(p.state))toast("请在暂停或完成后添加附件");else $("#projectFiles").click();},
+  projectAttach:async()=>{
+    if(!p.workspace){chooseFolder();return;}
+    if(["running","queued","pausing"].includes(p.state)){toast("请在暂停或完成后添加附件");return;}
+    if(desk){
+      const picked=await desk.postMessage({action:"pickFilesOrFolders"});
+      if(Array.isArray(picked)&&picked.length){
+        const r=await api({action:"linkPath",id:p.id,paths:picked});
+        p.linkedRefs=r.linkedRefs||p.linkedRefs;
+        project();
+        toast(prefs.language==="en"?`Linked ${r.added?.length||0} read-only reference(s)`:`已接入 ${r.added?.length||0} 项只读参考资料（零拷贝）`);
+      }
+      return;
+    }
+    $("#projectFiles").click();
+  },
   start:async()=>{await send({action:"start",fromChat:true});openDispatch();},
   dispatchLog:openDispatch,
   chatSend:async()=>{
@@ -2178,6 +2448,7 @@ const actions = {
     send({
       action: "new",
       draft:true,
+      playbookId: $("#playbookSelect")?.value || "",
       agent: $("#agent").value,
       roles:newRoles?.core.agent===$("#agent").value?newRoles:undefined,
       deep: !$("#agent").value && deep,
@@ -2364,10 +2635,42 @@ document.addEventListener("change", (e) => {
     toast("附件已保存到项目文件夹");
   })().catch(fail);
 });
+let dragDepth=0;
+document.addEventListener("dragenter",e=>{
+  if(!p||p.remote||tab!=="chat"||!e.dataTransfer?.types?.includes("Files"))return;
+  dragDepth++;
+  const ov=page.querySelector(".dropOverlay");if(ov)ov.hidden=false;
+});
+document.addEventListener("dragleave",e=>{
+  if(dragDepth>0)dragDepth--;
+  if(dragDepth===0){const ov=page.querySelector(".dropOverlay");if(ov)ov.hidden=true;}
+});
 document.addEventListener("dragover", (e) => e.preventDefault());
-document.addEventListener("drop", (e) => {
+document.addEventListener("drop", async (e) => {
   e.preventDefault();
-  if ($("#goal")) loadFiles(e.dataTransfer.files).catch(fail);
+  dragDepth=0;
+  const ov=page.querySelector(".dropOverlay");if(ov)ov.hidden=true;
+  if ($("#goal")) { loadFiles(e.dataTransfer.files).catch(fail); return; }
+  if (p && !p.remote && tab==="chat" && e.dataTransfer?.files?.length) {
+    if (!p.workspace) { chooseFolder(); return; }
+    if (["running","queued","pausing"].includes(p.state)) { toast("请在暂停或完成后添加附件"); return; }
+    try {
+      const target=p.id;
+      let attached=0,large=0;
+      for (const f of [...e.dataTransfer.files]) {
+        if (!f.size) { large++; continue; }
+        if (f.size > (native?6*1024*1024:900000)) { large++; continue; }
+        const bytes=new Uint8Array(await f.arrayBuffer());let raw="";
+        for (let i=0;i<bytes.length;i+=32768) raw+=String.fromCharCode(...bytes.subarray(i,i+32768));
+        if (p?.id!==target) return;
+        await send({action:"attachFile",name:f.name,content:btoa(raw)});
+        attached++;
+      }
+      if (attached && large) toast(`已添加 ${attached} 个附件；另有 ${large} 项为大文件/文件夹，请点左下角 + 零拷贝引用`);
+      else if (attached) toast(`已添加 ${attached} 个附件到项目文件夹`);
+      else if (large) toast("大文件或文件夹请点输入框左下角 + 以零拷贝只读引用");
+    } catch (err) { fail(err); }
+  }
 });
 document.addEventListener("input",e=>{if(e.target.id==="update")refreshComposer();});
 document.addEventListener("keydown", (e) => {

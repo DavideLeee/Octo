@@ -1,8 +1,9 @@
 import Cocoa
+import UserNotifications
 import WebKit
 
 @main
-class Desk: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
+class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
     static func main() {
         let app=NSApplication.shared
         let delegate=Desk()
@@ -15,16 +16,130 @@ class Desk: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate,
     let input = Pipe()
     var window: NSWindow!
     var web: WKWebView!
+    var statusItem: NSStatusItem?
+    var trayStatusMenuItem: NSMenuItem?
     let output=Pipe()
     let queue=DispatchQueue(label:"octo.write")
+    var allowQuit=false
+
+    func showMainWindow() {
+        if !window.isVisible { window.makeKeyAndOrderFront(nil) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps:true)
+    }
+
+    @objc func handleTrayOpen() { showMainWindow() }
+    @objc func handleTrayQuit() { allowQuit=true; NSApp.terminate(nil) }
+
+    func makeTrayIcon() -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        let img = NSImage(size: size, flipped: true) { _ in
+            let s: CGFloat = 18.0 / 64.0
+            let path = NSBezierPath()
+            path.move(to: NSPoint(x: 12*s, y: 34*s))
+            path.line(to: NSPoint(x: 12*s, y: 25*s))
+            path.curve(to: NSPoint(x: 52*s, y: 25*s), controlPoint1: NSPoint(x: 12*s, y: 0), controlPoint2: NSPoint(x: 52*s, y: 0))
+            path.line(to: NSPoint(x: 52*s, y: 34*s))
+            path.curve(to: NSPoint(x: 59*s, y: 41*s), controlPoint1: NSPoint(x: 52*s, y: 41*s), controlPoint2: NSPoint(x: 57*s, y: 41*s))
+            path.curve(to: NSPoint(x: 43*s, y: 46*s), controlPoint1: NSPoint(x: 58*s, y: 55*s), controlPoint2: NSPoint(x: 47*s, y: 50*s))
+            path.curve(to: NSPoint(x: 48*s, y: 54*s), controlPoint1: NSPoint(x: 43*s, y: 50*s), controlPoint2: NSPoint(x: 46*s, y: 52*s))
+            path.curve(to: NSPoint(x: 32*s, y: 49*s), controlPoint1: NSPoint(x: 38*s, y: 61*s), controlPoint2: NSPoint(x: 34*s, y: 53*s))
+            path.curve(to: NSPoint(x: 16*s, y: 54*s), controlPoint1: NSPoint(x: 30*s, y: 53*s), controlPoint2: NSPoint(x: 26*s, y: 61*s))
+            path.curve(to: NSPoint(x: 21*s, y: 46*s), controlPoint1: NSPoint(x: 18*s, y: 52*s), controlPoint2: NSPoint(x: 21*s, y: 50*s))
+            path.curve(to: NSPoint(x: 5*s, y: 41*s), controlPoint1: NSPoint(x: 17*s, y: 50*s), controlPoint2: NSPoint(x: 6*s, y: 55*s))
+            path.curve(to: NSPoint(x: 12*s, y: 34*s), controlPoint1: NSPoint(x: 7*s, y: 41*s), controlPoint2: NSPoint(x: 12*s, y: 41*s))
+            path.close()
+            NSColor.black.setFill()
+            path.fill()
+            NSGraphicsContext.current?.cgContext.setBlendMode(.clear)
+            NSBezierPath(ovalIn: NSRect(x: 21.8*s, y: 26.2*s, width: 6.4*s, height: 8.8*s)).fill()
+            NSBezierPath(ovalIn: NSRect(x: 35.8*s, y: 26.2*s, width: 6.4*s, height: 8.8*s)).fill()
+            return true
+        }
+        img.isTemplate = true
+        return img
+    }
+
+    func setupTray() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let btn = item.button {
+            btn.image = makeTrayIcon()
+            btn.imagePosition = .imageLeading
+            btn.toolTip = "Octo · 后台运行中"
+        }
+        let menu = NSMenu()
+        let openItem = NSMenuItem(title: "显示 Octo 窗口", action: #selector(handleTrayOpen), keyEquivalent: "")
+        openItem.target = self
+        menu.addItem(openItem)
+        let statusLine = NSMenuItem(title: "当前空闲 · 后台就绪", action: nil, keyEquivalent: "")
+        statusLine.isEnabled = false
+        menu.addItem(statusLine)
+        menu.addItem(NSMenuItem.separator())
+        let quitItem = NSMenuItem(title: "退出 Octo", action: #selector(handleTrayQuit), keyEquivalent: "q")
+        quitItem.target = self
+        menu.addItem(quitItem)
+        item.menu = menu
+        statusItem = item
+        trayStatusMenuItem = statusLine
+    }
+
+    func updateTray(running: Int, label: String) {
+        DispatchQueue.main.async {
+            if let btn = self.statusItem?.button {
+                btn.title = running > 0 ? " \(running)" : ""
+                btn.toolTip = label.isEmpty ? "Octo" : "Octo · \(label)"
+            }
+            self.trayStatusMenuItem?.title = label.isEmpty ? (running > 0 ? "运行中：\(running) 个项目" : "当前空闲 · 后台就绪") : label
+        }
+    }
+
+    func setupNotifications() {
+        guard Bundle.main.bundleIdentifier != nil else { return }
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+    }
+
+    func postNotification(title: String, body: String, projectId: String) {
+        guard Bundle.main.bundleIdentifier != nil else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        if !projectId.isEmpty { content.userInfo = ["projectId": projectId] }
+        let req = UNNotificationRequest(identifier: "octo-\(UUID().uuidString)", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(req) { _ in }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        let projectId = response.notification.request.content.userInfo["projectId"] as? String ?? ""
+        DispatchQueue.main.async {
+            self.showMainWindow()
+            if !projectId.isEmpty, let data = try? JSONSerialization.data(withJSONObject: projectId), let jsArg = String(data: data, encoding: .utf8) {
+                self.web.evaluateJavaScript("window.octoOpenProject?.(\(jsArg))")
+            }
+        }
+        completionHandler()
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let bar = NSMenu()
         NSApp.mainMenu = bar
-        for (title,items) in [("Octo",[("退出 Octo","terminate:","q")]), ("编辑",[("撤销","undo:","z"),("剪切","cut:","x"),("拷贝","copy:","c"),("粘贴","paste:","v"),("全选","selectAll:","a")])] {
+        for (title,items) in [("Octo",[("隐藏窗口","performClose:","w"),("退出 Octo","terminate:","q")]), ("编辑",[("撤销","undo:","z"),("剪切","cut:","x"),("拷贝","copy:","c"),("粘贴","paste:","v"),("全选","selectAll:","a")])] {
             let menu = NSMenu(title:title)
             bar.addItem(withTitle:title,action:nil,keyEquivalent:"").submenu=menu
             for (t,s,k) in items {menu.addItem(withTitle:t,action:Selector(s),keyEquivalent:k)}
         }
+        workspace.onTrayUpdate = { [weak self] running, label in self?.updateTray(running: running, label: label) }
+        workspace.onNotify = { [weak self] title, body, pid in self?.postNotification(title: title, body: body, projectId: pid) }
+        setupTray()
+        setupNotifications()
+
         let config=WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.userContentController.add(self,name:"printDocument")
@@ -34,6 +149,8 @@ class Desk: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate,
         web.uiDelegate=self
         web.navigationDelegate=self
         window=NSWindow(contentRect:NSMakeRect(0,0,1220,795),styleMask:[.titled,.closable,.resizable,.miniaturizable],backing:.buffered,defer:false)
+        window.delegate=self
+        window.isReleasedWhenClosed=false
         window.title="Octo"
         window.appearance=NSAppearance(named:.darkAqua)
         window.backgroundColor=NSColor(calibratedWhite:0.13,alpha:1)
@@ -74,6 +191,15 @@ class Desk: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate,
             web.loadFileURL(page,allowingReadAccessTo:page)
         } catch {NSAlert(error:error).runModal();NSApp.terminate(nil)}
     }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if allowQuit { return true }
+        sender.orderOut(nil)
+        return false
+    }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMainWindow()
+        return true
+    }
     func webView(_ webView: WKWebView, decidePolicyFor n: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy)->Void){
         let url=n.request.url
         decisionHandler(url?.isFileURL==true && url?.lastPathComponent=="desktop.html" ? .allow:.cancel)
@@ -112,6 +238,6 @@ class Desk: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate,
         let op=web.printOperation(with:NSPrintInfo.shared)
         op.runModal(for:window,delegate:nil,didRun:nil,contextInfo:nil)
     }
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {true}
-    func applicationWillTerminate(_ notification: Notification){if worker.isRunning {worker.terminate()}}
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {false}
+    func applicationWillTerminate(_ notification: Notification){allowQuit=true; if worker.isRunning {worker.terminate()}}
 }

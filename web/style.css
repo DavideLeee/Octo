@@ -2771,3 +2771,197 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
   background: rgba(214, 69, 69, .10);
   color: #b93838;
 }
+
+/* v0.9.42 — Preview modal, annotations, snapshots, onboarding, API/MCP, playbooks, linked refs */
+.updateActionsRow { gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.doneFileActions { display: flex; gap: 6px; align-items: center; flex: none; margin-left: auto; }
+.doneFileActions button { font-size: calc(12px * var(--font-scale, 1)); padding: 4px 10px; min-height: 28px; }
+.digestTokenInline {
+  font-style: normal;
+  color: var(--octo-muted);
+  font-variant-numeric: tabular-nums;
+}
+.digestTokenLine {
+  margin: 0 0 10px;
+  font-size: calc(12px * var(--font-scale, 1));
+  color: var(--octo-muted);
+  font-variant-numeric: tabular-nums;
+}
+.dispatchTokenBar {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--octo-line);
+  background: var(--octo-surface);
+  color: var(--octo-ink);
+  font-size: calc(12.5px * var(--font-scale, 1));
+  font-variant-numeric: tabular-nums;
+}
+.dispatchTokenBar.isEmpty { color: var(--octo-muted); }
+
+.snapshotFold .snapshotRow {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-top: 1px solid var(--octo-line);
+}
+.snapshotFold .snapshotRow:first-of-type { border-top: 0; }
+.snapshotFold .snapshotRow b { display: block; font-size: calc(13px * var(--font-scale, 1)); color: var(--octo-ink); }
+.snapshotFold .snapshotRow small { display: block; font-size: calc(11.5px * var(--font-scale, 1)); color: var(--octo-muted); margin-top: 2px; }
+.snapshotFold .snapshotRow button { flex: none; font-size: calc(12px * var(--font-scale, 1)); }
+
+/* Deliverable inline preview modal */
+#previewModal.previewModal {
+  width: min(1040px, 94vw);
+  height: min(86vh, 840px);
+  max-width: 96vw;
+  max-height: 90vh;
+  padding: 0;
+  border: 1px solid var(--octo-line);
+  border-radius: 16px;
+  background: var(--octo-canvas);
+  color: var(--octo-ink);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .52);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#previewModal.previewModal::backdrop { background: rgba(0, 0, 0, .58); backdrop-filter: blur(4px); }
+.previewHeader {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 18px; border-bottom: 1px solid var(--octo-line);
+  background: var(--octo-surface); flex: none;
+}
+.previewTitleWrap { min-width: 0; flex: 1; }
+.previewTitleWrap strong { display: block; font-size: calc(14px * var(--font-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.previewTitleWrap small { display: block; font-size: calc(11px * var(--font-scale, 1)); color: var(--octo-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.previewCloseBtn { font-size: 18px; line-height: 1; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; }
+.previewBody {
+  flex: 1; min-height: 0; overflow: auto; background: var(--octo-canvas);
+  display: flex; flex-direction: column;
+}
+.previewFrame { width: 100%; height: 100%; min-height: 420px; border: 0; background: #fff; flex: 1; }
+.previewProse { padding: 24px 28px; max-width: 780px; line-height: 1.75; }
+.previewTableWrap { padding: 16px 20px; overflow: auto; }
+.previewTable { width: 100%; border-collapse: collapse; font-size: calc(12.5px * var(--font-scale, 1)); font-variant-numeric: tabular-nums; }
+.previewTable th, .previewTable td { border: 1px solid var(--octo-line); padding: 7px 10px; text-align: left; white-space: nowrap; }
+.previewTable th { background: var(--octo-surface); position: sticky; top: 0; font-weight: 600; }
+.previewImageWrap { padding: 24px; display: grid; place-items: center; flex: 1; }
+.previewImageWrap img { max-width: 100%; max-height: 100%; border-radius: 10px; border: 1px solid var(--octo-line); background: var(--octo-surface); }
+.previewCode {
+  margin: 0; padding: 18px 22px; overflow: auto; flex: 1;
+  font: calc(12.5px * var(--font-scale, 1))/1.62 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--octo-ink); background: var(--octo-canvas); white-space: pre;
+}
+.previewBinary { padding: 48px 24px; text-align: center; display: grid; gap: 14px; place-items: center; color: var(--octo-muted); }
+.previewAnnotBar {
+  flex: none; padding: 10px 16px; border-top: 1px solid var(--octo-line);
+  background: var(--octo-surface); display: grid; gap: 8px;
+}
+.previewSelChip {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+  padding: 4px 10px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--octo-accent) 42%, transparent);
+  background: color-mix(in srgb, var(--octo-accent) 12%, transparent);
+  color: var(--octo-ink); font-size: calc(12px * var(--font-scale, 1));
+}
+.previewSelChip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.previewSelChip button { border: 0; background: transparent; padding: 0 2px; min-height: 0; cursor: pointer; color: var(--octo-muted); }
+.previewAnnotRow { display: flex; gap: 8px; align-items: center; }
+.previewAnnotRow input {
+  flex: 1; min-width: 0; height: 34px; padding: 0 12px;
+  border-radius: 9px; border: 1px solid var(--octo-line);
+  background: var(--octo-canvas); color: var(--octo-ink);
+  font-size: calc(13px * var(--font-scale, 1));
+}
+.previewAnnotRow button { flex: none; height: 34px; padding: 0 14px; font-size: calc(12.5px * var(--font-scale, 1)); }
+
+/* 60-second onboarding card */
+.onboardingCard {
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--octo-accent) 36%, var(--octo-line));
+  background: color-mix(in srgb, var(--octo-surface) 92%, var(--octo-accent) 8%);
+  display: grid; gap: 12px;
+}
+.onboardingHead b { display: block; font-size: calc(14px * var(--font-scale, 1)); color: var(--octo-ink); }
+.onboardingHead small { display: block; margin-top: 3px; font-size: calc(12.5px * var(--font-scale, 1)); color: var(--octo-muted); }
+.onboardingBtns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Playbook selector on New Project card */
+.playbookRowSelect { cursor: pointer; display: flex; align-items: center; }
+.playbookRowSelect select {
+  margin-left: auto;
+  min-width: 140px;
+  max-width: 240px;
+  height: 28px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--octo-muted);
+  font-family: inherit;
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 400;
+  text-align: right;
+  text-align-last: right;
+  outline: none;
+  cursor: pointer;
+}
+.playbookRowSelect select:hover { color: var(--octo-ink); }
+
+/* API Providers & MCP settings groups */
+.prefsSectionHead {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 4px 0 14px;
+  border-bottom: 1px solid var(--octo-line);
+}
+.prefsSectionHead h3 { margin: 0; font-size: calc(14px * var(--font-scale, 1)); }
+.prefsSectionHead p { margin: 4px 0 0; font-size: calc(12px * var(--font-scale, 1)); }
+.prefsSectionHead button { flex: none; }
+.apiProviderRow, .mcpRow { gap: 12px; }
+.mcpInfo { min-width: 0; flex: 1; }
+.mcpNameLine { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mcpSourceBadge {
+  font-size: calc(10.5px * var(--font-scale, 1));
+  padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--octo-line);
+  color: var(--octo-muted);
+  text-transform: lowercase;
+}
+
+/* Linked read-only reference chips & drag-drop overlay */
+.chatView { position: relative; }
+.linkedRefsStrip {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 6px 2px 8px;
+}
+.refChip {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 240px;
+  padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--octo-line);
+  background: var(--octo-canvas);
+  color: var(--octo-ink);
+  font-size: calc(11.5px * var(--font-scale, 1));
+}
+.refChipIcon { width: 13px; height: 13px; display: grid; place-items: center; opacity: .75; flex: none; }
+.refChipIcon svg { width: 13px; height: 13px; }
+.refChipName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.refChip small { color: var(--octo-muted); font-size: calc(10px * var(--font-scale, 1)); flex: none; }
+.refChipRemove {
+  border: 0; background: transparent; color: var(--octo-muted);
+  padding: 0 2px; min-height: 0; line-height: 1; cursor: pointer;
+}
+.refChipRemove:hover { color: var(--octo-ink); }
+.dropOverlay {
+  position: absolute; inset: 12px; z-index: 20;
+  border: 2px dashed var(--octo-accent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--octo-canvas) 88%, var(--octo-accent) 12%);
+  backdrop-filter: blur(4px);
+  display: grid; place-items: center;
+  color: var(--octo-ink); font-weight: 560;
+  pointer-events: none;
+}
+.dropOverlay[hidden] { display: none; }
+
+[data-theme=light] #previewModal.previewModal { box-shadow: 0 24px 64px rgba(0, 0, 0, .18); }
+[data-theme=light] .previewFrame { background: #fff; }

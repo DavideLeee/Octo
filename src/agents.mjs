@@ -433,6 +433,10 @@ export function modelIds(id) {
 }
 // Only extract whitelisted model identifiers, never print credential/config data.
 export function describeAgent(id, requested = "") {
+  if (typeof id === "string" && id.startsWith("api-")) {
+    const apiNames = { "api-deepseek": "DeepSeek API", "api-openai": "OpenAI API", "api-anthropic": "Claude API", "api-gemini": "Gemini API", "api-custom": "自定义 API" };
+    return { agent: id, agentName: apiNames[id] || id, requested: validModel(requested) ? requested : "", configured: validModel(requested) ? requested : "", provider: "api" };
+  }
   let configured="", provider="";
   if(validModel(requested)) configured=requested;
   try {
@@ -554,6 +558,32 @@ export function parseEvent(id, v, state, progress = () => {}) {
     v.session_id;
   if (typeof session === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{3,159}$/.test(session))
     state.session = session;
+  // Extract real protocol token/cache usage when reported (never fabricate).
+  const rawUsage = v.usage || v.usageMetadata || v.part?.tokens || v.message?.usage;
+  if (rawUsage && typeof rawUsage === "object") {
+    const inp = Number(rawUsage.input_tokens ?? rawUsage.input ?? rawUsage.prompt_tokens ?? rawUsage.promptTokenCount) || 0;
+    const out = Number(rawUsage.output_tokens ?? rawUsage.output ?? rawUsage.completion_tokens ?? rawUsage.candidatesTokenCount) || 0;
+    const cached = Number(
+      rawUsage.cached_input_tokens ??
+      rawUsage.cache_read_input_tokens ??
+      rawUsage.cache?.read ??
+      rawUsage.prompt_tokens_details?.cached_tokens ??
+      rawUsage.prompt_cache_hit_tokens ??
+      rawUsage.cachedContentTokenCount
+    ) || 0;
+    if (inp > 0 || out > 0) {
+      state.usage ??= { input: 0, output: 0, cached: 0 };
+      if (v.type === "turn.completed" || v.type === "step_finish" || v.type === "result" || v.type === "final") {
+        state.usage.input += inp;
+        state.usage.output += out;
+        state.usage.cached += cached;
+      } else {
+        state.usage.input = Math.max(state.usage.input, inp);
+        state.usage.output = Math.max(state.usage.output, out);
+        state.usage.cached = Math.max(state.usage.cached, cached);
+      }
+    }
+  }
   if (v.type === "error" || v.type === "turn.failed" || v.is_error || v.reason?.kind === "error")
     state.error = JSON.stringify(v).slice(0, 2000);
   if (id === "gemini" || id === "workbuddy") {
@@ -860,7 +890,7 @@ export function runAgent({ id, cwd, session, prompt, signal, progress = () => {}
         !state.text.trim()
       )
         return reject(failure(state.error || diagnostics));
-      resolve({ text: state.text.trim(), session: state.session || session, reportedModel: state.reportedModel||"" });
+      resolve({ text: state.text.trim(), session: state.session || session, reportedModel: state.reportedModel||"", ...(state.usage ? { usage: state.usage } : {}) });
     });
     child.stdin.end(id === "gemini" && !nativeGemini ? "" : prompt + "\n");
   });

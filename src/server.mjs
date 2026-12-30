@@ -5,7 +5,13 @@ import { normalizeChatStyle, chatStyleGuidance, buildNarratorPrompt, extractNarr
 import {deliverableView} from "./deliverables.mjs";
 import { collaboration } from "./collaboration.mjs";
 import { accountClient } from "./account.mjs";
-import { versionInfo, onlineVersionInfo } from "./version.mjs";
+import { versionInfo, onlineVersionInfo, downloadAndVerifyUpdate } from "./version.mjs";
+import { restoreSnapshot } from "./snapshots.mjs";
+import { listProviders, saveProvider, deleteProvider, testProvider, providerCatalogEntries, runProviderAgent } from "./providers.mjs";
+import { listPlaybooks, getPlaybook, savePlaybook, deletePlaybook } from "./playbooks.mjs";
+import { listMcpServers, saveMcpServer, toggleMcpServer, deleteMcpServer, enabledMcpSummary } from "./mcp.mjs";
+import { basename, extname, relative, isAbsolute } from "node:path";
+import { statSync, lstatSync } from "node:fs";
 import { identitySnapshot, roleIdentity, beginInvocation, finishInvocation } from "./invocations.mjs";
 import { roles, snapshot } from "./super.mjs";
 import { tmpdir } from "node:os";
@@ -129,9 +135,25 @@ export function api(dir, options = {}) {
     const root=readFileSync(buddyPref,"utf8").trim();
     if(root&&locateBuddy({extra:root}).entry)process.env.OCTO_WORKBUDDY_DIR=root;
   }catch{}
-  let allowedAgents = options.catalog || catalog();
-  const findAgentModel = options.agentModel || (options.catalog ? (agentId => { const entry = allowedAgents.find(x => x.id === agentId && x.ready); if (!entry) throw Error("没有找到可用的本地 Agent，请检查安装或更换主 Agent。"); return { agent: agentId, model: entry.name || agentId, base: "agent:" + agentId, source: "agent" }; }) : agentModel);
-  if(options.runAgent) engine.runAgent=options.runAgent;
+  const mergedCatalog = () => options.catalog ? options.catalog : [...catalog(), ...providerCatalogEntries(dir)];
+  let allowedAgents = mergedCatalog();
+  const findAgentModel = options.agentModel || ((agentId) => {
+    const entry = allowedAgents.find((x) => x.id === agentId && x.ready);
+    if (entry?.virtual) return { agent: agentId, model: entry.name || agentId, base: "api:" + agentId, source: "agent" };
+    if (options.catalog) {
+      if (!entry) throw Error("没有找到可用的本地 Agent，请检查安装或更换主 Agent。");
+      return { agent: agentId, model: entry.name || agentId, base: "agent:" + agentId, source: "agent" };
+    }
+    return agentModel(agentId);
+  });
+  if (options.runAgent) {
+    engine.runAgent = options.runAgent;
+  } else {
+    engine.runAgent = (args) => {
+      if (typeof args?.id === "string" && args.id.startsWith("api-")) return runProviderAgent(dir, args);
+      return runAgent(args);
+    };
+  }
   const conversations = new Map();
   const rooms = new Map(),
     checks = new Map();
@@ -139,7 +161,7 @@ export function api(dir, options = {}) {
   const dispatch=(a,actor=null) => {
     if(!actor && (a.refreshAgents || a.roles || a.action==="new" || a.action==="chatRole")){
       if(a.refreshAgents)refreshDiscovery();
-      allowedAgents=options.catalog||catalog();
+      allowedAgents=mergedCatalog();
     }
     if(a.action==="desktopPlatform")return {platform:process.platform,desktop:process.env.OCTO_DESKTOP==="1"};
     if(a.action==="revealFile"){
@@ -181,6 +203,162 @@ export function api(dir, options = {}) {
     }
     if (a.action === "version") return versionInfo();
     if (a.action === "checkUpdate") return onlineVersionInfo({fetcher:options.versionFetcher});
+    if (a.action === "installUpdate") {
+      return downloadAndVerifyUpdate({ fetcher: options.versionFetcher }).then((res) => {
+        if (process.platform === "win32" && res.filePath.endsWith(".exe")) {
+          import("node:child_process").then(({ spawn }) => {
+            const child = spawn(res.filePath, [], { detached: true, stdio: "ignore" });
+            child.unref();
+          });
+          return { ok: true, restarting: true, version: res.version, message: "更新包校验通过，已启动安装向导。" };
+        }
+        return { ok: true, needsNativeApply: true, filePath: res.filePath, version: res.version, sha256: res.sha256 };
+      });
+    }
+    if (a.action === "apiProviders") return { providers: listProviders(dir) };
+    if (a.action === "saveApiProvider") {
+      const provider = saveProvider(dir, a.provider || a);
+      allowedAgents = mergedCatalog();
+      return { ok: true, provider, providers: listProviders(dir), agents: allowedAgents };
+    }
+    if (a.action === "deleteApiProvider") {
+      const out = deleteProvider(dir, a.providerId || a.id);
+      allowedAgents = mergedCatalog();
+      return { ...out, agents: allowedAgents };
+    }
+    if (a.action === "testApiProvider") return testProvider(dir, a.providerId || a.id);
+    if (a.action === "listPlaybooks") return { playbooks: listPlaybooks(dir) };
+    if (a.action === "savePlaybook") {
+      const pSrc = a.projectId ? engine.items.get(a.projectId) : null;
+      const pb = savePlaybook(dir, pSrc ? {
+        name: a.name || pSrc.title,
+        desc: a.desc || pSrc.description || "",
+        guidance: a.guidance || pSrc.corePlanSummary?.text || "",
+        criteria: a.criteria || pSrc.criteria || [],
+        workflow: pSrc.workflow || null,
+      } : a);
+      return { ok: true, playbook: pb, playbooks: listPlaybooks(dir) };
+    }
+    if (a.action === "deletePlaybook") return deletePlaybook(dir, a.playbookId || a.id);
+    if (a.action === "mcpList") return { servers: listMcpServers(dir) };
+    if (a.action === "mcpSave") return saveMcpServer(dir, a.server || a);
+    if (a.action === "mcpToggle") return toggleMcpServer(dir, a.serverId || a.id, !!a.enabled);
+    if (a.action === "mcpDelete") return deleteMcpServer(dir, a.serverId || a.id);
+    if (a.action === "previewFile") {
+      const p = engine.items.get(a.id);
+      if (!p?.workspace?.folder) throw Error("找不到项目工作目录");
+      const target = String(a.path || "");
+      if (!target || !isAbsolute(target)) throw Error("文件路径无效");
+      let realRoot, realTarget, st;
+      try {
+        realRoot = realpathSync(p.workspace.folder);
+        if (lstatSync(target).isSymbolicLink()) throw Error("不允许预览外部链接");
+        realTarget = realpathSync(target);
+        const rel = relative(realRoot, realTarget);
+        if (!rel || /^\.\.(?:[\\/]|$)/.test(rel) || isAbsolute(rel)) throw Error("仅允许预览项目目录内的文件");
+        st = statSync(realTarget);
+        if (!st.isFile()) throw Error("只能预览文件");
+      } catch (err) {
+        throw Error(err.message && /链接|目录|文件/.test(err.message) ? err.message : "找不到该文件或无权限读取");
+      }
+      const name = basename(realTarget);
+      const ext = extname(name).toLowerCase();
+      if ([".html", ".htm"].includes(ext)) {
+        if (st.size > 2 * 1024 * 1024) throw Error("HTML 文件过大，请用浏览器打开。");
+        return { kind: "html", name, path: realTarget, content: readFileSync(realTarget, "utf8") };
+      }
+      if ([".md", ".markdown"].includes(ext)) {
+        const buf = readFileSync(realTarget);
+        const truncated = buf.length > 512 * 1024;
+        return { kind: "markdown", name, path: realTarget, content: buf.subarray(0, 512 * 1024).toString("utf8"), truncated };
+      }
+      if ([".csv", ".tsv"].includes(ext)) {
+        const sep = ext === ".tsv" ? "\t" : ",";
+        const raw = readFileSync(realTarget).subarray(0, 512 * 1024).toString("utf8");
+        const lines = raw.split(/\r?\n/).filter((l) => l.length);
+        const parseLine = (line) => {
+          if (sep === "\t") return line.split("\t");
+          const out = []; let cur = ""; let q = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+            else if (ch === "," && !q) { out.push(cur); cur = ""; }
+            else cur += ch;
+          }
+          out.push(cur);
+          return out;
+        };
+        const rows = lines.slice(0, 120).map(parseLine);
+        return { kind: "csv", name, path: realTarget, rows, truncated: lines.length > 120 };
+      }
+      const imgMime = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml" };
+      if (imgMime[ext]) {
+        if (st.size > 8 * 1024 * 1024) throw Error("图片超过 8 MB，请在访达中打开查看。");
+        return { kind: "image", name, path: realTarget, mime: imgMime[ext], dataUrl: "data:" + imgMime[ext] + ";base64," + readFileSync(realTarget).toString("base64") };
+      }
+      if (ext === ".pdf") {
+        if (st.size > 8 * 1024 * 1024) return { kind: "binary", name, path: realTarget, size: st.size };
+        return { kind: "pdf", name, path: realTarget, size: st.size, dataUrl: "data:application/pdf;base64," + readFileSync(realTarget).toString("base64") };
+      }
+      if ([".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".py", ".json", ".css", ".txt", ".yml", ".yaml", ".r", ".sql", ".sh", ".toml", ".xml", ".log"].includes(ext) || st.size < 256 * 1024) {
+        const buf = readFileSync(realTarget);
+        const sample = buf.subarray(0, 2048);
+        if (sample.includes(0)) return { kind: "binary", name, path: realTarget, size: st.size };
+        const truncated = buf.length > 512 * 1024;
+        return { kind: "code", name, path: realTarget, content: buf.subarray(0, 512 * 1024).toString("utf8"), truncated };
+      }
+      return { kind: "binary", name, path: realTarget, size: st.size };
+    }
+    if (a.action === "restoreSnapshot") {
+      const p = engine.items.get(a.id);
+      if (!p?.workspace?.folder) throw Error("找不到项目工作目录");
+      if (engine.running.has(p.id) || engine.queue.has(p.id) || ["running", "pausing", "queued"].includes(p.state)) {
+        throw Error("请先暂停项目，再恢复历史版本。");
+      }
+      const res = restoreSnapshot(p.workspace.folder, a.snapshotId);
+      if (res.backup) p.snapshots = [...(p.snapshots || []).slice(-11), { id: res.backup.id, time: res.backup.time, title: res.backup.title, fileCount: res.backup.fileCount }];
+      if (p.coreSummary) p.coreSummary.stale = true;
+      p.events.push({ time: Date.now(), text: "已恢复到「" + res.title + "」之前的版本（恢复 " + res.restoredCount + " 个文件，移除新增 " + res.removedCount + " 个文件）。", type: "status" });
+      engine.save(p);
+      return { ok: true, result: res, project: p };
+    }
+    if (a.action === "linkPath") {
+      const p = engine.items.get(a.id);
+      if (!p) throw Error("找不到项目");
+      const rawPaths = Array.isArray(a.paths) ? a.paths : [a.path];
+      p.linkedRefs ??= [];
+      const existing = new Set(p.linkedRefs.map((x) => x.path));
+      const added = [];
+      for (const rp of rawPaths.slice(0, 20)) {
+        if (typeof rp !== "string" || !isAbsolute(rp)) continue;
+        try {
+          const real = realpathSync(rp);
+          if (existing.has(real)) continue;
+          const st = statSync(real);
+          const ref = {
+            id: randomBytes(5).toString("hex"),
+            name: basename(real),
+            path: real,
+            kind: st.isDirectory() ? "dir" : "file",
+            size: st.isFile() ? st.size : 0,
+            addedAt: Date.now(),
+          };
+          p.linkedRefs.push(ref);
+          existing.add(real);
+          added.push(ref);
+        } catch {}
+      }
+      p.linkedRefs = p.linkedRefs.slice(-30);
+      engine.save(p);
+      return { ok: true, added, linkedRefs: p.linkedRefs };
+    }
+    if (a.action === "unlinkRef") {
+      const p = engine.items.get(a.id);
+      if (!p) throw Error("找不到项目");
+      p.linkedRefs = (p.linkedRefs || []).filter((x) => x.id !== a.refId && x.path !== a.path);
+      engine.save(p);
+      return { ok: true, linkedRefs: p.linkedRefs };
+    }
     if (a.action === "layout") {
       const path=join(dir,".layout");
       if(Object.hasOwn(a,"width")){
@@ -193,14 +371,14 @@ export function api(dir, options = {}) {
       try{const {width}=JSON.parse(readFileSync(path,"utf8"));return {width:Number.isInteger(width)&&width>=170&&width<=520?width:null};}catch{return {width:null};}
     }
     if(a.action==="runtimePreferences"){
-      if(a.patch){const patch={...a.patch};if(Object.hasOwn(patch,"defaultAgent")&&patch.defaultAgent!==runtime.defaultAgent&&!Object.hasOwn(patch,"defaultModel"))patch.defaultModel="";const chosen=patch.defaultAgent??runtime.defaultAgent;if(patch.defaultModel&&!catalog().find(x=>x.id===chosen&&x.ready)?.models?.includes(patch.defaultModel))throw Error("请选择已发现的默认模型");runtime=saveRuntime(dir,runtime,patch);engine.maxProjects=runtime.maxProjects;engine.keepAwake=runtime.keepAwake;engine.updateKeepAwake?.();engine.drain();}
+      if(a.patch){const patch={...a.patch};if(Object.hasOwn(patch,"defaultAgent")&&patch.defaultAgent!==runtime.defaultAgent&&!Object.hasOwn(patch,"defaultModel"))patch.defaultModel="";const chosen=patch.defaultAgent??runtime.defaultAgent;if(patch.defaultModel&&!mergedCatalog().find(x=>x.id===chosen&&x.ready)?.models?.includes(patch.defaultModel))throw Error("请选择已发现的默认模型");runtime=saveRuntime(dir,runtime,patch);engine.maxProjects=runtime.maxProjects;engine.keepAwake=runtime.keepAwake;engine.updateKeepAwake?.();engine.drain();}
       return {preferences:runtime};
     }
     if(a.action==="preferencesUI"){
       const path=join(dir,".preferences");
-      let prefs={language:"zh",theme:"dark",font:100,name:"",timezone:"auto"};
+      let prefs={language:"zh",theme:"dark",font:100,name:"",timezone:"auto",notifications:true};
       const validTz=v=>{if(v==="auto")return true;if(typeof v!=="string"||!v||v.length>64)return false;try{new Intl.DateTimeFormat("en-US",{timeZone:v});return true;}catch{return false;}};
-      try{const saved=JSON.parse(readFileSync(path,"utf8"));if(["zh","en"].includes(saved.language))prefs.language=saved.language;if(["dark","light"].includes(saved.theme))prefs.theme=saved.theme;if(Number.isInteger(saved.font)&&saved.font>=75&&saved.font<=155&&saved.font%5===0)prefs.font=saved.font;if(typeof saved.name==="string")prefs.name=saved.name.slice(0,40);if(validTz(saved.timezone))prefs.timezone=saved.timezone;}catch{}
+      try{const saved=JSON.parse(readFileSync(path,"utf8"));if(["zh","en"].includes(saved.language))prefs.language=saved.language;if(["dark","light"].includes(saved.theme))prefs.theme=saved.theme;if(Number.isInteger(saved.font)&&saved.font>=75&&saved.font<=155&&saved.font%5===0)prefs.font=saved.font;if(typeof saved.name==="string")prefs.name=saved.name.slice(0,40);if(validTz(saved.timezone))prefs.timezone=saved.timezone;if(typeof saved.notifications==="boolean")prefs.notifications=saved.notifications;}catch{}
       if(a.patch){
         const x=a.patch;
         if(Object.hasOwn(x,"language")){if(!["zh","en"].includes(x.language))throw Error("无效的语言");prefs.language=x.language;}
@@ -208,6 +386,7 @@ export function api(dir, options = {}) {
         if(Object.hasOwn(x,"font")){if(!(Number.isInteger(x.font)&&x.font>=75&&x.font<=155&&x.font%5===0))throw Error("无效的字号");prefs.font=x.font;}
         if(Object.hasOwn(x,"name")){if(typeof x.name!=="string"||x.name.length>40)throw Error("无效的用户名");prefs.name=x.name.trim();}
         if(Object.hasOwn(x,"timezone")){if(!validTz(x.timezone))throw Error("无效的时区");prefs.timezone=x.timezone;}
+        if(Object.hasOwn(x,"notifications")){if(typeof x.notifications!=="boolean")throw Error("无效的通知设置");prefs.notifications=x.notifications;}
         writeFileSync(path+".tmp",JSON.stringify(prefs),{mode:0o600});renameSync(path+".tmp",path);
       }
       return {preferences:prefs};
@@ -276,7 +455,7 @@ export function api(dir, options = {}) {
       return {path,html};
     }
     if (a.action === "checkAgent") {
-      const m = agentModel(a.agent);
+      const m = findAgentModel(a.agent);
       if (a.start && !checks.get(a.agent)?.busy) {
         const cwd = realpathSync(mkdtempSync(join(tmpdir(), "octo-check-")));
         const signal = AbortSignal.timeout(65000);
@@ -285,11 +464,12 @@ export function api(dir, options = {}) {
         const token = randomBytes(4).toString("hex");
         Promise.resolve()
           .then(() =>
-            runAgent({
+            engine.runAgent({
               id: m.agent,
               cwd,
               prompt: "只回复以下字符串，倒序排列每个字符，不要解释：" + token,
               signal,
+              readOnly: true,
               progress: (t) => (test.text = t),
             }),
           )
@@ -516,7 +696,17 @@ export function api(dir, options = {}) {
         }
         engine.save(item);
       }
-    } else if (a.action === "new") item = engine.create(a, active);
+    } else if (a.action === "new") {
+      item = engine.create(a, active);
+      if (a.playbookId) {
+        const pb = getPlaybook(dir, a.playbookId);
+        if (pb) {
+          item.playbook = { id: pb.id, name: pb.name, guidance: pb.guidance, criteria: pb.criteria || [] };
+          if (!item.criteria?.length && pb.criteria?.length) item.criteria = [...pb.criteria];
+          engine.save(item);
+        }
+      }
+    }
     else if (!["get", "config"].includes(a.action)) {
       const prev = engine.items.get(a.id);
       const prevStyle = a.action === "projectSettings" && a.chatStyle ? JSON.stringify(prev?.chatStyle || null) : null;
@@ -599,9 +789,11 @@ export function api(dir, options = {}) {
       };
     }
     const publicInfo = (m) => (m ? { base: m.base, model: m.model } : null);
+    const mcpList = (() => { try { return enabledMcpSummary(dir); } catch { return []; } })();
     return {
       project,
       agents: allowedAgents,
+      mcpEnabled: mcpList.length,
       addresses: item ? (options.roomAddresses || lanAddresses)() : [],
       list,
       collaboration:collab?.list(),

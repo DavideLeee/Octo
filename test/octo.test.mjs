@@ -1043,9 +1043,9 @@ test("Chat Agent · local record has distinct timing and no invented tool activi
 
 test("desktop preferences are durable and validated",t=>{
   const root=dir(t),a=api(root);
-  assert.deepEqual(a({action:"preferencesUI"}).preferences,{language:"zh",theme:"dark",font:100,name:"",timezone:"auto"});
+  assert.deepEqual(a({action:"preferencesUI"}).preferences,{language:"zh",theme:"dark",font:100,name:"",timezone:"auto",notifications:true});
   a({action:"preferencesUI",patch:{language:"en",theme:"light",font:120,name:"Local tester"}});
-  assert.deepEqual(api(root)({action:"preferencesUI"}).preferences,{language:"en",theme:"light",font:120,name:"Local tester",timezone:"auto"});
+  assert.deepEqual(api(root)({action:"preferencesUI"}).preferences,{language:"en",theme:"light",font:120,name:"Local tester",timezone:"auto",notifications:true});
   assert.throws(()=>a({action:"preferencesUI",patch:{theme:"bad"}}));
   a({action:"preferencesUI",patch:{timezone:"America/New_York"}});
   assert.equal(api(root)({action:"preferencesUI"}).preferences.timezone,"America/New_York");

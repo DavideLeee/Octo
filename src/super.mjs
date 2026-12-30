@@ -7,6 +7,7 @@ import { catalog, classifyError, effortArgs } from "./agents.mjs";
 import {structuredPlanInstructions} from "./core-plan.mjs";
 import {normalizeWorkflow,normalizeOverview,checkedArtifacts,taskNode,progress} from "./workflow.mjs";
 import {findHtmlEntry,previewImagePaths,compactPreview,pickHtmlDir} from "./web-preview.mjs";
+import {captureSnapshot} from "./snapshots.mjs";
 
 const clip = (v,n=1800) => String(v ?? "").trim().slice(0,n);
 const now = () => Date.now();
@@ -117,8 +118,10 @@ export function snapshot(p) {
     webPreview:p.delivery?.webPreview||p.webPreview||null,
     memory:p.coreMemory||"",
     memoryLog:(p.memoryLog||[]).slice(-16),
+    playbook:p.playbook||null,
     status:p.state,
     materials:[...(p.attachments||[]).map(f=>f.name),...(p.sources||[]).map(f=>f.name),...(p.notes?["输入说明.txt"]:[]),...(p.csv?["输入数据.csv"]:[])],
+    linkedReferences:(p.linkedRefs||[]).map(x=>({name:x.name,path:x.path,kind:x.kind,note:"只读参考资料，严禁修改原位置文件"})),
   };
 }
 function audit(p, text, type="note") {
@@ -334,6 +337,10 @@ export async function superStep(e,p,s,signal) {
       const nodeIds=p.assignment.tasks?.map(x=>x.nodeId)||[p.assignment.nodeId].filter(Boolean);
       const artifacts=checkedArtifacts(o.artifacts,pending.files);
       recordDecision();coreRow.files=deliveryNames(pending.files);
+      try{
+        const snap=captureSnapshot(p.workspace?.folder,p.assignment.request,pending.files);
+        if(snap){p.snapshots=[...(p.snapshots||[]).slice(-11),{id:snap.id,time:snap.time,title:snap.title,fileCount:snap.fileCount}];}
+      }catch{}
       (p.accepted??=[]).push({id:randomUUID(),time:now(),task:p.assignment.request,nodeIds,summary:pending.summary,files:pending.files,reason,artifacts,coreSummary:clip(o.doneSummary,4000)||reason});
       for(const nodeId of nodeIds)progress(p,nodeId,{state:"accepted",reason,files:pending.files.length});
       updateDecisionGates(p,nodeIds,"passed",reason);
@@ -400,7 +407,7 @@ export async function superStep(e,p,s,signal) {
         const h=r.helpers[chosen.index];
         dispatchRow.selected=h.agent;dispatchRow.reason=clip(chosen.reason,320);
         result.agent=h.agent;result.model=h.model;progress(p,task.nodeId,{state:"running",role:task.role,agent:h.agent,model:h.model});
-        const cwd=folder(p,"交付");let identity;const subImages=previewImagePaths(p.webPreview,2);const report=await callJson(e,p,"sub",h,"你是一次性临时帮手，承担指定业务角色。只写当前独立交付目录；其他项目目录只读，不调用其他 Agent。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。返回 JSON {summary:实际成果、证据和不足}。",{task,brief:chosen.brief,feedback:prior?.feedback,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.path),...(p.sources||[]).map(f=>join(p.workspace.root,f.name))]},signal,cwd,false,row=>identity=row,subImages);
+        const cwd=folder(p,"交付");let identity;const subImages=previewImagePaths(p.webPreview,2);const report=await callJson(e,p,"sub",h,"你是一次性临时帮手，承担指定业务角色。只写当前独立交付目录；其他项目目录与 linkedReferences 中的外部参考资料均只读，严禁修改原位置文件，不调用其他 Agent。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。返回 JSON {summary:实际成果、证据和不足}。",{task,brief:chosen.brief,feedback:prior?.feedback,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.name?f.path:f),...(p.sources||[]).map(f=>join(p.workspace.root,f.name))],linkedReferences:(p.linkedRefs||[]).map(x=>({name:x.name,path:x.path,kind:x.kind}))},signal,cwd,false,row=>identity=row,subImages);
         result.summary=clip(report.summary,2400);if(!result.summary)throw invalidOutcome(identity,"没有有效交付摘要");
         writeFileSync(join(cwd,"Octo-交付摘要-"+randomUUID().slice(0,8)+".md"),result.summary,{flag:"wx",mode:0o600});
         if (findHtmlEntry(cwd)) {
@@ -451,7 +458,7 @@ export async function superStep(e,p,s,signal) {
     let report,identity;
     const subImages=previewImagePaths(p.webPreview,2);
     try {
-      report=await callJson(e,p,"sub",h,"你是一次性临时帮手。完成任务并将文件写在当前独立交付目录，勿修改其他目录。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。请返回 JSON {summary:简洁成果及证据和未解决问题}，不要编造结果。",{request:a.request,role:a.role,brief:h.brief,feedback:prior?.feedback,priorFiles:prior?.files,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.path),...(p.sources||[]).map(f=>join(p.workspace.root,f.name)),...(p.notes?[join(root,"输入说明.txt")]:[]),...(p.csv?[join(root,"输入数据.csv")]:[])]},signal,cwd,false,row=>identity=row,subImages);
+      report=await callJson(e,p,"sub",h,"你是一次性临时帮手。完成任务并将文件写在当前独立交付目录，勿修改其他目录或 linkedReferences 中的外部参考资料。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。请返回 JSON {summary:简洁成果及证据和未解决问题}，不要编造结果。",{request:a.request,role:a.role,brief:h.brief,feedback:prior?.feedback,priorFiles:prior?.files,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.path),...(p.sources||[]).map(f=>join(p.workspace.root,f.name)),...(p.notes?[join(root,"输入说明.txt")]:[]),...(p.csv?[join(root,"输入数据.csv")]:[])],linkedReferences:(p.linkedRefs||[]).map(x=>({name:x.name,path:x.path,kind:x.kind}))},signal,cwd,false,row=>identity=row,subImages);
     } catch(error) {
       signal.throwIfAborted();
       const kind=errorKind(error);

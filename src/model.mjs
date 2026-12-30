@@ -17,21 +17,22 @@ export function configure({ base, model, key }) {
   };
 }
 
-export async function complete(cfg, system, context, signal, onModel) {
+export async function complete(cfg, system, context, signal, onModel, onUsage) {
+  const userContent = typeof context === "string" ? context : JSON.stringify(context);
   const r = await fetch(cfg.base + "/chat/completions", {
     method: "POST",
     redirect: "error",
     signal: AbortSignal.any([signal, AbortSignal.timeout(150000)]),
     headers: {
       "Content-Type": "application/json",
-      "User-Agent": "Octo-Desktop/0.8.9",
+      "User-Agent": "Octo-Desktop/0.9.42",
       ...(cfg.key ? { Authorization: "Bearer " + cfg.key } : {}),
     },
     body: JSON.stringify({
       model: cfg.model,
       messages: [
         { role: "system", content: system },
-        { role: "user", content: JSON.stringify(context) },
+        { role: "user", content: userContent },
       ],
       max_tokens: 8192,
     }),
@@ -46,7 +47,14 @@ export async function complete(cfg, system, context, signal, onModel) {
   if (v.choices?.[0]?.finish_reason === "length")
     throw Error("模型输出达到上限。本步未完成，请缩小任务范围再试。");
   if (typeof text !== "string" || !text.trim()) throw Error("模型没有返回可用正文");
-  if(typeof v.model==="string")onModel?.(v.model);
+  if (typeof v.model === "string") onModel?.(v.model);
+  const u = v.usage;
+  if (u && typeof u === "object") {
+    const input = Number(u.prompt_tokens ?? u.input_tokens) || 0;
+    const output = Number(u.completion_tokens ?? u.output_tokens) || 0;
+    const cached = Number(u.prompt_tokens_details?.cached_tokens ?? u.prompt_cache_hit_tokens ?? u.cached_tokens) || 0;
+    if (input > 0 || output > 0) onUsage?.({ input, output, cached });
+  }
   return text.trim().slice(0, 16000);
 }
 

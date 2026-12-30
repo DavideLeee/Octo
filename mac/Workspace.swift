@@ -5,6 +5,8 @@ import WebKit
 
 final class Workspace: NSObject, WKScriptMessageHandlerWithReply {
     var root: URL?
+    var onTrayUpdate: ((Int, String) -> Void)?
+    var onNotify: ((String, String, String) -> Void)?
     private var keyQuery: [String: Any] {
         [kSecClass as String:kSecClassGenericPassword,
          kSecAttrService as String:"local.octodesk.Octo.direct",
@@ -120,6 +122,68 @@ final class Workspace: NSObject, WKScriptMessageHandlerWithReply {
             let url=URL(fileURLWithPath:path)
             NSWorkspace.shared.activateFileViewerSelecting([url])
             reply(true,nil)
+        case "trayStatus":
+            let running = Int(params["running"] ?? "0") ?? 0
+            let label = params["label"] ?? ""
+            onTrayUpdate?(running, label)
+            reply(true, nil)
+        case "notify":
+            let title = params["title"] ?? "Octo"
+            let body = params["body"] ?? ""
+            let projectId = params["projectId"] ?? ""
+            onNotify?(title, body, projectId)
+            reply(true, nil)
+        case "pickFilesOrFolders":
+            guard let window=message.webView?.window else{reply(nil,"窗口未就绪");return}
+            let picker=NSOpenPanel()
+            picker.canChooseFiles=true
+            picker.canChooseDirectories=true
+            picker.allowsMultipleSelection=true
+            picker.prompt="接入到项目"
+            picker.message="小文件自动附入项目，大文件与文件夹以零拷贝方式只读引用。"
+            picker.directoryURL=root
+            picker.beginSheetModal(for:window){response in
+                if response == .OK {
+                    reply(picker.urls.map{$0.resolvingSymlinksInPath().path},nil)
+                } else {reply([],nil)}
+            }
+        case "applyUpdate":
+            let zipPath = params["zipPath"] ?? ""
+            let fm = FileManager.default
+            guard zipPath.hasSuffix(".zip"), fm.fileExists(atPath: zipPath),
+                  (zipPath.hasPrefix(NSTemporaryDirectory()) || zipPath.hasPrefix("/tmp/") || zipPath.hasPrefix("/private/tmp/") || zipPath.hasPrefix("/var/folders/") || zipPath.hasPrefix("/private/var/folders/")) else {
+                reply(nil, "无效的更新包路径"); return
+            }
+            let currentApp = Bundle.main.bundleURL.path
+            guard currentApp.hasSuffix(".app") else { reply(nil, "仅支持已打包的桌面应用自动更新"); return }
+            let parentDir = Bundle.main.bundleURL.deletingLastPathComponent().path
+            if !fm.isWritableFile(atPath: parentDir) {
+                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: zipPath)])
+                reply(nil, "当前安装目录不可直接覆盖，已在访达中定位更新包，请手动解压覆盖。"); return
+            }
+            let stageDir = NSTemporaryDirectory() + "octo-update-stage-\(UUID().uuidString)"
+            let unzip = Process()
+            unzip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            unzip.arguments = ["-xk", zipPath, stageDir]
+            do {
+                try unzip.run(); unzip.waitUntilExit()
+                let stagedApp = stageDir + "/Octo.app"
+                guard unzip.terminationStatus == 0, fm.fileExists(atPath: stagedApp + "/Contents/MacOS/Octo") else {
+                    try? fm.removeItem(atPath: stageDir)
+                    reply(nil, "更新包解压失败"); return
+                }
+                let q: (String) -> String = { "'" + $0.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+                let script = "sleep 0.9 && rm -rf \(q(currentApp)) && /usr/bin/ditto \(q(stagedApp)) \(q(currentApp)) && rm -rf \(q(stageDir)) && rm -f \(q(zipPath)) && /usr/bin/open \(q(currentApp))"
+                let helper = Process()
+                helper.executableURL = URL(fileURLWithPath: "/bin/sh")
+                helper.arguments = ["-c", script]
+                try helper.run()
+                reply(true, nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { NSApp.terminate(nil) }
+            } catch {
+                try? fm.removeItem(atPath: stageDir)
+                reply(nil, "自动安装失败：\(error.localizedDescription)")
+            }
         case "forget":
             let status=SecItemDelete(keyQuery as CFDictionary)
             if status==errSecSuccess || status==errSecItemNotFound {reply(true,nil)}else{reply(nil,"钥匙串删除失败")}
