@@ -6,7 +6,7 @@
   <title>使用文档 · Octo</title>
   <meta name="description" content="Octo 安装指南、本地 Agent 接入、Done/Chat/Plan 工作流、跨网络协同、手机远程控制与长周期运行说明。">
   <link rel="icon" type="image/svg+xml" href="/octo.svg">
-  <link rel="stylesheet" href="/style.css?v=tide34">
+  <link rel="stylesheet" href="/style.css?v=tide35">
 </head>
 <body>
   <header class="topbar">
@@ -91,12 +91,13 @@
           <h2 id="workflow"><span class="zh">3. Done · Chat · Plan</span><span class="en">3. Done · Chat · Plan</span></h2>
           <p><span class="zh">新建项目只需填写名称、确认角色配置并选择本地工作文件夹。Octo 会为你创建独立的项目子目录，不会擅自读取目录中的其他私人文件。</span><span class="en">Create a project by choosing a name, Agent roles, and a local folder. Octo creates a dedicated subfolder and never reads unrelated files automatically.</span></p>
           <ul>
-            <li><strong>Chat（现在）：</strong><span class="zh">立项前与 Octo 讨论想法；启动后可随时询问进度、查看回复所使用的实际 Agent/模型和耗时。普通聊天绝不打断 Core 正在执行的任务。</span><span class="en">Discuss requirements before starting; afterward ask about status, check actual Agent/model identity and timing. Normal chat never interrupts Core.</span></li>
-            <li><strong>Done</strong> <span class="zh">先看最近三条进展、协助者和时间。百分比按已验收的计划任务数计算，返工不会重复累计。它不代表剩余工时。点重点文件可以定位，展开后查看全部记录。</span><span class="en">See the latest three updates, helpers and timestamps. Progress counts distinct accepted tasks, not time or retries. Expand for all files and records.</span></li>
-            <li><strong>Plan</strong> <span class="zh">先看当前任务、下一步和卡在哪里。展开完整路线，查看并行任务、验收条件和最多返工几轮。</span><span class="en">Scan the next steps and blockers. Expand for parallel tasks, review criteria and retry limits.</span></li>
+            <li><strong>Chat（现在）：</strong><span class="zh">你与项目唯一的交流窗口。立项前讨论想法；启动后随时询问进度，普通聊天绝不打断 Core；发送 <code>/</code> 斜杠指令时由 Chat Agent 立刻转达给 Core 并在对话中反馈确认，待 Core 采纳后再次回执。</span><span class="en">Your sole interface to the project. Discuss goals before starting and ask about progress anytime without interrupting Core. Slash commands are relayed to Core by Chat Agent with immediate confirmation and a follow-up once adopted.</span></li>
+            <li><strong>Done：</strong><span class="zh">先看最近三条进展、协助者与时间戳，点击卡片可展开全文，右上角一键查看「项目调度记录」。百分比按已验收的计划任务数计算，返工不会重复累计。点重点文件可以直接定位。</span><span class="en">See the latest updates, helpers and timestamps. Click any card to expand, or open Project activity in one click. Progress counts distinct accepted tasks, not time or retries.</span></li>
+            <li><strong>Plan：</strong><span class="zh">打开即在顶部直接展示实时交互式执行路线图，每个节点清晰标出负责角色以及 Dispatcher 分配的具体帮手与大模型（例如 <code>Codex · GPT-6.3-Astra</code>），点击节点可展开验收条件与返工轨迹，文字细则折叠在下方。</span><span class="en">Opens directly to the live interactive workflow graph at the top, showing each node's role alongside its actual helper harness and model. Click any node for acceptance criteria and rework history; verbose details stay folded below.</span></li>
           </ul>
 
-          <h2 id="commands"><span class="zh">4. 斜杠指令</span><span class="en">4. Slash Commands</span></h2>
+          <h2 id="commands"><span class="zh">4. 斜杠指令（经 Chat Agent 转达给 Core）</span><span class="en">4. Slash Commands (Relayed by Chat Agent to Core)</span></h2>
+          <p><span class="zh">你不会直接打断正在运行的 Core Agent：所有斜杠指令都发给 Chat Agent，由 Chat 负责转达给 Core 并立即在聊天框回复确认。</span><span class="en">You never interrupt a running Core Agent directly: every slash command goes through Chat Agent, which relays it to Core and immediately confirms receipt in Chat.</span></p>
           <table>
             <thead>
               <tr><th><span class="zh">指令</span><span class="en">Command</span></th><th><span class="zh">作用</span><span class="en">Effect</span></th></tr>

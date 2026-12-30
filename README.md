@@ -54,9 +54,9 @@ Every accepted task shows up as a card with **who did it, when, and whether Core
 <tr>
 <td width="50%" valign="middle">
 
-### Plan — read the road ahead
+### Plan — live route front and center
 
-A short, plain-English note on what happens next, followed by the next few tasks with their owner role, acceptance criteria and retry limits. No jargon unless you ask for it.
+Opening Plan puts Core's live interactive workflow graph right at the top: parallel branches, review gates, conditional paths and **bounded rework loops**, with every node displaying both its role and the actual helper harness & model (e.g. `Codex · GPT-6.3-Astra`). Detailed notes and acceptance criteria stay neatly folded underneath.
 
 [Docs →](https://octodesk.cn/docs#workflow)
 
@@ -92,9 +92,9 @@ Project activity shows each decision as it happened — Core asked for a task, D
 <tr>
 <td width="50%" valign="middle">
 
-### Chat that never interrupts
+### Chat that never interrupts — and relays your commands
 
-A separate Chat agent answers questions about progress, in the style you choose. Ordinary chat never touches the running job; `/steer` queues a change of direction for after the current step, and `/stop`, `/restart` and `/end` are always one slash away. Every reply shows which agent and model actually answered.
+Chat Agent is your sole conversation window. Ordinary chat answers questions in your chosen tone and never interrupts Core; when you send `/start`, `/steer`, `/stop`, `/restart` or `/end`, Chat Agent relays the command to Core, immediately confirms receipt in Chat, and follows up once Core adopts your changes. Every reply shows which agent and model actually answered.
 
 </td>
 <td width="50%">
@@ -106,7 +106,7 @@ A separate Chat agent answers questions about progress, in the style you choose.
 
 ### Bring your own agents
 
-Octo runs on top of the harnesses already installed and signed in on your machine. Pick a harness on the left, a model on the right, and a reasoning effort that matches what that model actually supports. Octo never copies your API keys.
+Octo runs on top of the harnesses already installed and signed in on your machine. Pick a harness on the left, a model on the right, and a reasoning effort that matches what that model actually supports — and pick **multiple models per harness** for Sub Agents so Dispatcher can route across them. Octo never copies your API keys.
 
 [Supported harnesses →](https://octodesk.cn/docs#harnesses)
 
@@ -131,25 +131,25 @@ Octo runs on top of the harnesses already installed and signed in on your machin
 
 ```mermaid
 flowchart LR
-    You([You]) -- goal / steer --> Chat[Chat Agent]
-    You -- /start --> Core
-    Chat -. explains progress .-> You
-    Core[Core Agent<br/>owns the project] -- task + criteria --> Dispatcher[Dispatcher<br/>picks helper & model]
+    You([You]) -- chat & /commands --> Chat[Chat Agent<br/>sole human interface]
+    Chat -. explains progress & confirms relay .-> You
+    Chat -- relays /start · /steer · /stop --> Core[Core Agent<br/>owns the project]
+    Core -- task + criteria --> Dispatcher[Dispatcher<br/>picks helper & model]
     Dispatcher --> H1[Helper · Codex]
     Dispatcher --> H2[Helper · Gemini]
     Dispatcher --> H3[Helper · DeepSeek]
     H1 & H2 & H3 -- deliverables + evidence --> Core
     Core -- accept --> Done[(Done)]
     Core -- send back --> Dispatcher
-    Core -- next steps --> Plan[(Plan)]
+    Core -- live route --> Plan[(Plan)]
 ```
 
 | Role | What it does | Lifetime |
 | --- | --- | --- |
+| **Chat** | Your sole interface: answers questions without interrupting Core, and relays `/start`, `/steer`, `/stop`, `/restart` and `/end` to Core with immediate confirmation. | On demand |
 | **Core** | Turns your goal into criteria and a route, reviews every delivery, decides to accept, rework or move on. | The whole project |
 | **Dispatcher** | Chooses the right helper and model for each task, and changes strategy after a failure instead of retrying blindly. | Per task |
 | **Sub agents** | Do the work in their own folder, return files plus evidence, then exit. | One task |
-| **Chat** | Talks with you and your team about progress without interrupting Core. | On demand |
 
 ## Install
 
