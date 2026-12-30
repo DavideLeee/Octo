@@ -66,19 +66,21 @@ fi
 target="$(git rev-parse HEAD)"
 gh release create "v$VERSION" "$DMG_ASSET" "$DMG_ASSET.sha256" "$ASSET" "$ASSET.sha256" "$WIN_ASSET" "$WIN_ASSET.sha256" --repo "$REPO" --target "$target" \
   --title "Octo v$VERSION for macOS & Windows" \
-  --notes "### Octo v$VERSION for macOS, Windows & Mobile
+  --notes "### Octo v$VERSION
 
-- Official site & docs: https://octodesk.cn (Docs: https://octodesk.cn/docs)
-- Mobile App (installable PWA, remote over 4G/5G): https://auth.octodesk.cn/mobile
+One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
-#### Highlights in v$VERSION
-- **macOS Standard \`.dmg\` Disk Image (Bundled Node.js v22 LTS)**: Open \`Octo-$VERSION-macos-arm64.dmg\` and drag \`Octo.app\` into Applications (no manual Node.js setup required).
-- **Windows Guided Setup Wizard (Bundled Node.js v22 LTS)**: Run \`Octo-$VERSION-windows-setup.exe\` (I accept → Next → Install with desktop shortcut).
-- Slower ocean bubbles, progressive depth, a coral reef and gently swimming fish on the official website.
-- Smooth mouse-following tentacles and more buoyant project avatar animations.
-- Existing project data and local Harness settings remain unchanged.
+#### What's new
+- Done and Plan cards now show timestamps and expand to the full text; Project activity opens straight from Done.
+- Three-stop sliders for report length and technical depth (Plain · Balanced · Technical).
+- Smaller, tidier agent picker with official harness icons.
+- Agent auto-updaters are disabled while Octo runs them, so macOS no longer warns that Octo is modifying other apps.
+- Plan route, legends and model labels are fully localized in English.
+- New English README and development checklist.
 
 #### Downloads
-- **macOS (Apple Silicon)**: \`Octo-$VERSION-macos-arm64.dmg\` — open and drag \`Octo.app\` into Applications. (Ad-hoc signed; on first launch click **Done / 完成**, then allow in **System Settings → Privacy & Security → Open Anyway / 仍要打开**.)
-- **Windows 10 / 11**: \`Octo-$VERSION-windows-setup.exe\` — double-click to run the guided installer.
-- **Mobile (iOS / Android)**: Open https://auth.octodesk.cn/mobile in Safari / Chrome and add to Home Screen (no same-Wi-Fi required)."
+- **macOS (Apple Silicon)**: \`Octo-$VERSION-macos-arm64.dmg\` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.
+- **Windows 10 / 11**: \`Octo-$VERSION-windows-setup.exe\` — guided installer (attached by CI shortly after release).
+- **Mobile (iOS / Android)**: open https://auth.octodesk.cn/mobile and add it to your Home Screen.
+
+Existing projects and local harness settings are preserved."

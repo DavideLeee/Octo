@@ -27,6 +27,13 @@ export function digestText(x,n=92){
  const s=String(x||'').replace(/^[#>*\s-]+/,'').replace(/\*\*|`/g,'').replace(/\s+/g,' ').trim();
  return doneEsc(s.length>n?s.slice(0,n)+'…':s);
 }
+function cleanText(x){
+ return String(x||'').replace(/^[#>*\s-]+/,'').replace(/\*\*|`/g,'').replace(/\s+/g,' ').trim();
+}
+function fullParagraphs(x){
+ const lines=String(x||'').replace(/\*\*|`/g,'').trim().split(/\n+/).map(s=>s.trim()).filter(Boolean);
+ return lines.map(s=>'<p>'+doneEsc(s)+'</p>').join('');
+}
 export const agentName=id=>({codex:'Codex',workbuddy:'WorkBuddy',gemini:'Gemini',claude:'Claude',opencode:'OpenCode',dsh:'DeepSeek Harness'})[id]||id;
 export function digestClock(time,zone,en){
  const d=new Date(time);
@@ -35,45 +42,75 @@ export function digestClock(time,zone,en){
  const label=d.toLocaleString(en?'en-US':'zh-CN',options);
  return '<time datetime="'+d.toISOString()+'" title="'+doneEsc(d.toLocaleString(en?'en-US':'zh-CN',{...options,year:'numeric'}))+'">'+doneEsc(label)+'</time>';
 }
-export function doneMarkup(p,{en=false,zone='Asia/Shanghai'}={}){
+function renderDigestCard(x,{zone,en,foldKey,L}){
+ const rawTitle=cleanText(x.title);
+ const rawBody=x.body&&cleanText(x.body)!==rawTitle?cleanText(x.body):'';
+ const rawExtra=x.extra&&cleanText(x.extra)!==rawBody?cleanText(x.extra):'';
+ const titleClipped=rawTitle.length>56;
+ const bodyClipped=rawBody.length>96;
+ const expandable=titleClipped||bodyClipped||!!rawExtra||!!x.criteria;
+ const meta='<div class="digestMeta"><span>'+doneEsc(x.flag)+'</span>'+digestText(x.who||x.agent,45)+digestClock(x.time,zone,en)+'</div>';
+ const loopHtml=x.loop?'<small class="digestLoop">↻ '+doneEsc(x.loop)+'</small>':'';
+ if(!expandable){
+  return '<article class="digestCard'+(x.warn?' caution':'')+'">'+meta+
+   '<strong>'+doneEsc(rawTitle)+'</strong>'+
+   (rawBody?'<p>'+doneEsc(rawBody)+'</p>':'')+loopHtml+'</article>';
+ }
+ const previewTitle=titleClipped?rawTitle.slice(0,56)+'…':rawTitle;
+ const previewBody=bodyClipped?rawBody.slice(0,96)+'…':rawBody;
+ return '<article class="digestCard isExpandable'+(x.warn?' caution':'')+'">'+
+  '<details class="digestExpand" data-card="'+doneEsc(foldKey)+'">'+
+  '<summary class="digestCardSummary">'+meta+
+  '<div class="digestTitleRow"><strong class="digestShortTitle">'+doneEsc(previewTitle)+'</strong><em class="digestExpandHint">'+L('展开','More')+'</em></div>'+
+  (previewBody?'<p class="digestShortBody">'+doneEsc(previewBody)+'</p>':'')+loopHtml+'</summary>'+
+  '<div class="digestFull">'+
+  (titleClipped?'<strong class="digestFullTitle">'+doneEsc(rawTitle)+'</strong>':'')+
+  (rawBody?fullParagraphs(x.body):'')+
+  (rawExtra?'<div class="digestExtraBlock"><small>'+L('详细交付说明','Delivery details')+'</small>'+fullParagraphs(x.extra)+'</div>':'')+
+  (x.criteria?'<div class="digestExtraBlock"><small>'+L('验收标准','Acceptance criteria')+'</small>'+fullParagraphs(x.criteria)+'</div>':'')+
+  '</div></details></article>';
+}
+export function doneMarkup(p,{en=false,zone='Asia/Shanghai',actionHtml=''}={}){
  const L=(zh,eng)=>en?eng:zh,v=p.deliverables||{},g=projectGlance(p),o=v.overview;
  const groups=v.groups||p.accepted||[];
  const events=groups.map((a,i)=>{
   const ref=p.accepted?.find(x=>x.id&&x.id===a.id)||p.accepted?.[i];
-  const helpers=(ref?.nodeIds||a.nodeIds||[]).map(id=>g.history.findLast(x=>x.nodeId===id&&x.agent&&x.time<=a.time)?.agent);
+  const nodeIds=ref?.nodeIds||a.nodeIds||[];
+  const nodeTime=g.history.findLast(x=>nodeIds.includes(x.nodeId)&&x.time)?.time||0;
+  const when=a.time||ref?.time||nodeTime||p.updated||0;
+  const helpers=nodeIds.map(id=>g.history.findLast(x=>x.nodeId===id&&x.agent&&(!when||x.time<=when))?.agent);
   const agent=[...new Set(helpers.filter(Boolean).map(agentName))].join(' · ');
-  return {title:a.title||a.task||a.reason,body:a.reason||a.summary,time:a.time,agent,
+  return {key:'done-acc-'+(a.id||i),title:a.title||a.task||a.reason,body:a.reason||a.summary,extra:a.summary&&a.reason&&a.summary!==a.reason?a.summary:'',time:when,agent,
    flag:a.recheck?L('待复核','Recheck'):L('已验收','Accepted'),warn:a.recheck};
  });
- for(const x of g.history){
+ for(const [idx,x] of g.history.entries()){
   if(!['failed','rejected'].includes(x.state))continue;
   const node=g.tasks.find(n=>n.id===x.nodeId);
-  const agent=x.agent||g.history.findLast(r=>r.nodeId===x.nodeId&&r.agent&&r.time<=x.time)?.agent;
-  events.push({title:node?.title||x.role,body:x.reason,agent:agentName(agent),time:x.time,
+  const agent=x.agent||g.history.findLast(r=>r.nodeId===x.nodeId&&r.agent&&(!x.time||r.time<=x.time))?.agent;
+  events.push({key:'done-hist-'+(x.nodeId||idx)+'-'+(x.time||idx),title:node?.title||x.role,body:x.reason,agent:agentName(agent),time:x.time||p.updated||0,
    flag:x.state==='failed'?L('遇到困难','Blocked'):L('退回修改','Returned'),warn:true});
  }
- if(!events.length)for(const s of p.steps||[]){
-  if(s.done&&s.result&&!['plan','report'].includes(s.kind))events.push({title:s.title,body:typeof s.result==='string'?s.result:'',time:s.finishedAt||s.time,warn:s.warning||s.stale,flag:s.warning||s.stale?L('待复核','Recheck'):L('已完成','Done')});
+ if(!events.length)for(const [idx,s] of (p.steps||[]).entries()){
+  if(s.done&&s.result&&!['plan','report'].includes(s.kind))events.push({key:'done-step-'+idx,title:s.title,body:typeof s.result==='string'?s.result:'',time:s.finishedAt||s.time||p.updated||0,warn:s.warning||s.stale,flag:s.warning||s.stale?L('待复核','Recheck'):L('已完成','Done')});
  }
- const cards=events.reverse().sort((a,b)=>(b.time||0)-(a.time||0)).map(x=>
-  '<article class="digestCard'+(x.warn?' caution':'')+'"><div class="digestMeta"><span>'+x.flag+'</span>'+digestText(x.agent,45)+digestClock(x.time,zone,en)+'</div><strong>'+digestText(x.title,55)+'</strong>'+
-  (x.body&&x.body!==x.title?'<p>'+digestText(x.body)+'</p>':'')+'</article>');
+ const cards=events.reverse().sort((a,b)=>(b.time||0)-(a.time||0)).map((x,i)=>
+  renderDigestCard(x,{zone,en,foldKey:x.key||('done-'+i),L}));
  const title=g.finished?L('项目已完成','Project complete'):g.stale?L('成果待复核','Review needed'):v.pending?L('等待验收','Awaiting review'):L('已完成','Done');
  const summary=g.stale?L('要求已更新，之前的结果需要重新核对。','Requirements changed. Earlier results need review.'):o?.conclusion||p.coreSummary?.text;
  const files=(v.primary||[]).filter(f=>f.verified&&f.exists!==false).slice(0,2);
  const zoneName=zone==='Asia/Shanghai'?L('北京时间','Beijing time'):zone;
  const progress=g.ratio!==null?'<div class="digestProgress"><span>'+L('计划任务已验收','Planned tasks accepted')+' '+g.done+' / '+g.tasks.length+'</span><b>'+g.ratio+'%</b></div><progress max="100" value="'+g.ratio+'" aria-label="'+L('任务验收','Task acceptance')+'"></progress>':'';
- return '<section class="digest"><h2>'+title+'</h2>'+progress+
-  (summary?'<p class="digestLead">'+digestText(summary,120)+'</p>':'')+
-  (o?.attention&&!g.stale?'<p class="digestNotice">'+digestText(o.attention,76)+'</p>':'')+
-  (files.length?'<div class="digestFiles">'+files.map(f=>f.path&&!p.remote?'<button data-do="fileReveal" data-id="'+doneEsc(f.path)+'" title="'+doneEsc(f.name)+'">'+digestText(f.title||f.name,32)+' ↗</button>':'<span>'+digestText(f.title||f.name,32)+'</span>').join('')+'</div>':'')+
+ return '<section class="digest"><div class="digestHeadRow"><h2>'+title+'</h2>'+(actionHtml||'')+'</div>'+progress+
+  (summary?'<div class="digestLead">'+fullParagraphs(summary)+'</div>':'')+
+  (o?.attention&&!g.stale?'<p class="digestNotice">'+doneEsc(cleanText(o.attention))+'</p>':'')+
+  (files.length?'<div class="digestFiles">'+files.map(f=>f.path&&!p.remote?'<button data-do="fileReveal" data-id="'+doneEsc(f.path)+'" title="'+doneEsc(f.name)+'">'+digestText(f.title||f.name,42)+' ↗</button>':'<span>'+digestText(f.title||f.name,42)+'</span>').join('')+'</div>':'')+
   (cards.length?'<div class="digestCaption">'+L('最近进展','Recent activity')+'<small>'+doneEsc(zoneName)+'</small></div>'+cards.slice(0,3).join('')+
   (cards.length>3?'<details data-fold="older"><summary>'+L('更早的进展','Earlier activity')+' · '+(cards.length-3)+'</summary>'+cards.slice(3).join('')+'</details>':''):
   (!summary?'<p>'+L('还没有交付记录。','No deliveries yet.')+'</p>':''))+
   '<details data-fold="archive"><summary>'+L('全部成果与文件','All results and files')+'</summary>'+detailedDone(p)+'</details></section>';
 }
 
-export function planGlance(p,{en=false}={}){
+export function planGlance(p,{en=false,zone='Asia/Shanghai'}={}){
  const L=(zh,eng)=>en?eng:zh,g=projectGlance(p);
  const edges=p.workflow?.edges||[],nodes=p.workflow?.nodes||[];
  // Rank by dependencies even if the model listed nodes out of order.
@@ -86,28 +123,32 @@ export function planGlance(p,{en=false}={}){
   if(!changed)break;
  }
  const active=['running','assigned','delivered','rejected','failed'];
- const work=g.tasks.filter(n=>g.latest.get(n.id)?.state!=='accepted').map(n=>{
+ const fallbackTime=p.corePlanSummary?.time||p.updated||0;
+ const work=g.tasks.filter(n=>g.latest.get(n.id)?.state!=='accepted').map((n,i)=>{
   const x=g.latest.get(n.id),state=x?.state;
   const branch=edges.find(e=>e.kind==='branch'&&e.to===n.id);
   const loop=edges.find(e=>e.kind==='loop'&&e.to===n.id);
   const status={running:L('执行中','Running'),assigned:L('已分派','Assigned'),delivered:L('待验收','In review'),failed:L('遇到困难','Blocked'),rejected:L('待修改','Needs revision'),recheck:L('待复核','Recheck')}[state];
-  return {rank:active.includes(state)?-1:levels.get(n.id),title:n.title,
-    label:state==='running'&&!['running','pausing'].includes(p.state)?L('未完成','Unfinished'):status||(branch?L('视情况执行','Conditional'):L('待执行','Planned')),
+  const body=['failed','rejected'].includes(state)?x.reason:(branch?.label&&n.purpose?branch.label+' · '+n.purpose:(branch?.label||n.purpose));
+  return {key:'plan-'+(n.id||i),rank:active.includes(state)?-1:levels.get(n.id),title:n.title,
+    flag:state==='running'&&!['running','pausing'].includes(p.state)?L('未完成','Unfinished'):status||(branch?L('视情况执行','Conditional'):L('待执行','Planned')),
+    warn:['failed','rejected'].includes(state),
     who:[n.role,agentName(x?.agent)].filter(Boolean).join(' · '),
-    body:['failed','rejected'].includes(state)?x.reason:(branch?.label||n.purpose),
+    body,
+    criteria:n.criteria||'',
+    time:x?.time||fallbackTime,
     loop:loop?loop.label+' · '+L('最多 '+loop.maxRounds+' 轮','Up to '+loop.maxRounds+' rounds'):''};
  }).sort((a,b)=>a.rank-b.rank);
  if(!g.tasks.length&&!work.length){
   const list=p.superPlan?.length?p.superPlan:(p.steps||[]).filter(x=>!x.done&&!['report','plan'].includes(x.kind)).map(x=>x.title);
-  for(const title of list)work.push({title,label:L('待执行','Planned')});
+  for(const [i,title] of list.entries())work.push({key:'plan-step-'+i,title,flag:L('待执行','Planned'),time:fallbackTime});
  }
  const narrative=p.corePlanSummary;
  const lead=g.finished?L('已完成，没有待办。','Complete. No work left.'):narrative?.stale?L('要求已变更，等待负责人更新安排。','Waiting for an updated plan.'):narrative?.text||
    (!work.length?(g.tasks.length?L('计划中的任务已验收，等待负责人确认。','Tasks accepted. Awaiting final review.'):L('还没有计划。启动后，负责人会先安排工作。','Start the project to prepare a plan.')):'');
  const visible=g.finished||narrative?.stale?[]:work.slice(0,3);
- return '<section class="digest"><h2>'+L('接下来','Up next')+'</h2>'+
-  (lead?'<p class="digestLead">'+digestText(lead,110)+'</p>':'')+
-  visible.map(x=>'<article class="digestCard"><div class="digestMeta"><span>'+x.label+'</span>'+digestText(x.who,50)+'</div><strong>'+digestText(x.title,66)+'</strong>'+
-    (x.body&&x.body!==x.title?'<p>'+digestText(x.body)+'</p>':'')+(x.loop?'<small>↻ '+digestText(x.loop)+'</small>':'')+'</article>').join('')+
+ return '<section class="digest"><div class="digestHeadRow"><h2>'+L('接下来','Up next')+'</h2>'+digestClock(fallbackTime,zone,en)+'</div>'+
+  (lead?'<div class="digestLead">'+fullParagraphs(lead)+'</div>':'')+
+  visible.map((x,i)=>renderDigestCard(x,{zone,en,foldKey:x.key||('plan-'+i),L})).join('')+
   (visible.length&&work.length>3?'<small>'+L('另有 '+(work.length-3)+' 项，见完整路线。',(work.length-3)+' more in the full plan.')+'</small>':'')+'</section>';
 }

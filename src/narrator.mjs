@@ -2,7 +2,7 @@ import { basename } from "node:path";
 
 export const DEFAULT_CHAT_STYLE = { length: 1, tone: 1 };
 export const LENGTH_LABELS = { 1: "简短", 2: "适中", 3: "详尽" };
-export const TONE_LABELS = { 1: "大白话", 2: "商务", 3: "专业" };
+export const TONE_LABELS = { 1: "大白话", 2: "中等", 3: "专业" };
 
 export function normalizeChatStyle(raw) {
   const clamp = (v) => {
@@ -24,7 +24,7 @@ export function chatStyleGuidance(rawStyle) {
   }[style.length];
   const toneGuide = {
     1: "专业度要求【第1档·大白话】：像得力助手给忙不过来的老板发微信，口语化、接地气、一看就懂。严禁出现 workflow、nodeId、JSON、Dispatch、Dispatcher、Sub Agent、Harness、Core、本地文件路径等系统词和生僻术语，把技术动作翻译成日常大白话（例如“找帮手干活”“核对数据”“正在改稿”）。",
-    2: "专业度要求【第2档·商务】：干练清晰的职场汇报口吻，先结论后行动，明确说明可信度、进度节点与是否需要拍板，避免底层系统术语。",
+    2: "专业度要求【第2档·中等】：清晰平实、条理分明，先结论后行动，适度保留关键概念但避免晦涩底层系统术语。",
     3: "专业度要求【第3档·专业】：使用严谨的领域专业术语与工程/研究表达，保留具体指标、验证方法、约束条件与技术细节。",
   }[style.tone];
   return `${lengthGuide}\n${toneGuide}`;

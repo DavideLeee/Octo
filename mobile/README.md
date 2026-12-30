@@ -1,24 +1,24 @@
 # Octo Mobile · iOS & Android
 
-## 1. 立即可用的手机端（免商店、免安装包，支持公网远程）
+## 1. The mobile app (no store, no installer, works over any network)
 
-在 iOS Safari 或 Android Chrome / Edge 打开：
+Open in iOS Safari or Android Chrome / Edge:
 
 - `https://auth.octodesk.cn/mobile`
 
-登录与电脑端相同的 Octo 账号即可随时查看 Done / Chat / Plan 并远程发送指令（**不要求同一 Wi-Fi，4G/5G 公网直连**；计算与文件留在你的电脑主机上）。
+Sign in with the same Octo account as your desktop to read Done / Chat / Plan and send commands remotely — **no same-Wi-Fi requirement; 4G/5G works**. Compute and files stay on your computer.
 
-- **iPhone / iPad**：Safari 打开后点底部分享按钮 → **「添加到主屏幕」**，即作为独立全屏 App 运行。
-- **Android**：Chrome / Edge 打开后点提示的 **「安装 Octo」**（或菜单「添加到主屏幕 / 安装应用」）。
+- **iPhone / iPad**: open in Safari, tap Share → **Add to Home Screen** to run it as a standalone full-screen app.
+- **Android**: open in Chrome / Edge and tap **Install Octo** (or *Add to Home Screen / Install app*).
 
-## 2. 原生 `.apk` / `.ipa` 打包工程（Capacitor）
+## 2. Native `.apk` / `.ipa` build scaffold (Capacitor)
 
-如需编译上架用 Android APK 或 iOS IPA，可在安装有 Android Studio SDK（Android）或完整版 Xcode（iOS）的环境下执行：
+To compile store-ready Android APK or iOS IPA packages, run on a machine with the Android SDK (Android) or full Xcode (iOS):
 
 ```sh
 cd mobile
 npm install
-npx cap add android   # 生成 Android 工程（需 Android SDK）
-npx cap add ios       # 生成 iOS 工程（需完整版 Xcode）
+npx cap add android   # generates the Android project (Android SDK required)
+npx cap add ios       # generates the iOS project (full Xcode required)
 npx cap sync
 ```

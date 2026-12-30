@@ -1,231 +1,213 @@
-# Octo 0.9.34 · Mac / Windows / 手机工作台
+<h1 align="center">
+  <a href="https://octodesk.cn"><img src="site/octo.svg" alt="Octo" width="60" valign="middle" /></a> Octo
+</h1>
 
-**官方网站：** https://octodesk.cn （使用文档：https://octodesk.cn/docs · 手机版：https://auth.octodesk.cn/mobile）
+<p align="center">
+  <a href="https://github.com/DavideLeee/Octo/releases/latest"><img src="https://img.shields.io/github/v/release/DavideLeee/Octo?style=flat&label=release&color=6d8c7e" alt="Latest release" /></a>
+  <a href="https://github.com/DavideLeee/Octo/releases"><img src="https://img.shields.io/github/downloads/DavideLeee/Octo/total?style=flat&label=downloads&color=6f86a3" alt="Total downloads" /></a>
+  <a href="https://github.com/DavideLeee/Octo/stargazers"><img src="https://img.shields.io/github/stars/DavideLeee/Octo?style=flat&label=%E2%98%85&color=b57b68" alt="GitHub stars" /></a>
+  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Mobile-a69279?style=flat" alt="Platforms: macOS, Windows, Mobile" />
+  <a href="https://octodesk.cn"><img src="https://img.shields.io/badge/website-octodesk.cn-8c7e9e?style=flat" alt="Website" /></a>
+</p>
 
-从[官网](https://octodesk.cn/#download)下载 macOS 安装镜像或 Windows 安装程序。两种安装包都内置 Node.js，Windows 便携 ZIP 需要另装 Node.js 22.18 及以上。手机请打开 https://auth.octodesk.cn/mobile 。
+<p align="center">
+  <sub>English · <a href="docs/readme/README.zh-CN.md">简体中文</a></sub>
+</p>
 
-在「测试本地 Agent」刷新安装列表。Windows 上找不到 WorkBuddy 时，点 WorkBuddy 并选择包含 WorkBuddy.exe 的目录。选择 Codex 主模型后，可按本机模型实际提供的档位设置思考强度。
+<h2 align="center">One Creator. Thousandfold Output.</h2>
 
-Done 先展示已验收任务的比例和最近三次进展。这个比例按任务数计算，不预测剩余时间。Plan 先显示当前和接下来的工作，展开后可以查看分支与返工条件。
+<p align="center">
+  Give every project its own AI lead. Octo plans the work, hands it to the agents you already use —<br/>
+  Codex, Claude Code, Gemini, DeepSeek, OpenCode, WorkBuddy — reviews what comes back, sends it back when it isn't good enough,<br/>
+  and keeps going for days. You check in when you want to, not because you have to.
+</p>
 
-在主机上点击「启动」或发送 `/start`，会自动打开「项目调度记录」。关闭窗口不影响项目运行。可从项目详情的 Agent 配置区再次打开。总调用包含对话及后台总结，时间线只展示项目执行情况。
+<h3 align="center"><a href="https://octodesk.cn/#download"><ins>Download Octo</ins></a> &nbsp;·&nbsp; <a href="https://octodesk.cn/philosophy"><ins>Why we built it →</ins></a> &nbsp;·&nbsp; <a href="https://octodesk.cn/docs"><ins>Docs</ins></a></h3>
 
-## 从旧版升级
+<p align="center">
+  <img src="docs/assets/readme-hero.jpg" alt="Octo desktop app: a list of projects on the left and the Done view of a website redesign, showing accepted tasks with timestamps, the helper that did each one and a plain-English summary" width="960" />
+</p>
 
-旧版保存的项目会继续显示在「我的项目」。先让任务停在一个合适的位置，再退出旧版，打开本目录的 Octo.app。在账户菜单 → 设置 → 通用查看当前版本。旧版直连密钥仅存在当时的内存中，不能从项目记录恢复。
+## The problem isn't AI. It's your attention.
 
-## 设置本地项目位置
+Opening six agent windows is easy. Keeping six projects moving is not: every window wants you to re-read the context, judge the output, and explain the fix again. The faster agents work, the longer the review queue in front of you gets.
 
-在新建页输入名称和目标，点「选择本地文件夹」。可以浏览，也可粘贴已有文件夹的路径或使用桌面、文稿快捷键。点击「确认」，检查路径，点击「开始项目」。工作台会在该位置新建独立的 Octo 子目录，目录名包含项目创建时的名称和短编号。修改项目名不会改动已有目录。
+Octo moves the *management* — planning, delegating, reviewing and rework — to AI as well. Each project gets one long-lived **Core** agent that owns it end to end and keeps a clean head, while short-lived helpers do the actual work and leave. You set the direction and read the results.
 
-「文件」页可在访达中打开成果目录，也可以给旧项目补选位置。新位置会得到当前成果，原位置的文件仍然保留。项目成果.md 随进度更新。周报另存行业周报.csv。若在外部编辑了这些文件，下次内容变化时 Octo 会另存一份以保留手改。外部修改不会自动合并回来。
+## Features
 
-选择文件夹不会读取目录里所有私有材料。需要分析的文件请点「材料」选择或拖到输入区。「计划」用于查看状态，「成果」中可展开文稿、编辑并撤销最近的修改。当前完整运行进度、附件和历史仍由 Octo 在本机单独保存，复制成果目录不能恢复整个项目。
+<table>
+<tr>
+<td width="50%" valign="middle">
 
-## 从本地资料开始研究
+### Done — what got finished, in ten seconds
 
-1. 在新建页先选文件夹，再点「从文件夹选材料」。已有项目在「文件」页操作，运行中需先暂停。首次只列文件名、大小和变更标记，不把整个目录提供给模型。
-2. 搜索并勾选最多 12 份材料。输入几个重点词，用空格隔开，例如「样本 变量 稳健性」。如果希望先看原文再决定是否交给模型，请选「逐步确认」。
-3. 第一步在本机提取文字，标注 PDF 页码或文本行号。首次读取前文件有变化、文件加密或没有可提取文字时，Octo 会提示并暂停。重新选择会按现在的内容再读。逐步确认后，所选文件名、摘录和相关历史成果可以进入模型请求。
-4. 重新选择材料会保留先前成果并标出待核对内容。切换输出文件夹不会自动读取新文件夹里的资料。需要引用更新后的内容时重新选择材料。
+Every accepted task shows up as a card with **who did it, when, and whether Core reviewed it**. Key deliverables are pinned at the top; everything else is folded away. Click a card to read the full reasoning and delivery notes.
 
-范围为前 300 个支持的文件、最多 3 层子目录和 150 个目录，不跟随链接，跳过隐藏文件、node_modules 和 Octo 输出目录。单个 PDF 上限 24 MB，最多检查前 250 页或约 70 万字符。使用 Mac 内置 PDFKit 提取文本层，暂不识别图片中的文字。TXT、Markdown 和 CSV 使用 UTF-8，上限各 1 MB。每份最多展示 4 条摘录，每条最多 280 字符。摘录仅供定位，读完整篇论文和核实引用仍需打开原件。PDF 功能仅在 Mac 打包版中提供。文件夹里的 CSV 作为文本证据，周报计算仍使用「材料」按钮单独添加数据。
+[Docs →](https://octodesk.cn/docs#workflow)
 
-## 三种试法
+</td>
+<td width="50%">
+  <img src="docs/assets/feature-done.jpg" alt="Done view with accepted task cards, timestamps, helpers and pinned deliverables" width="100%" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
 
-1. 点击「论文选题」，选择「逐步确认」，点「开始项目」。计划列出后会停下。确认一步，退出再打开，在最近项目中找回原进度。补充要求会暂停项目，点继续后重排尚未完成的工作。
-2. 用「行业周报」和「连续推进」检查表格。先修改标题和配色，写上「本周总额有所增长」。点击本周科技的 120，改成 80，确认后合计变成 170，环比下降 15%。原句旁边会提示方向冲突。可以撤销，或通过打印面板存为 PDF。
-3. 「核查说明」附带一份说明和一张表。临时查找任务在独立的工作线程中完成。程序核对行号与命中原文，返回摘录，不会代替用户更改原始金额。
+### Plan — read the road ahead
 
-本地模式有明确的模板范围，适合试用工作流程和计算。它不会根据任意一句话自主研究。模板里的候选方向均待验证。周报支持 UTF-8 的简单 CSV（周次、行业、金额），周次为上周或本周，金额最多两位小数。使用「材料」按钮时每个项目可附一张表和一份 TXT 或 Markdown 说明，每份不超过 160 KB。同类附件后选的替换先选的。不支持带引号跨行、字段内含分隔符的复杂 CSV 或直接读取 Excel。
+A short, plain-English note on what happens next, followed by the next few tasks with their owner role, acceptance criteria and retry limits. No jargon unless you ask for it.
 
-## 接入自己的模型
+[Docs →](https://octodesk.cn/docs#workflow)
 
-在「模型设置」中选择接入方式。
+</td>
+<td width="50%">
+  <img src="docs/assets/feature-plan.jpg" alt="Plan view showing the next tasks, conditional branches and bounded loops" width="100%" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
 
-- **直接连接**。填写服务根地址、模型名和密钥。支持 HTTPS 和本机 HTTP 的 OpenAI Chat Completions 兼容服务。默认只在本次运行中保留密钥。直接使用 DeepSeek 官方地址时，可以在输入密钥后勾选「存入 Mac 钥匙串」。以后点「使用已保存的 DeepSeek」恢复。「清除已保存密钥」只影响钥匙串，退出应用会清理运行中的连接。
-- **Magpie**。在 Magpie 的 Agent 列表里找到 Octo，选择需要的模型或模型组。回到 Octo 的「模型设置 → Magpie」点「重新读取」，确认模型名称后点「确认」。通过独立的 magpie.json 读取专属本机网关配置。启动时如果此配置有效，Octo 会优先使用 Magpie。切换或断开不会把直连密钥交给 Magpie。插件文件位于 integrations/octo.agent.js，请保留这个文件。如需在新电脑安装，可从 Magpie 的「插件 → 发现」选择本地插件路径。
-- **本地模式**。直接运行本机规则，不请求对话模型。如单独填写公开论文检索词，仍会按要求发起题录查询。
+### A live route, not a to-do list
 
-模型设置适用于新项目，执行中的步骤会继续使用原模型。旧项目暂停后，可在进度区切换。已经完成的项目要追加要求才能继续。
+Core draws the project as a dependency graph: parallel branches, review gates, conditional paths and **bounded rework loops** (e.g. "send back if the layout breaks, at most 3 rounds"). Node states come from real deliveries — never from what an agent claims.
 
-模型每轮先拟定有限的计划，主 AI 逐项写作、调用固定工具，必要时用同一个模型发起只带有限证据的独立复核，再交回主 AI。每步有记录。默认上限为每项目 15 次模型请求，包含规划、失败和复核，不代表金额上限。暂停不能退回已经发出的请求费用。
+</td>
+<td width="50%">
+  <img src="docs/assets/feature-route.jpg" alt="Workflow graph with parallel research, design and copy tasks feeding a build step with a review loop" width="100%" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
 
-新建模型项目会将目标、追加要求、步骤标题、成果摘录（可能含说明原文）、周报汇总和手写结论提供给选中的服务。不要导入未获准外发的材料。可选的 Crossref 检索只发送填写或确认的检索词，获取最多六条题录，不代表已阅读论文。密钥不要写进目标、服务地址或项目文件。
+### Every hand-off on the record
 
-桌面项目的完整运行记录自动保存到 ~/Library/Application Support/Octo/Projects/，是普通本地 JSON 文件，包含原始材料、工作记录与最多 20 次周报历史。退出会中止计算，重新打开后需要手动继续未完成的步骤。群聊在退出时关闭。暂不支持任意程序执行、自动训练新技能或关机后继续运行。
+Project activity shows each decision as it happened — Core asked for a task, Dispatcher picked a helper, the helper delivered, Core approved or sent it back — with call counts and revisions at the top.
 
-## 开发与检查
+</td>
+<td width="50%">
+  <img src="docs/assets/feature-activity.jpg" alt="Project activity timeline with Core decisions, helper selections and approvals" width="100%" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
 
-进入 octo 目录后使用以下命令，无需安装第三方运行库。
+### Chat that never interrupts
 
-- npm test 运行隔离测试，不调用付费模型。
-- npm run mac 通过 Swift 和系统 WebKit 重建 Octo.app，使用本机临时签名。编辑源码后需要重新构建。
-- npm start 提供可选的浏览器调试入口，使用终端输出的完整地址，访问凭证不要转发。默认存储在项目内的 .data 目录，与桌面版分开。
+A separate Chat agent answers questions about progress, in the style you choose. Ordinary chat never touches the running job; `/steer` queues a change of direction for after the current step, and `/stop`, `/restart` and `/end` are always one slash away. Every reply shows which agent and model actually answered.
 
-工作流程在 src/engine.mjs。临时文本查找和题录检索在 src/helper.mjs。模型连接在 src/model.mjs。web 目录负责交互与周报计算，mac 目录负责桌面窗口、程序图标和打包。
-
-
-## 逐段精读与文献检索
-
-连接模型后，在选材料时勾选「逐段精读」。Octo 先在本机统计段数，连续推进也会停一次。确认后依文件顺序发送可提取文字，每段最多 7600 字符或 180 条，每批最多处理前 40 段。调用次数不足时暂停。需要阅读后续内容时请拆分材料另选。笔记单独保存在精读笔记.md。每段要求一条原文，软件从所在段定位匹配页或行，找不到就不把该笔记交给后续规划。重复引文取本段第一个匹配。替换材料会更新笔记文件，项目成果仍保留旧记录。
-
-在新建项目的齿轮里填写检索词，或让模型拟词。拟词后需要检查，清空可跳过。检索在规划前进行，只查 Crossref 题录和已有摘要。网络失败会标注，不会自动下载论文。要精读原文请选取本机已有的文档。
-
-在齿轮里勾选「每轮检查成果」可让主 AI 对照目标决定是否追加计划。普通项目每批最多三轮，受请求额度限制。缺少必要材料、下一步理由完全重复或已到上限时会停下，在左侧补充说明后可以重新规划。检查结论来自模型，仍需人工判断。
-
-## 0.6 使用说明
-
-### 和同事一起工作
-
-进入项目，点右上角三个点打开项目详情，选择同事也能访问的本机局域网地址，再打开「开启群聊」开关。复制邀请链接给同一可信网络中的成员，成员用浏览器打开即可。若校园网禁止设备互访，或者防火墙阻止入站连接，其他设备可能无法连接。
-
-「发到群里」只聊天。对于本地 Agent 项目，「交给 Octo」的请求先出现在项目详情中，由主持人选择纳入要求或忽略。群聊显示项目名、进度、开群后的新消息和新写作成果的前 4000 个字符，最多显示最近 100 条。模型生成的成果可能引用私人材料，链接持有人可以改变任务并消耗预算。姓名由成员自填，连接没有加密。请勿分享敏感项目。关掉项目详情中的「开启群聊」开关即可停止分享，旧邀请链接失效。
-
-### 连续推进
-
-连接模型，新建项目时点齿轮。选「连续推进」，设置 24 小时、3 天或 7 天期限，并设置调用次数。长任务取消三轮上限。默认仍为 15 次，可在创建时改到最多 5000 次，重试也计入次数。期限按真实时间计算，暂停期间也计时。到期可以手动续期。
-
-接通电源并保持开盖，运行时 Octo 会尝试阻止系统空闲睡眠。短暂网络错误最多重试四次。到期、次数用尽、重复计划、缺资料、需要确认、断网重试失败或任务完成都会停下。退出后重开需要手动继续。
-
-### 操作电脑
-
-新建项目时点齿轮，选择一个目标应用，例如 Calculator。可要求打开应用、查看控件、点击按钮或替换输入框全文。后面三项需要 macOS 辅助功能权限。每次操作前检查内容，可以跳过。仅计算器可另行开启自动操作，限连续推进且未分享时自动打开、查看以及按可识别的常用计算键。其他按钮仍需确认。
-
-查看窗口会把应用提供的控件文字保存在项目记录并发送给所选模型。避免敏感窗口。部分程序无法提供完整的控件信息。电脑操作中断后，请先检查是否已经生效，避免重复执行。
-
-## 0.6 选择本地主 Agent
-
-1. 打开新建项目，在目标下方选择「主 Agent」。Octo 原生沿用右上角的模型设置。选择 Codex、DeepSeek Harness、OpenCode 或 Claude Code 时，使用该程序自己的登录、模型、权限和计费。检测到程序仅代表可启动，登录和余额需要实际执行时验证。
-2. 选择本地文件夹。Octo 会创建独立的子目录，并从这里启动 Agent。父目录里已有的项目不会被自动复制。如需修改已有代码，请先放入工作子目录再继续。可在逐步确认模式下先让它列计划。Agent 是独立程序，工作目录不能保证它完全无法访问其他文件。只处理可信任务。
-3. 第一次选逐步确认时，Octo 要求 Agent 先列计划。之后每次确认交办一轮。连续推进根据 Agent 的回复决定是否继续。遇到缺失或重复的状态信息会暂停。次数指交办轮数，一轮内可能有多次模型和工具调用。暂停会要求停止本地进程，已写入文件不会回滚。
-4. 用「调整计划」补充要求，再点「继续推进」。有会话编号时沿用同一会话。切换执行者时先暂停，点「更换主 Agent」。已完成的成果、目标、补充要求和工作目录保留，旧执行者的内部会话不会转移。选回同一执行者也会重建会话。换人后建议明确下一步，以免重复已经完成的工作。
-5. 同事发来的本地任务由主持人点击「纳入计划」后再继续。共享时成员可看到新交付的前 4000 字，避免交办含敏感数据的任务。
-6. DeepSeek Harness 使用 Mac 桌面程序内置的 dsh headless。若提示缺少凭据，请在 Harness 配置模型。Octo 不会自动把 Magpie 或直连密钥交给其他程序。Claude Code 需要另装 claude。Antigravity 当前未接入。
-
-本地 Agent 模式下，选中的项目材料按摘录提供，拖入的文本说明最多提供前 48000 字符，表格最多提供前 60000 字符。Agent 可读取自己工作目录中的文件。原生精读及 Mac 控制选项仅适用于 Octo 原生。
-
-## 0.7 桌面版 Agent
-
-在新建页点击「测试本地 Agent」。找到程序后仍要测试登录和模型。每次点击测试会使用该账号发送一个随机短问题。测试在单独的临时目录进行，正常结束后清理。测试通过表示拿到了预期答案，具体读写、联网与桌面操作仍受各自权限限制。
-
-- Gemini 使用 Gemini.app 自带的 agy。每轮在项目目录写入仅本人可读的临时任务单，回复后删除。若目录同步到云端，临时文件也可能被同步。它使用 Octo 的项目记录衔接各轮，不接管桌面已有的聊天。
-- WorkBuddy 使用 Mac 或 Windows 桌面版内置的 CodeBuddy。检测到自定义 group/group 时选用该模型组，否则使用其默认配置。不是另一款 WorkBuddy AI。
-- DeepSeek Harness 若桌面默认使用 Magpie 且后台已配置相同渠道，Octo 会临时传入该渠道与模型名称。密钥仍由 Harness 自己读取。请保持 Magpie 运行。手动换模型后重新测试即可。
-
-## 0.8.5 项目对话与工作交接
-
-项目详情统一配置 Core、Dispatcher、Chat 和可选帮手的 Harness 与模型。聊天输入框不再另选模型。项目详情显示调用记录；新回复显示聊天助手身份。若 Harness 没有报告实际模型，则明确区分指定模型、默认配置和未知结果，不从当前设置推断历史调用。
-
-输入 `/` 打开指令列表，选择后发送；Enter 发送，Shift+Enter 换行。
-- `/start`：将启动前的讨论交给 Core，启动项目。
-- `/stop`：暂停执行，保留已经写入的文件。
-- `/restart`：暂停后使用。将新增讨论和随附文字交给 Core 重新判断工作计划；没有新增要求时恢复原步骤。
-- `/steer 新要求`：明确补充项目要求。当前工作不中断，下一次决策纳入新指令；排队中的项目保留位置。已暂停的项目保存要求，手动继续后生效。旧 `/update` 指令保留兼容。
-- `/end`：终止项目。
-
-普通聊天不影响正在运行的 Core。Done 和 Plan 由 Core 在决策时维护，最新验收成果与后续计划分开显示。旧项目需要 Core 下一次决策后才会生成新的概括。
-
-项目详情中直接修改即可自动保存。点击详情外部或按 Esc 会先完成保存再关闭；无效设置会提示修改。正在运行时仍锁定执行 Agent 的配置。侧栏仅保留项目、测试本地 Agent、项目成员。原生 API 连接保留在旧版原生模式入口，手机远程控制与独立 Skill 库留待实际实现，暂不显示空入口。
-
-新版采用中性黑灰界面，搭配动态像素章鱼与单色应用图标。项目详情点击头像可设置颜色、图标或本地照片（图片在本机裁剪压缩为 144×144 JPEG）。点击项目名称直接修改，置顶与免打扰使用滑块。Core、Dispatcher、Chat 选择器左侧选择 Harness、右侧选择该 Harness 已发现的模型，最终选择模型时自动保存；旧项目头像默认显示彩色文件夹。
-
-0.8.4 修复双列选择器：点击左侧 Harness 仅刷新右栏，点击右侧模型才保存并关闭。最大尝试次数改为居中的加减调节器。左栏的项目、Agent 测试、项目成员是三个独立工作区。测试仅在主动点击时消耗 Agent 额度，成员页管理局域网邀请链接及已发言成员，不表示在线人数。
-
-0.8.5 固定模型菜单内的独立滚动区，缩小侧栏头像与全部常用控件。Gemini 读取本机 Magpie settings 中的自定义模型及思考档位，按项目选择传入 settings 文件路径与模型；DeepSeek Harness 读取 headless Magpie provider 的实际模型列表并用临时无密钥 patch 指定路由；OpenCode 读取 Magpie 自动生成插件内的 JSON 模型快照，不执行该插件代码。列表是本地已配置选项，不保证供应商额度或在线可用性。
-
-## 0.8.6 桌面布局
-保留 56px 项目行，圆形 28px 头像，恢复圆润单色章鱼图标。列表边缘可拖动调整宽度、双击复位，宽度在本机保存。左下角关于入口显示运行版本并检查本地开发目录或应用包更新，尚无在线发布渠道。
-
-## 0.8.7 对话阅读布局
-用户消息使用项目选定头像色的深色气泡，AI 回复在居中阅读栏直接展示，无气泡。实时显示请求耗时，可展开 Agent 真实报告的操作进度，完成后与消息一同保存。旧消息仅在已记录起止时间时展示耗时，未报告的进度不会补造。
-
-## 0.8.8 项目菜单与设置
-项目右键或悬浮更多菜单可邀请、查看浏览器只读快照、置顶、重命名、标记未读及移入可恢复的最近删除。左下角用户入口提供本机个人资料、通用与外观设置，语言、字号及主题保存于本机。在线账户系统尚未接入。
-
-## 0.8.9 极简新建项目
-仅显示品牌语、名称、Agent 配置、工作目录和创建操作；创建空白项目后在聊天中描述目标。创建前可分角色设置本地 Harness、模型及帮手。浅色章鱼眼睛为白色，本地用户头像展示名称首字符。
-
-## 0.8.10 项目内群聊
-
-群聊统一在项目右上角详情内管理：开启/关闭、邀请链接、已发言成员及待处理请求均位于当前项目；项目列表分享菜单也打开该详情。左侧不再有独立 Members 入口。群聊仍仅在可信局域网中运行。
-
-## 0.8.11 真实账户与浏览器登录
-
-本地项目不需要账号即可使用。左下角不再把昵称当作已登录账户；只有浏览器验证成功后，才显示账户头像、邮箱和登录方式。
-
-### 本地联调（不消耗云额度）
-在 octo 目录运行：
-```sh
-npm run auth:dev
+</td>
+<td width="50%">
+  <img src="docs/assets/feature-chat.jpg" alt="Chat view with a question, a timestamped answer and the agent and model that produced it" width="100%" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Bring your own agents
+
+Octo runs on top of the harnesses already installed and signed in on your machine. Pick a harness on the left, a model on the right, and a reasoning effort that matches what that model actually supports. Octo never copies your API keys.
+
+[Supported harnesses →](https://octodesk.cn/docs#harnesses)
+
+</td>
+<td width="50%">
+  <img src="docs/assets/feature-picker.jpg" alt="Agent picker with official harness icons on the left and the model list on the right" width="100%" />
+</td>
+</tr>
+</table>
+
+**Also in the box:**
+
+- **Reports in your voice.** Two three-stop sliders — length and technical depth — set how Chat, Done and Plan talk to you. The default is short and plain.
+- **Runs for days.** Network back-off and retries, quota cooldowns that make Dispatcher switch helpers, watchdog timeouts, checkpoints that survive sleep and restarts, and per-project call budgets.
+- **Many projects at once.** A queue with a concurrency limit; pinned projects go first. Each project lives in its own folder.
+- **Your phone as a remote.** Sign in at [auth.octodesk.cn/mobile](https://auth.octodesk.cn/mobile) over any network to read Done / Chat / Plan and send `start`, `stop`, `restart` or `steer`. Your computer stays the host.
+- **Team projects across networks.** Invite colleagues by their Octo email. Members see the same chat, Done and Plan and can direct the same Core agent. Hand a project to another host safely; removed members lose access immediately.
+- **Local-first.** Projects, files and agent sessions stay on your computer. Only projects you choose to sync send their chat, goal, plan and summaries to your account.
+- **English and Chinese UI**, dark and light themes, 17 font sizes.
+
+## How it works
+
+```mermaid
+flowchart LR
+    You([You]) -- goal / steer --> Chat[Chat Agent]
+    You -- /start --> Core
+    Chat -. explains progress .-> You
+    Core[Core Agent<br/>owns the project] -- task + criteria --> Dispatcher[Dispatcher<br/>picks helper & model]
+    Dispatcher --> H1[Helper · Codex]
+    Dispatcher --> H2[Helper · Gemini]
+    Dispatcher --> H3[Helper · DeepSeek]
+    H1 & H2 & H3 -- deliverables + evidence --> Core
+    Core -- accept --> Done[(Done)]
+    Core -- send back --> Dispatcher
+    Core -- next steps --> Plan[(Plan)]
 ```
-默认服务地址为 `http://127.0.0.1:8787`。打开 Octo → 左下角用户菜单 → 登录（或 设置 → 通用 → 账户服务），填入地址。再次点登录，默认浏览器打开真实授权页面，并显示与 Octo 相同的配对码。输入测试邮箱，验证码会写入 `.data/auth-dev/outbox.jsonl`（**仅开发测试，不发送真实邮件**）。输入最后一条记录中的验证码，Octo 自动完成登录。退出再打开可恢复已验证的会话，退出登录会撤销服务端会话。开发服务器只监听本机。
 
-### 云端部署配置（待配置真实凭据）
-配置模板：`auth/.env.example`。将模板复制到私有位置（不要提交密钥），填写以下内容：
-- `OCTO_AUTH_ORIGIN`：公开 HTTPS 域名，例如 `https://auth.example.com`。
-- `OCTO_AUTH_SECRET`：至少 32 字符的随机密钥，可用 `openssl rand -hex 32` 生成；部署后应稳定保存。
-- `OCTO_AUTH_DB`：云端私有、持久化 SQLite 文件路径；单服务实例使用。请配置磁盘权限与备份。默认仅监听回环地址，公网需由 HTTPS 反向代理转发。
-- `OCTO_RESEND_API_KEY`、`OCTO_EMAIL_FROM`：真实邮件发送服务的凭据和已验证域名发件地址。不配置则禁用邮件登录。
-- `OCTO_GOOGLE_CLIENT_ID`、`OCTO_GOOGLE_CLIENT_SECRET`：Google Cloud OAuth Web application 客户端凭据。在 Google 端注册完整回调 URI `https://实际域名/oauth/google/callback`。未配置时 Google 按钮禁用。
-- `OCTO_AUTH_BIND`、`OCTO_AUTH_PORT`：反向代理后的监听配置。
+| Role | What it does | Lifetime |
+| --- | --- | --- |
+| **Core** | Turns your goal into criteria and a route, reviews every delivery, decides to accept, rework or move on. | The whole project |
+| **Dispatcher** | Chooses the right helper and model for each task, and changes strategy after a failure instead of retrying blindly. | Per task |
+| **Sub agents** | Do the work in their own folder, return files plus evidence, then exit. | One task |
+| **Chat** | Talks with you and your team about progress without interrupting Core. | On demand |
 
-用 `node --env-file=/私有路径/auth.env auth/service.mjs` 启动生产实例，配置 HTTPS 和反向代理；然后在 Octo 的账户服务设置填入公开 HTTPS 域名。不使用开发发件箱模式部署公网。默认服务仅处理身份与登录授权。启用 0.9.0 中继后，用户主动共享的项目聊天与计划会同步到服务端；不会上传工作目录、附件、Agent 凭据。
+## Install
 
-邮箱与 Google 账户目前按各自验证身份独立建立，不自动合并同邮箱。会话令牌在云端仅保存哈希，本机采用权限为 0600 的私有会话文件，尚未接入 macOS 钥匙串；会话 30 天过期。网络不可用时，已验证身份标明离线；本机退出时即移除本机凭据，若云端撤销未成功则明确提示。
+| Platform | Download | Notes |
+| --- | --- | --- |
+| **macOS** (Apple Silicon) | [`Octo-x.y.z-macos-arm64.dmg`](https://github.com/DavideLeee/Octo/releases/latest) | Open the disk image and drag Octo into Applications. Node.js is bundled. |
+| **Windows** 10 / 11 | [`Octo-x.y.z-windows-setup.exe`](https://github.com/DavideLeee/Octo/releases/latest) | Guided installer with Start menu and desktop shortcuts. Node.js is bundled. |
+| **Mobile** (iOS / Android) | [auth.octodesk.cn/mobile](https://auth.octodesk.cn/mobile) | Installable web app — Safari → *Add to Home Screen*, or Chrome → *Install*. |
 
-测试：`npm test`（包括邮件实际验证流程的测试发件箱、模拟 Google 签名及回调、取消、过期、退出与会话恢复）；`npm run test:auth-http`（需要允许监听本机 HTTP 端口的环境）。真实 Google 授权和真实邮件投递必须配置凭据与域名后再上线验收。
+> [!NOTE]
+> macOS builds are not notarized yet. On first launch choose **Done** (not *Move to Trash*), then open **System Settings → Privacy & Security → Open Anyway**. You only need to do this once.
 
-## 0.9.0 跨网络项目群聊
+**Before your first project**, install and sign in to at least one supported harness. Octo uses your own accounts and quotas:
 
-在同一个账户服务注册的 Octo 用户，通过项目详情 → 跨网络群聊 → 输入同事已验证的账号邮箱邀请。邀请对象在项目列表接受后，可查看聊天、Done、Plan，并发送聊天及项目指令（/start、/stop、/restart、/steer 等）。主机轮询云端队列，离线时排队，重新上线后接收。成员可在项目详情查看自己的指令记录；主持人可移除成员、关闭共享。LAN 群聊仍为独立的可信局域网模式。
+| Harness | How Octo finds it |
+| --- | --- |
+| [Codex](https://openai.com/codex) | `codex` CLI and `~/.codex/models_cache.json` |
+| [Claude Code](https://www.anthropic.com/claude-code) | `claude` CLI with its own login and default model |
+| [Gemini](https://gemini.google.com) / Antigravity | Signed-in native models via the bundled `agy` helper |
+| DeepSeek Harness | `dsh headless` and its configured providers |
+| [OpenCode](https://opencode.ai) | `opencode run` and a static read of its model snapshot |
+| [WorkBuddy](https://www.codebuddy.cn/work) | WorkBuddy's bundled CLI and `~/.workbuddy/models.json` |
 
-主机下拉框列出已接受邀请且在线的成员设备。先暂停旧主机，发起交接，新主机确认接管并选择自己的工作文件夹和 Agent。旧主机冻结，云端仅允许当前主机领取任务。聊天历史、目标、计划和摘要被继承；**工作目录文件、附件、账号/API 密钥、Agent 原始会话不迁移**，请手动复制需要的成果并由新主机重新验收。成员无需公开自己的本地网络端口。
+Open **Local Agents** in the left rail and press **Run test** to confirm each one works.
 
-本机开发模式默认启用中继：`npm run auth:dev`，用两个独立测试账户和不同的本机数据目录联调。生产配置另加 `OCTO_RELAY_ENABLED=1`，同一个公开 HTTPS 账户服务同时接收中继请求。反向代理需允许至少 3 MB 请求体。云端 SQLite 应使用私有持久磁盘、权限控制、按需备份，单服务实例部署；正式上线前评估访问频率、存储容量、监控和运维策略。中继采用账户认证和 TLS，**没有端到端加密**；只有显式开启群聊的文本会上传。请勿在共享聊天中粘贴秘密、个人敏感资料或未授权数据。关闭共享撤销访问，不自动抹掉云端历史，管理员须按自己的数据保留策略管理数据库。此前已经被旧版本裁剪的聊天无法恢复。
+## Build from source
 
-`npm test` includes an in-process integration test exercising real account/relay routes and two independent host engines with mocked model calls; no public internet or live API credentials required.
+Requires Node.js ≥ 22.18. No npm dependencies are needed to run the core app.
 
-## 0.9.1 手机远程工作台与字体系统
+```bash
+git clone https://github.com/DavideLeee/Octo.git
+cd Octo
+npm test          # 100+ unit and integration tests, no live model calls
+npm start         # prints a local, token-protected URL for the workspace
+npm run mac       # build Octo.app (macOS, requires Xcode command line tools)
+npm run package   # macOS .dmg / .zip and the Windows bundle
+```
 
-手机端使用同一账户服务的 `https://你的账户域名/mobile`，也可从桌面左侧手机按钮复制链接；正式 HTTPS 地址会在 macOS 应用中生成本地二维码供手机扫描（不包含任何登录令牌）。iPhone 可通过 Safari 的“添加到主屏幕”使用；Android 可从浏览器打开。无需在手机安装 Agent。
+The account and relay service used for sync, mobile and team projects lives in [`auth/`](auth) and can be self-hosted (`npm run auth:dev` for local development).
 
-- 使用相同的已验证 Octo 账户（邮箱或 Google）登录，查看已开启跨网络群聊的项目及已接受的共享项目。独立账户登录，不传送 Mac 的会话令牌。
-- 手机端可查看 Done、Chat 和 Plan、加载更早历史、查看主机在线状态和指令回执；可发送消息、启动、暂停、继续项目、确认下一步、Steer、终止。
-- Mac 端执行指令；手机设备不出现在主机交接列表，也不提供通用 shell、文件系统浏览或远程桌面接口。主机离线时指令在中继排队。手机端不能新建本地项目或更改 Agent/工作文件夹；请先在 Mac 创建项目、配置 Agent 并主动开启共享。
-- 手机登录采用独立 HttpOnly Cookie，HTTPS 下设 Secure，所有手机 API POST 校验同源；未授权项目和未接受邀请不得访问。退出登录撤销手机会话。手机界面不缓存项目内容到本地存储，只保存字体/主题偏好。
-- 桌面和手机均提供 75%–155% 的 17 档字号，每 5% 一档。桌面保留中英文、深浅色主题，新增字号预览及恢复默认；手机提供深色、浅色及跟随系统。
+## Privacy & security
 
-本机联调：`npm run auth:dev` 启动服务，在本机浏览器打开 `http://127.0.0.1:8787/mobile`。回环地址不能被其他手机访问；部署已配置 HTTPS、真实邮件/Google 凭据的账户服务并启用中继后才可在异地手机使用。该版本为移动网页（可添加到主屏幕），不是 App Store 原生客户端；无离线执行能力。
+- Agent credentials and API keys are never read, copied or synced. Octo only reads model identifiers from local harness config.
+- Helpers run in isolated working folders; Core only marks work as done after reviewing real files.
+- Synced data travels over TLS to the account service; it is **not end-to-end encrypted**. Don't paste secrets into shared chats.
+- Sign-in uses Google OAuth (PKCE + nonce) or email one-time codes. Mobile sessions use HttpOnly cookies with same-origin checks.
 
-测试：`npm test` 包含手机真实账号登录、权限、指令和回执的服务端联调。桌面及手机版交互 smoke 使用 happy-dom（见 test/ui-smoke.mjs 和 test/mobile-ui-smoke.mjs）。
+Read the full [privacy policy](https://octodesk.cn/privacy).
 
+## Status
 
-## 0.9.2 · 结构化工作路线与验收成果
+Octo is pre-1.0 (`v0.9.x`) and moving fast. The four-role loop, parallel helpers, review and rework, sync, mobile and team projects are covered by automated tests and used daily by the author. Multi-day runs on paid models and cross-device team sessions are still being validated in the field — please [open an issue](https://github.com/DavideLeee/Octo/issues) when something breaks.
 
-- Done：由 Core 写明结论、已验证证据和未完成事项。重点成果带文件名、内容、验收依据；其他交付、未验收工作文件、输入材料、验收历史可折叠。仅已验收文件进入重点成果，旧记录按文件类型推荐并明确标识。文件在本机目录存在且未跳出工作区时可在访达查看。
-- Plan：由 Core 生成项目专属的角色图，支持依赖、条件分支、并行任务、验收节点及有上限的反馈循环。每个任务节点有业务角色、工作要求、交付条件和最大轮数。Core 选择下一步，Dispatcher 从项目允许的 Harness 与模型中选派临时帮手；不存在固定常驻的 Strategist 等角色。独立任务可以在各自目录真实并行运行，整批交付需 Core 验收。主 Agent 仍然是唯一负责人。
-- 图显示的是计划及实际记录，而不是保证所有路线都会被执行的固定程序；Core 可以根据结果调整计划。旧项目不伪造结构化记录，下次重规划时由 Core 更新。模型标明实际报告或配置/请求；Harness 未报告真实模型时不猜测。
-- 设置新增 Agent 默认配置、运行资源、工作区与协作。可设置新项目默认 Core Harness/已发现模型、调度偏好、返工上限、运行方式、期限、调用预算、同时运行项目数、并行帮手数量、发送快捷键及默认工作目录。长时间任务可保持 Mac 唤醒。项目可覆盖对应设置。
-- 桌面、移动 Done/Plan 共用渲染逻辑；移动端只能查看共享成果信息，不可直接访问主机文件路径。头像含 12 种莫兰迪色和 28 个线条图标，兼容已选颜色和个人上传照片。
-- 运行 `npm test` 检查流程图、真实并行调度、轮数、交付记录、安全路径和设置持久性；桌面与手机交互测试使用模拟 Harness，不需要消耗模型额度。生产部署的 OAuth / SMTP / 中继仍由运营者配置。
+See [`DEVELOPMENT.md`](DEVELOPMENT.md) for the checklist of what is verified and what isn't.
 
+## Links
 
-## 0.9.4 · 正式官网、长周期稳健运行与协同增强
-
-- **官方网站（`site/`）**：极简、克制的 `octodesk.cn` 官网，包含品牌哲学、四类 Agent 架构、macOS 最新版下载、GitHub 开源仓库、使用文档（`/docs`）、手机远程工作台入口与隐私政策（`/privacy`），支持深浅色与中英文切换。通过 `scripts/deploy-site.sh` 部署至 Caddy，与 `auth.octodesk.cn` 独立运行互不干扰。
-- **长周期自主运行**：
-  - 为本地 Agent 调用增加看门狗超时与错误分类（瞬时网络/超时、限流/额度不足、认证失败、格式异常）。
-  - Core / Dispatcher / Sub 均支持断网/超时指数退避重试与 JSON 格式自愈重试。
-  - Sub Agent 额度受限时自动记录冷却并通知 Dispatcher 切换其他可用帮手；Core/Dispatcher 额度受限时安全暂停为「等待处理」而非崩溃。
-  - 并行批次部分失败时保留已成功分支的交付，重试只重跑失败分支；持久化跨项目 Dispatcher 经验统计。
-  - 全局单一 `caffeinate` 防休眠（不设期限的长任务同样生效）、重启检查点恢复、旧版项目自动兼容迁移、多日运行状态自动精简（保留所有已验收/复核记录）、置顶优先的公平多项目队列，以及按项目调整调用预算与期限。
-- **Done / Chat / Plan 增强**：
-  - Done 增加 Core 审核状态徽章与更清晰的通俗总结、重点成果与折叠归档。
-  - Plan 交互式动态 SVG 流程图：区分任务/Core 审核关口/里程碑卡片，独立多循环右侧通道与配色箭头，支持点击节点定位验收标准与返工轨迹，支持 AlphaLab 风格多轮量化研究与验证流程。
-- **账号、异地协同与手机工作台**：
-  - 同一已验证邮箱下的 Google 登录与邮箱验证码登录自动统一为同一 Octo 账号，解决同名邀请冲突与双端一致访问。
-  - 除 Resend API 外新增零依赖 SMTP（TLS 465 / STARTTLS 587）发信支持及 `scripts/configure-email.py` 配置脚本（生产环境配置发信凭据后即开启邮箱验证码）。
-  - 新增成员主动退出共享项目（`/v1/relay/leave`、`/v1/mobile/leave`），退出或被移除后立即失效并拒绝排队指令。
-  - 手机远程工作台内置项目详情/成员/预算/指令回执面板，显示实际模型身份与处理耗时，支持交互式流程图节点查看。
-- **发布与打包**：新增 `npm run package`（`scripts/package-mac.sh`）校验版本并生成 `dist/Octo-0.9.4-macos-arm64.zip` 与 `.sha256`；修复 `scripts/publish.sh` 动态校验远端最新正式版标签，不强制推送、不覆盖已有历史与发布。
+- Website & docs — [octodesk.cn](https://octodesk.cn)
+- Why we built Octo — [octodesk.cn/philosophy](https://octodesk.cn/philosophy)
+- Releases — [GitHub Releases](https://github.com/DavideLeee/Octo/releases)
+- Bugs & ideas — [GitHub Issues](https://github.com/DavideLeee/Octo/issues)

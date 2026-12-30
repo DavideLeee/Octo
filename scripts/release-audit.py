@@ -7,7 +7,7 @@ dest=Path(sys.argv[1]).resolve()
 if dest.exists():
     raise SystemExit("Staging destination must not exist.")
 top={".gitignore","README.md","DEVELOPMENT.md","package.json"}
-allowed={"auth":{".mjs",".example"},"integrations":{".js"},"mac":{".swift",".plist",".mjs",".sh"},"mac/installer":{".html",".txt",""},"mobile":{".json",".md"},"site":{".html",".css",".js",".svg"},"src":{".mjs"},"test":{".mjs"},"web":{".html",".js",".css"},"windows":{".mjs",".cmd",".vbs",".md",".cs",".iss"},".github/workflows":{".yml"},"scripts":{".py",".sh"}}
+allowed={"auth":{".mjs",".example"},"integrations":{".js"},"mac":{".swift",".plist",".mjs",".sh"},"mac/installer":{".html",".txt",""},"mobile":{".json",".md"},"site":{".html",".css",".js",".svg"},"src":{".mjs"},"test":{".mjs"},"web":{".html",".js",".css"},"windows":{".mjs",".cmd",".vbs",".md",".cs",".iss"},".github/workflows":{".yml"},"scripts":{".py",".sh"},"docs":{".md"},"docs/readme":{".md"},"docs/assets":{".jpg",".png",".svg"}}
 files=[root/f for f in top]
 for directory,exts in allowed.items():
     d=root/directory
@@ -27,6 +27,9 @@ patterns={
 problems=[]
 for f in files:
     if not f.is_file() or f.is_symlink():raise SystemExit("Unexpected file: "+str(f.relative_to(root)))
+    if f.suffix in {".jpg",".png"}:
+        if f.stat().st_size>3_000_000: problems.append((str(f.relative_to(root)),0,"image too large"))
+        continue
     data=f.read_text(encoding="utf-8")
     rel=str(f.relative_to(root))
     for label,pattern in patterns.items():

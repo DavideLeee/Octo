@@ -124,8 +124,14 @@ export function resolveLaunchSpec(file, args, platform = process.platform, env =
   return { command: file, args, windowsHide: platform === "win32" };
 }
 export function agentSpawnEnv(platform = process.platform, env = process.env) {
+  const noAutoUpdate = {
+    AGY_CLI_DISABLE_AUTO_UPDATE: "1",
+    CLAUDE_CODE_DISABLE_AUTO_UPDATE: "1",
+    DISABLE_AUTOUPDATER: "1",
+    OPENCODE_DISABLE_AUTOUPDATE: "1",
+  };
   if (platform === "win32") {
-    const out = {};
+    const out = { ...noAutoUpdate };
     for (const k of ["SystemRoot", "ComSpec", "PATH", "Path", "PATHEXT", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "HOME", "ProgramFiles", "ProgramFiles(x86)"]) {
       if (env[k] !== undefined) out[k] = env[k];
     }
@@ -135,6 +141,7 @@ export function agentSpawnEnv(platform = process.platform, env = process.env) {
     return out;
   }
   return {
+    ...noAutoUpdate,
     HOME: home,
     PATH: dirs.join(":"),
     TMPDIR: tmpdir(),

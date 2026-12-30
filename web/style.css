@@ -2341,14 +2341,16 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 #modal.drawer .roleSetting:last-of-type{margin-bottom:8px}
 .roleFieldHead{display:flex;align-items:center;justify-content:space-between;font-size:calc(12px * var(--font-scale,1));color:var(--octo-muted);font-weight:500}
 #modal.drawer .roleTrigger{
-  display:flex;align-items:center;gap:9px;width:100%;max-width:none;height:38px;
-  padding:0 12px;border-radius:10px;border:1px solid #3c3c3f;background:#242426;
-  color:#f0f0f2;font-size:calc(13px * var(--font-scale,1));justify-content:flex-start;
+  display:flex;align-items:center;gap:8px;width:100%;max-width:none;height:34px;
+  padding:0 11px;border-radius:9px;border:1px solid #3c3c3f;background:#242426;
+  color:#f0f0f2;font-size:calc(12px * var(--font-scale,1));justify-content:flex-start;
   transition:border-color .15s,background .15s
 }
 #modal.drawer .roleTrigger:hover:not(:disabled){border-color:#535358;background:#2a2a2d}
 #modal.drawer .roleTrigger[aria-expanded="true"]{border-color:#68686f;background:#2a2a2d}
-.roleTriggerIcon{flex:none;width:18px;height:18px;display:grid;place-items:center}
+.roleTriggerIcon{flex:none;width:15px;height:15px;display:grid;place-items:center}
+.roleTriggerIcon .harnessSvg{width:14px;height:14px}
+.roleTriggerText b{font-weight:550!important}
 .roleTriggerText{flex:1;min-width:0;display:flex;align-items:baseline;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
 .roleTriggerText b{font-weight:560;color:inherit;flex:none}
 .roleTriggerText .roleTriggerSep{color:#77787f;flex:none;margin:0 5px}
@@ -2372,13 +2374,13 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 .roleSearchWrap svg{width:15px;height:15px;flex:none;opacity:.85}
 #modal.drawer .rolePicker .roleSearch{
   flex:1;min-width:0;border:0!important;background:transparent!important;
-  color:#efefef;padding:0!important;margin:0;height:22px;
-  font-size:calc(13px * var(--font-scale,1));outline:none;box-shadow:none
+  color:#efefef;padding:0!important;margin:0;height:20px;
+  font-size:calc(12px * var(--font-scale,1));outline:none;box-shadow:none
 }
 #modal.drawer .rolePicker .roleSearch::placeholder{color:#777980}
 
 #modal.drawer .rolePicker .roleColumns{
-  display:grid;grid-template-columns:50px minmax(0,1fr);height:242px;min-height:0
+  display:grid;grid-template-columns:42px minmax(0,1fr);height:232px;min-height:0
 }
 #modal.drawer .rolePicker .harnessList{
   display:flex;flex-direction:column;align-items:center;gap:6px;
@@ -2387,13 +2389,13 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 }
 #modal.drawer .rolePicker .harnessList::-webkit-scrollbar{width:0;height:0}
 #modal.drawer .rolePicker .harnessList button{
-  width:36px;height:36px;flex:none;padding:0;border:0;border-radius:10px;
+  width:30px;height:30px;flex:none;padding:0;border:0;border-radius:8px;
   display:grid;place-items:center;background:transparent;color:#b2b4bc;
   transition:background .14s,color .14s
 }
 #modal.drawer .rolePicker .harnessList button:hover{background:rgba(255,255,255,.06);color:#f2f2f5}
 #modal.drawer .rolePicker .harnessList button.chosen{background:#313136;color:#fff}
-#modal.drawer .rolePicker .harnessList button .harnessSvg{width:19px;height:19px}
+#modal.drawer .rolePicker .harnessList button .harnessSvg{width:15px;height:15px}
 
 #modal.drawer .rolePicker .modelList{
   padding:6px;background:#171718;overflow-y:auto;display:flex;flex-direction:column;gap:2px;
@@ -2404,8 +2406,8 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 #modal.drawer .rolePicker .modelList::-webkit-scrollbar-thumb{background:#3b3b40;border-radius:99px}
 #modal.drawer .rolePicker .modelList button{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
-  width:100%;padding:9px 11px;border:0;border-radius:8px;background:transparent;
-  color:#e4e5e9;font-size:calc(13px * var(--font-scale,1));line-height:1.35;text-align:left;
+  width:100%;padding:6px 10px;border:0;border-radius:7px;background:transparent;
+  color:#e4e5e9;font-size:calc(12px * var(--font-scale,1));line-height:1.35;text-align:left;
   transition:background .12s,color .12s
 }
 #modal.drawer .rolePicker .modelList button:hover:not(:disabled){background:rgba(255,255,255,.055);color:#fff}
@@ -2424,7 +2426,7 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 }
 .roleEffortBar[hidden]{display:none!important}
 .effortTierLabel{
-  font-size:calc(13px * var(--font-scale,1));font-weight:500;color:#e5e6ea;
+  font-size:calc(12px * var(--font-scale,1));font-weight:500;color:#e5e6ea;
   min-width:44px;white-space:nowrap
 }
 .orcaEffortPill{
@@ -2477,3 +2479,49 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 [data-theme=light] .orcaEffortStop:hover i{background:rgba(0,0,0,.58)}
 [data-theme=light] .orcaEffortThumb{background:#fff;border-color:#74767f;box-shadow:0 1px 4px rgba(0,0,0,.18)}
 [data-theme=light] .orcaEffortPill:hover .orcaEffortThumb{border-color:#45474f}
+
+
+/* v0.9.35 — 3-stop sliders with visible tick dots */
+.stepSliderWrap{position:relative;width:92px;height:22px;flex:none}
+.stepSliderTrack{position:absolute;left:7px;right:7px;top:50%;height:4px;margin-top:-2px;border-radius:99px;background:color-mix(in srgb,var(--octo-ink) 18%,transparent);pointer-events:none}
+.stepSliderTrack .stepDot{position:absolute;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--octo-surface,#262626);border:1.5px solid color-mix(in srgb,var(--octo-ink) 38%,transparent);box-sizing:border-box}
+.stepSliderTrack .stepDot[data-dot="1"]{left:0}
+.stepSliderTrack .stepDot[data-dot="2"]{left:50%}
+.stepSliderTrack .stepDot[data-dot="3"]{left:100%}
+.stepSliderTrack .stepThumb{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--octo-ink);box-shadow:0 1px 4px rgba(0,0,0,.38);transition:left .14s cubic-bezier(.22,1,.36,1);left:0}
+.stepSliderWrap[data-val="2"] .stepThumb{left:50%}
+.stepSliderWrap[data-val="3"] .stepThumb{left:100%}
+.stepSliderWrap[data-val="2"] .stepDot[data-dot="1"],.stepSliderWrap[data-val="3"] .stepDot[data-dot="1"],.stepSliderWrap[data-val="3"] .stepDot[data-dot="2"]{background:var(--octo-ink);border-color:var(--octo-ink)}
+.stepSliderWrap input[type=range].compactRange{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+
+/* Done/Plan header row with project activity log */
+.digestPage .digestHeadRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}
+.digestPage .digestHeadRow h2{margin:0}
+.digestPage .digestHeadRow time{font-size:.85em;color:var(--octo-muted)}
+.digestPage .dispatchLaunch{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--octo-line);border-radius:999px;background:var(--octo-surface);color:var(--octo-ink);font-size:.86em;font-weight:500;cursor:pointer;white-space:nowrap}
+.digestPage .dispatchLaunch:hover{border-color:var(--octo-accent);color:var(--octo-accent)}
+.digestPage .dispatchLaunch span{font-size:1.15em;color:var(--octo-muted);margin-left:2px}
+.digestPage .dispatchLaunch svg{width:15px;height:15px}
+.digestPage .digestLead p{margin:0 0 .5em;font-size:1.05em;line-height:1.65}
+
+/* Expandable digest cards */
+.digestCard.isExpandable{padding:0}
+.digestCard .digestExpand{border:0;margin:0;padding:0;background:none}
+.digestCard .digestCardSummary{list-style:none;cursor:pointer;padding:15px 18px;display:block}
+.digestCard .digestCardSummary::-webkit-details-marker{display:none}
+.digestCard .digestTitleRow{display:flex;align-items:baseline;gap:10px}
+.digestCard .digestTitleRow strong{flex:1;min-width:0}
+.digestCard .digestExpandHint{flex:none;font-style:normal;font-size:.78em;color:var(--octo-muted)}
+.digestCard .digestExpandHint::after{content:" ⌄"}
+.digestCard .digestExpand[open] .digestExpandHint::after{content:" ⌃"}
+.digestCard .digestExpand[open] .digestShortBody{display:none}
+.digestCard .digestFull{padding:0 18px 15px}
+.digestCard .digestFull p{margin:4px 0 0;font-size:.92em;line-height:1.6;color:var(--octo-muted);white-space:normal}
+.digestCard .digestFullTitle{display:block;margin:0 0 6px;font-size:.98em;line-height:1.5}
+.digestCard .digestExtraBlock{margin-top:10px;padding-top:8px;border-top:1px solid var(--octo-line)}
+.digestCard .digestExtraBlock>small{display:block;font-size:.8em;color:var(--octo-accent);margin-bottom:2px}
+.digestCard:hover{border-color:color-mix(in srgb,var(--octo-accent) 38%,var(--octo-line))}
+.digestCard .digestLoop{display:block;margin-top:4px;font-size:.88em;color:var(--octo-muted)}
+.digestCard .digestCardSummary::before,.digestCard .digestCardSummary::after{content:none!important;display:none!important}
+.digestCard details.digestExpand>summary{list-style:none;margin:0;border:0}
+.digestCard details.digestExpand>summary::marker{content:""}
