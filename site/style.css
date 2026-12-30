@@ -1282,8 +1282,10 @@ footer {
 
 /* Project walkthrough */
 .home .wrap{max-width:1280px;width:100%;padding-inline:clamp(22px,6vw,86px)}
-.home .topbar{position:relative;border:0;background:none}
-.home .topbar-inner{min-height:84px}
+.home{--bar-height:84px;--action-gap:24px}
+.home .topbar{position:sticky;top:0;border:0}
+.home main section[id]{scroll-margin-top:var(--bar-height)}
+.home .topbar-inner{min-height:var(--bar-height)}
 .home .brand{font: bold 29px Georgia;letter-spacing:-1px;gap:7px}
 .home .brand svg{width:33px;height:33px}
 .home .nav-cta,.solid{background:var(--btn-bg);color:var(--btn-ink);border-radius:30px}
@@ -1348,7 +1350,8 @@ footer {
 .end i{width:100%}
 }
 @media(max-width:550px){
-.home .topbar-inner{min-height:68px;gap:5px}
+.home{--bar-height:68px}
+.home .topbar-inner{gap:5px}
 .home .nav-actions{display:flex;gap:5px}
 .home .nav-cta{padding:7px 13px;font-size:13px}
 .pitch h1{font-size:clamp(32px,9.5vw,48px)}
@@ -1363,7 +1366,13 @@ footer {
 .home .nav-cta{display:inline-flex}
 @media(max-width:550px){.pitch h1{font-size:9vw}}
 @media(min-width:851px){.pitch h1{font-size:clamp(36px,4.35vw,61px)}}
-.home .intro{min-height:0;padding-block:clamp(25px,4vw,70px)}
+.home .intro{
+ min-height:calc(100vh - var(--bar-height) - 1px);
+ min-height:calc(100svh - var(--bar-height) - 1px);
+ align-content:center;
+ padding-block:clamp(12px,3svh,42px);
+}
+.home .pitch{padding-block:0}
 .home #ocean{width:105%;margin:0;cursor:crosshair;pointer-events:auto;touch-action:pan-y;align-self:center}
 .home .pitch h1{font-size:min(4.8vw,66px)}
 .home .showcase{padding-top:42px;scroll-margin-top:10px}
@@ -1405,7 +1414,10 @@ footer {
 .story p{font-size:17px;color:var(--ink-2);line-height:1.95}
 .story .closing{margin:50px 0 0;padding-left:24px;border-left:3px solid var(--accent);font:500 24px/1.7 var(--serif);color:var(--ink)}
 @media(max-width:850px){
-.home .pitch{padding-top:18px}
+.home{--action-gap:18px}
+.home .intro{padding-block:10px}
+.home .pitch .hero-actions{gap:10px 14px}
+.home .pitch .hero-actions .solid{padding-inline:17px}
 .home .pitch h1{font-size:min(9.8vw,52px)}
 .home #ocean{width:min(100%,370px)}
 .home .sectiontop{gap:8px}
@@ -1436,17 +1448,17 @@ footer {
 .review-log b{color:var(--accent)}
 .home #ocean{cursor:default;width:min(100%,490px);margin:0 auto;justify-self:center;display:block}
 .home #ocean.is-interactive{cursor:pointer}
-@media(max-width:850px){.home #ocean{width:min(100%,360px);margin:14px auto 0}.story .thesis{font-size:21px}}
+@media(max-width:850px){.home #ocean{width:clamp(190px,calc(110svh - 580px),min(100%,360px));margin:14px auto 0}.story .thesis{font-size:21px}}
 
 /* Product introduction — long-form reading */
 .home .pitch h1 {
   font-size: clamp(35px, 4.15vw, 57px);
   line-height: 1.28;
 }
-.home .hero-copy { margin: 25px 0 30px; }
+.home .hero-copy { margin: 25px 0 0; }
 .home .hero-copy p { margin: 0 0 10px; max-width: 28em; }
-.home .hero-copy .hero-last { margin-top: 16px; color: var(--ink); font-weight: 500; }
-.home .hero-motto { margin: 20px 0 0; color: var(--muted); font: italic 16px/1.5 Georgia, serif; }
+.home .hero-copy .hero-last { margin-bottom:0; margin-top: 16px; color: var(--ink); font-weight: 500; }
+.home .hero-motto { margin: 0; color: var(--muted); font: italic 16px/1.5 Georgia, serif; }
 .home .chapter {
   padding-block: clamp(42px, 5.4vw, 76px);
   scroll-margin-top: 18px;
@@ -1491,9 +1503,9 @@ footer {
 .home .downloads h2 { max-width: 720px; margin-inline: auto; }
 @media (max-width: 850px) {
   .home .pitch h1 { font-size: clamp(30px, 6.8vw, 49px); }
-  .home .hero-copy { margin: 20px 0 26px; }
+  .home .hero-copy { margin: 20px 0 0; }
   .home .hero-copy p { margin: 0 auto 10px; }
-  .home .hero-motto { margin: 18px auto 0; }
+  .home .hero-motto { margin: 0 auto; }
   .home .chapter p { font-size: 16px; }
   .home .role-table th, .home .role-table td { padding: 10px 8px; font-size: 13px; }
 }
@@ -2164,6 +2176,7 @@ footer {
   font-weight: 560;
 }
 .home .hero-actions {
+  margin: var(--action-gap) 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
