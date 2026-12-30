@@ -111,8 +111,8 @@ try{
  assert.ok($('#dispatchModal')?.open);
  const activeLog=$('#dispatchModal .logItem');assert.ok(activeLog);activeLog.open=true;
  const activeKey=activeLog.dataset.record;
- for(let i=0;i<100&&!$('.projectTitle').textContent.includes('已完成');i++)await wait(50);
- assert.match($('.projectTitle').textContent,/已完成/);
+ for(let i=0;i<100&&!$('.activityStrip .statusIcon')?.classList.contains('done');i++)await wait(50);
+ assert.ok($('.activityStrip .statusIcon.done'));assert.ok($('.projectHeaderDesc'));
  assert.equal($('#dispatchModal [data-record="'+activeKey+'"]').open,true);
  assert.ok($('#dispatchModal')?.open);assert.match($('.dispatchBody').textContent,/主 Agent 验收通过/);
  assert.match($('.dispatchBody').textContent,/调度员选中/);assert.match($('.dispatchBody').textContent,/hello.txt/);
@@ -122,7 +122,7 @@ try{
  assert.ok(!$('#dispatchModal')?.open);
  $('[data-id="results"]').click();assert.match($('.standalone').textContent,/hello.txt/);assert.match($('.standalone').textContent,/核心测试成果/);assert.ok($('.doneFile'));assert.equal($('[data-fold=archive]').open,false);assert.match($('.digestCard').textContent,/验收/);assert.equal($('.digest progress').value,100);assert.match($('.standalone').textContent,/Core 完成全部工作/)
  $('[data-id="plan"]').click();assert.match($('.standalone').textContent,/无剩余项目/);assert.equal($('[data-fold=route]').open,false);$('[data-fold=route]').open=true;assert.ok($('.flowCanvas'));assert.match($('.flowCanvas').textContent,/实施帮手/)
- $('[data-id="chat"]').click();type('改用新版样式');key('Enter');await wait(900);type('按最新讨论继续');key('Enter');await wait(1400);assert.equal(core,4);assert.match($('.projectTitle').textContent,/等待|暂停/);
+ $('[data-id="chat"]').click();type('改用新版样式');key('Enter');await wait(900);type('按最新讨论继续');key('Enter');await wait(1400);assert.equal(core,4);assert.match($('.activityStrip .statusIcon')?.getAttribute('aria-label')||'',/等待|暂停/);
  type('请把新材料纳入计划');key('Enter');await wait(450);assert.ok($('.coreActionBadge'));assert.match($('#feed').textContent,/已转达给 Core 调整方向/);
  type('未发送的草稿');$('[data-do=diagnose]').click();await wait(300);assert.ok($('.diagnosePage'));assert.equal($('#modal').open,false);assert.ok($('#rail [data-do=diagnose]').classList.contains('railActive'));assert.ok($('#list [data-do=selectAgent]'));assert.equal(requests.some(r=>r.action==='checkAgent'&&r.start),false);
  $('[data-do=projects]').click();await wait(350);assert.ok($('#update'));assert.equal($('#update').value,'未发送的草稿');assert.equal($('#modal').open,false);assert.ok($('#rail [data-do=projects]').classList.contains('railActive'));

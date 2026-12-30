@@ -1256,9 +1256,10 @@ function project() {
   const report=p.board?board(p.board):"";
   const nav=[["results","Done"],["chat","Chat"],["plan","Plan"]].map(([k,v])=>'<button data-do="tab" data-id="'+k+'" class="pageTab '+(tab===k?"selected":"")+'"><i></i>'+v+'</button>').join("");
   const controls=p.hostFrozen?"":p.state==="draft"?btn("start","启动","primary"):["running","queued"].includes(p.state)?btn("pause","暂停","flat"):p.state==="pausing"?'<small>正在停止…</small>':next&&p.state!=="ended"?btn("resume",p.state==="waiting"?"确认下一步":"继续","primary"):"";
-  page.innerHTML='<header class="projectHeader"><div class="projectTitle"><b>'+esc(p.title)+'</b><span class="pill"><i class="dot '+p.state+'"></i>'+statusText+'</span></div><div class="pageTabs">'+nav+'</div>'+btn("details"," ··· ","flat iconbtn")+'</header>'+
+  const headerDesc=p.description||"";
+  page.innerHTML='<header class="projectHeader"><div class="projectTitle"><b data-user-text>'+esc(p.title)+'</b><span class="projectHeaderDesc'+(headerDesc?"":" isEmpty")+'" data-user-text title="'+esc(headerDesc||t("暂无项目简介"))+'">'+esc(headerDesc||t("暂无项目简介"))+'</span></div><div class="pageTabs">'+nav+'</div>'+btn("details"," ··· ","flat iconbtn")+'</header>'+
     (tab==="chat"?'<div class="chatView" style="--project-color:'+projectColor+'"><div id="feed">'+(p.remote&&p.collaboration.historyCount>messages.length?'<div class="remoteHistory">'+btn("loadRemoteHistory","加载更早的聊天","flat")+'</div>':"")+feed+pending+'</div>'+
-    '<div class="activityStrip"><i class="dot '+p.state+'"></i><span>'+esc(news)+'</span>'+budgetPill+controls+'</div>'+
+    '<div class="activityStrip">'+statusIcon(p.state,false)+'<span>'+esc(news)+'</span>'+budgetPill+controls+'</div>'+
     (!running&&next?.kind==="perform"?'<div class="opReview">'+esc(next.title)+btn("skipControl","跳过")+'</div>':"")+
     (!running&&next?.kind==="papers"?'<label>检索词</label><input id="paperQuery" value="'+esc(next.terms||p.query)+'">':"")+
     '<div class="chatCompose"><textarea id="update" maxlength="4000" aria-label="消息" placeholder="'+esc(t("与 Octo 对话，询问进展，或直接告诉它开工、暂停或调整方向"))+'" rows="1"></textarea><div class="composeTools"><div class="row"><input type="file" id="projectFiles" hidden multiple>'+(p.remote?"":btn("projectAttach",plus,"flat iconbtn"))+'</div><div class="row"><small class="composeHint">'+(runtimePrefs.sendKey==="mod-enter"?"⌘ / Ctrl ↵ 发送":"Shift ↵ 换行")+'</small><button type="button" data-do="chatSend" class="sendCircle" aria-label="发送" title="发送 (Enter)" disabled>↑</button></div></div></div></div>':

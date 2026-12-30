@@ -71,8 +71,8 @@ gh release create "v$VERSION" "$DMG_ASSET" "$DMG_ASSET.sha256" "$ASSET" "$ASSET.
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Natural-Language Core Control (No Slash Commands)**: Removed the \`/\` button and slash command menu on desktop and mobile. Just talk naturally to Chat Agent — questions and brainstorming never interrupt Core, while explicit instructions (start, steer, pause, resume, end) are automatically executed against Core with a clear receipt badge right on the reply (plus a follow-up confirmation once Core adopts your changes). Quick Start / Pause / Resume buttons remain available as fallbacks.
-- **Updated Website & GitHub Architecture Flowcharts**: Updated the 4-role diagrams on https://octodesk.cn, https://octodesk.cn/philosophy, https://octodesk.cn/docs, and README to reflect Chat Agent as the sole natural-language interface to Core.
+- **Unified Status Icons & Header Description**: Replaced the legacy status dot in the bottom activity strip above the chat composer with the new Green / Red / Neutral shape status icon, and replaced the redundant status line under the top project title with the project description.
+- **Natural-Language Core Control**: Continues v0.9.38's slash-free natural-language Chat Agent control with clear Core action receipt badges.
 
 #### Downloads
 - **macOS (Apple Silicon)**: \`Octo-$VERSION-macos-arm64.dmg\` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

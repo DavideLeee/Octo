@@ -2527,9 +2527,10 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
 .digestCard details.digestExpand>summary::marker{content:""}
 
 
-/* v0.9.36 — Sidebar shape status icons (Green / Red / Neutral only) */
+/* v0.9.36 / v0.9.39 — Shape status icons (sidebar + activity strip, Green / Red / Neutral only) & header description */
 @keyframes octoStatusSpin { to { transform: rotate(360deg); } }
-#list .listFlags .dot.statusIcon {
+#list .listFlags .dot.statusIcon,
+.activityStrip .dot.statusIcon {
   width: 15px; height: 15px;
   border-radius: 0;
   background: transparent !important;
@@ -2541,31 +2542,63 @@ code,.chatView .aiReply code{line-height:1.25;padding:1px 5px;vertical-align:bas
   flex: none;
   font-style: normal;
 }
-#list .listFlags .dot.statusIcon svg { width: 15px; height: 15px; display: block; overflow: visible; color: inherit; }
-#list .listFlags .dot.statusIcon.running { color: #3fb950; }
-#list .listFlags .dot.statusIcon.running svg { animation: octoStatusSpin 1.05s linear infinite; }
+#list .listFlags .dot.statusIcon svg,
+.activityStrip .dot.statusIcon svg { width: 15px; height: 15px; display: block; overflow: visible; color: inherit; }
+#list .listFlags .dot.statusIcon.running,
+.activityStrip .dot.statusIcon.running { color: #3fb950; }
+#list .listFlags .dot.statusIcon.running svg,
+.activityStrip .dot.statusIcon.running svg { animation: octoStatusSpin 1.05s linear infinite; }
 #list .listFlags .dot.statusIcon.done,
-#list .listFlags .dot.statusIcon.done.isDoneUnread { color: #3fb950; }
+#list .listFlags .dot.statusIcon.done.isDoneUnread,
+.activityStrip .dot.statusIcon.done { color: #3fb950; }
 #list .listFlags .dot.statusIcon.error,
 #list .listFlags .dot.statusIcon.waiting,
-#list .listFlags .dot.statusIcon.paused { color: #e5534b; }
+#list .listFlags .dot.statusIcon.paused,
+.activityStrip .dot.statusIcon.error,
+.activityStrip .dot.statusIcon.waiting,
+.activityStrip .dot.statusIcon.paused { color: #e5534b; }
 #list .listFlags .dot.statusIcon.pausing,
 #list .listFlags .dot.statusIcon.queued,
 #list .listFlags .dot.statusIcon.draft,
-#list .listFlags .dot.statusIcon.ended { color: #8c8f96; }
+#list .listFlags .dot.statusIcon.ended,
+.activityStrip .dot.statusIcon.pausing,
+.activityStrip .dot.statusIcon.queued,
+.activityStrip .dot.statusIcon.draft,
+.activityStrip .dot.statusIcon.ended { color: #8c8f96; }
 [data-theme=light] #list .listFlags .dot.statusIcon.running,
 [data-theme=light] #list .listFlags .dot.statusIcon.done,
-[data-theme=light] #list .listFlags .dot.statusIcon.done.isDoneUnread { color: #2b9348; }
+[data-theme=light] #list .listFlags .dot.statusIcon.done.isDoneUnread,
+[data-theme=light] .activityStrip .dot.statusIcon.running,
+[data-theme=light] .activityStrip .dot.statusIcon.done { color: #2b9348; }
 [data-theme=light] #list .listFlags .dot.statusIcon.error,
 [data-theme=light] #list .listFlags .dot.statusIcon.waiting,
-[data-theme=light] #list .listFlags .dot.statusIcon.paused { color: #d64545; }
+[data-theme=light] #list .listFlags .dot.statusIcon.paused,
+[data-theme=light] .activityStrip .dot.statusIcon.error,
+[data-theme=light] .activityStrip .dot.statusIcon.waiting,
+[data-theme=light] .activityStrip .dot.statusIcon.paused { color: #d64545; }
 [data-theme=light] #list .listFlags .dot.statusIcon.pausing,
 [data-theme=light] #list .listFlags .dot.statusIcon.queued,
 [data-theme=light] #list .listFlags .dot.statusIcon.draft,
-[data-theme=light] #list .listFlags .dot.statusIcon.ended { color: #7a7e86; }
+[data-theme=light] #list .listFlags .dot.statusIcon.ended,
+[data-theme=light] .activityStrip .dot.statusIcon.pausing,
+[data-theme=light] .activityStrip .dot.statusIcon.queued,
+[data-theme=light] .activityStrip .dot.statusIcon.draft,
+[data-theme=light] .activityStrip .dot.statusIcon.ended { color: #7a7e86; }
 @media (prefers-reduced-motion: reduce) {
-  #list .listFlags .dot.statusIcon.running svg { animation: none; }
+  #list .listFlags .dot.statusIcon.running svg,
+  .activityStrip .dot.statusIcon.running svg { animation: none; }
 }
+.projectHeaderDesc {
+  display: block;
+  font-size: calc(11.5px * var(--font-scale, 1));
+  color: var(--octo-muted);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.projectHeaderDesc.isEmpty { opacity: .52; }
 
 /* v0.9.36 — Plan flowchart front-and-center + helper Harness · Model badge */
 .panel.standalone .digestPage:has(.planFlowHero) { max-width: 900px; }
