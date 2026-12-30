@@ -138,7 +138,7 @@ test('v0.9.36: Chat Agent relays slash commands to Core with immediate ack and C
  let coreCalls=0;
  const run=api(root,{
   wait:2,
-  detectAgents:()=>[{id:'codex',name:'Codex',ready:true,defaultModel:'gpt-6.3-astra',models:['gpt-6.3-astra','gpt-6.2-astra']}],
+  catalog:[{id:'codex',name:'Codex',ready:true,defaultModel:'gpt-6.3-astra',models:['gpt-6.3-astra','gpt-6.2-astra']}],
   runAgent:async r=>{
    if(r.prompt.includes('你是 Octo 唯一项目负责人')){
     coreCalls++;

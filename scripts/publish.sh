@@ -71,9 +71,9 @@ gh release create "v$VERSION" "$DMG_ASSET" "$DMG_ASSET.sha256" "$ASSET" "$ASSET.
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Chat Agent as Core Relay**: Slash commands (`/start`, `/steer`, `/stop`, `/restart`, `/end`) are now visibly relayed through Chat Agent with immediate confirmation in Chat plus a follow-up confirmation once Core adopts your `/steer` changes. Ordinary conversation remains isolated from Core.
-- **Unmistakable Sidebar Status Icons**: Replaced ambiguous Morandi dots with crisp Green / Red / Neutral shape icons (spinning green loader for running, green checkmark for completed, filled green badge for unread completion, red `!` for errors/attention, red `⏸` for paused).
-- **Flowchart Front & Center in Plan**: Opening Plan displays the live interactive workflow flowchart directly at the top, and every node shows both the business role and the actual helper Harness & Model (e.g. `Codex · GPT-6.3-Astra`).
+- **Chat Agent as Core Relay**: Slash commands (\`/start\`, \`/steer\`, \`/stop\`, \`/restart\`, \`/end\`) are now visibly relayed through Chat Agent with immediate confirmation in Chat plus a follow-up confirmation once Core adopts your \`/steer\` changes. Ordinary conversation remains isolated from Core.
+- **Unmistakable Sidebar Status Icons**: Replaced ambiguous Morandi dots with crisp Green / Red / Neutral shape icons (spinning green loader for running, green checkmark for completed, filled green badge for unread completion, red \`!\` for errors/attention, red \`⏸\` for paused).
+- **Flowchart Front & Center in Plan**: Opening Plan displays the live interactive workflow flowchart directly at the top, and every node shows both the business role and the actual helper Harness & Model (e.g. \`Codex · GPT-6.3-Astra\`).
 - **Multi-Model Sub Agents per Harness**: Select multiple models under the same Harness using a checkmark multi-select dropdown that stays open while picking.
 - **Locked Sub Agents While Running**: Running projects visually grey out and disable the Sub Agents section with a clear running-lock indicator alongside Core/Dispatcher/Chat settings.
 - **Website Refresh**: Softened Morandi Jelly hover/click motion on https://octodesk.cn while keeping the gentle idle breathing intact.
