@@ -181,7 +181,7 @@ $("#railBrand").innerHTML = mark;
 $("#brand").innerHTML = "Octo";
 $("#new").innerHTML = plus;
 if($("#batchToggle"))$("#batchToggle").innerHTML = selectModeIcon;
-$("#search").oninput = () => sidebar();
+$("#search").oninput = () => {sidebar();if(railView==="skills")renderSkillsPage();};
 // Resize only the project column; leave the row height and toolbar intact.
 const divider=$("#projectDivider"), projectColumn=document.querySelector("aside");
 let preferredWidth=null, resizeStart=null, widthChanged=false;
@@ -268,6 +268,7 @@ let railView="projects",chosenAgent="",returnProjectId=null,returnTab="chat",hom
 const chatDrafts=new Map(),probeStates=new Map();
 let runtimePrefs={maxProjects:3,helperParallelism:2,callLimit:60,days:0,mode:"auto",retries:3,preference:"质量",keepAwake:true,sendKey:"enter",defaultAgent:"",defaultModel:"",defaultFolder:""};
 const runtimeReady=api({action:"runtimePreferences"}).then(r=>{runtimePrefs=r.preferences;}).catch(()=>{});
+let skillsCatalog=[],skillCategories=[],skillFilter="curated",newSkillIds=[];
 let prefs={language:"zh",theme:"dark",font:100,name:"",timezone:"auto",notifications:true},settingsTab="general";
 let playbooksList=[],apiProvidersList=[],mcpServersList=[];
 const prevProjectStates=new Map();
@@ -356,7 +357,7 @@ Object.assign(dictionary,{"给项目起个名字":"Name your project","项目文
 Object.assign(dictionary,{"开启群聊":"Enable group chat","同一可信局域网内可通过链接加入。连接未加密，不共享旧聊天及项目文件。":"Anyone with the link on a trusted local network can join. Unencrypted; earlier chats and project files are not shared.","局域网地址":"Local network address","未检测到可用的局域网地址。":"No local network address available.","名单来自发言记录，并非实时在线状态。":"Members shown have sent messages; this is not an online-status list.","正在开启":"Starting…","分享中":"Sharing","无法开启，请检查本地网络权限":"Could not start. Check local network permissions.","成员":"Members","曾发言":"Has chatted","主持人":"Host","邀请链接":"Invite link","复制链接":"Copy link"});
 Object.assign(dictionary,{"登录":"Sign in","退出登录":"Sign out","未登录":"Not signed in","账户服务":"Account service","配置账户服务":"Configure account service","账户服务地址":"Account service URL","尚未配置":"Not configured","在浏览器中登录":"Sign in in browser","再次打开浏览器":"Open browser again","等待浏览器授权…":"Waiting for browser authorization…","在浏览器中核对授权码":"Match this code in your browser","登录已完成":"Signed in","登录已过期，请重试。":"Sign-in expired. Try again.","账户服务暂时不可用，显示上次验证的账户。":"Offline · last verified account","本机已退出，远程会话暂未撤销。":"Signed out locally; remote session was not revoked.","本地项目无需登录即可使用。":"Local projects remain available without an account.","电子邮箱":"Email","登录方式":"Sign-in method","配置服务后即可使用浏览器授权登录。":"Configure the account service to sign in through your browser.","授权服务不可用，请检查配置。":"Account service unavailable. Check configuration."});
 Object.assign(dictionary,{"跨网络群聊":"Group chat","局域网群聊":"LAN chat","加入项目":"Join project","拒绝邀请":"Decline invitation","共享项目":"Shared project","主机":"Host","主机在线":"Host online","主机离线，消息将等待主机上线":"Host offline · commands will wait","邀请同事邮箱":"Invite by Octo email","邀请":"Invite","交接主机":"Transfer host","取消交接":"Cancel transfer","接管项目":"Accept host transfer","等待同事确认接管":"Waiting for the destination host","待接受":"Invited","移除":"Remove","关闭群聊":"Disable group chat","请先登录 Octo 账户":"Sign in to Octo first"});
-Object.assign(dictionary,{"手机远程控制":"Mobile remote","复制链接":"Copy link","打开手机工作台":"Open mobile workspace","汇报篇幅":"Report length","专业程度":"Technical depth","简短":"Brief","适中":"Balanced","详尽":"Detailed","大白话":"Plain talk","中等":"Balanced","专业":"Technical","同步控制 Chat 对话及 Done / Plan 的汇报口吻（默认最简大白话）":"Applies to Chat replies and Done / Plan summaries (defaults to brief plain talk)","保存":"Save","未修改":"No changes","有未保存的修改":"Unsaved changes","还有未保存的修改":"Unsaved changes","你修改了项目设置，是否保存后再关闭？":"You have unsaved changes. Save before closing?","继续编辑":"Keep editing","不保存":"Discard","时区":"Time zone","跟随系统":"System default","项目简介":"Description","暂无项目简介":"No description","添加一句项目简介，将显示在左侧列表":"Add a short summary shown in the sidebar","官方网站":"Website","收到群聊邀请":"Group chat invitation","当前时间":"Current time","基础设置":"General","运行与资源":"Execution & limits","最大返工次数":"Max rework rounds","项目内并行帮手":"Parallel helpers","减少返工次数":"Decrease rework rounds","增加返工次数":"Increase rework rounds","多选管理":"Select projects","全选":"All","删除":"Delete","批量删除":"Delete selected","运行中不可修改":"Locked while running","未启用":"Disabled","下一步任务清单":"Upcoming task list","项目目标、验收标准与执行记录":"Goal, criteria & run history","桌面通知":"Desktop notifications","项目完成、等待确认或需要处理时发送系统通知。":"Notify when a project finishes, waits for confirmation, or needs attention.","一键下载并安装":"Download & install","API 直连密钥":"Direct API keys","外部工具（MCP）":"External tools (MCP)","项目模板":"Playbook template","自由项目（默认）":"Blank project (default)","存为我的模板":"Save as template","预览":"Preview","版本记录（随时可撤回）":"Version history","只读参考资料":"Read-only reference","在访达中打开":"Show in Finder"});
+Object.assign(dictionary,{"手机远程控制":"Mobile remote","复制链接":"Copy link","打开手机工作台":"Open mobile workspace","汇报篇幅":"Report length","专业程度":"Technical depth","简短":"Brief","适中":"Balanced","详尽":"Detailed","大白话":"Plain talk","中等":"Balanced","专业":"Technical","同步控制 Chat 对话及 Done / Plan 的汇报口吻（默认最简大白话）":"Applies to Chat replies and Done / Plan summaries (defaults to brief plain talk)","保存":"Save","未修改":"No changes","有未保存的修改":"Unsaved changes","还有未保存的修改":"Unsaved changes","你修改了项目设置，是否保存后再关闭？":"You have unsaved changes. Save before closing?","继续编辑":"Keep editing","不保存":"Discard","时区":"Time zone","跟随系统":"System default","项目简介":"Description","暂无项目简介":"No description","添加一句项目简介，将显示在左侧列表":"Add a short summary shown in the sidebar","官方网站":"Website","收到群聊邀请":"Group chat invitation","当前时间":"Current time","基础设置":"General","运行与资源":"Execution & limits","最大返工次数":"Max rework rounds","项目内并行帮手":"Parallel helpers","减少返工次数":"Decrease rework rounds","增加返工次数":"Increase rework rounds","多选管理":"Select projects","全选":"All","删除":"Delete","批量删除":"Delete selected","运行中不可修改":"Locked while running","未启用":"Disabled","下一步任务清单":"Upcoming task list","项目目标、验收标准与执行记录":"Goal, criteria & run history","桌面通知":"Desktop notifications","项目完成、等待确认或需要处理时发送系统通知。":"Notify when a project finishes, waits for confirmation, or needs attention.","一键下载并安装":"Download & install","API 直连密钥":"Direct API keys","外部工具（MCP）":"External tools (MCP)","项目模板":"Playbook template","自由项目（默认）":"Blank project (default)","存为我的模板":"Save as template","预览":"Preview","版本记录（随时可撤回）":"Version history","只读参考资料":"Read-only reference","在访达中打开":"Show in Finder","技能市场":"Skills","精选市场":"Featured","已启用技能":"Enabled","本机已发现":"Local","我的技能":"My skills","搜索技能与模板":"Search skills","导入 Skill":"Import","新建技能":"New skill","用此新建项目":"Use in new project","查看详情":"Details","刷新本机":"Refresh","项目技能":"Project skills","适用时机":"When to use","执行规范":"Instructions","已挂载技能":"Mounted skills","确认安装并启用":"Install & enable","读取并预览":"Load preview"});
 const t=v=>prefs.language==="en"?(dictionary[v]||v):v;
 const originalText=new WeakMap(),originalAttrs=new WeakMap();
 const userDataSelector=".bubbleText,.projectTitle b,.listText b,.listText small,.projectGoal,article,.senderIdentity,.summaryMeta,.coreNarrative,.utilityProfile h2,.testResult,.identityRow,.path,#aboutStatus,.activityStrip span,.utilityRow,.planNode,.task b,.artifact span,.userMenuProfile b,[data-user-text]";
@@ -632,17 +633,106 @@ function statusIcon(state,unread=false){
   }
   return '<i class="dot statusIcon draft" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2.2"/></svg></i>';
 }
+function skillCategoryName(id){
+  const en=prefs.language==="en";
+  const found=skillCategories.find(c=>c.id===id);
+  if(found)return en?found.labelEn:found.label;
+  return ({research:en?"Research":"研究与论文",quant:en?"Quant & Data":"量化与数据",design:en?"Web & Design":"网页与设计",engineering:en?"Engineering":"软件开发",writing:en?"Writing":"写作与汇报",other:en?"General":"通用技能"})[id]||id;
+}
+function filteredSkills(){
+  const needle=$("#search")?.value?.trim().toLowerCase()||"";
+  return skillsCatalog.filter(s=>{
+    if(skillFilter==="curated"&&s.source!=="curated")return false;
+    if(skillFilter==="enabled"&&!s.enabled)return false;
+    if(skillFilter==="local"&&s.source!=="local")return false;
+    if(skillFilter==="mine"&&!["custom","imported"].includes(s.source))return false;
+    if(skillFilter.startsWith("cat:")&&s.category!==skillFilter.slice(4))return false;
+    if(needle){
+      const hay=[s.name,s.nameEn,s.desc,s.descEn,s.when,s.sourceLabel,...(s.tags||[])].join(" ").toLowerCase();
+      if(!hay.includes(needle))return false;
+    }
+    return true;
+  });
+}
+function skillsSidebar(){
+  renderBatchBar([]);
+  const count=(fn)=>skillsCatalog.filter(fn).length;
+  const navBtn=(key,label,n)=>'<button type="button" data-do="setSkillFilter" data-id="'+esc(key)+'" class="'+(skillFilter===key?"active":"")+'"><span>'+esc(label)+'</span><em class="skillsNavCount">'+n+'</em></button>';
+  const catRows=[["research","研究与论文"],["quant","量化与数据"],["design","网页与设计"],["engineering","软件开发"],["writing","写作与汇报"]].map(([k])=>navBtn("cat:"+k,skillCategoryName(k),count(s=>s.category===k))).join("");
+  $("#list").dataset.listKind="skills";
+  $("#list").innerHTML='<div class="skillsNav">'+
+    navBtn("curated",t("精选市场"),count(s=>s.source==="curated"))+
+    navBtn("enabled",t("已启用技能"),count(s=>s.enabled))+
+    navBtn("local",t("本机已发现"),count(s=>s.source==="local"))+
+    navBtn("mine",t("我的技能"),count(s=>["custom","imported"].includes(s.source)))+
+    '<hr class="skillsNavRule">'+
+    catRows+
+  '</div>';
+}
+function renderSkillsPage(){
+  const en=prefs.language==="en",L=(zh,enText)=>en?enText:zh;
+  const titles={
+    curated:L("精选市场","Featured skills"),
+    enabled:L("已启用技能","Enabled skills"),
+    local:L("本机已发现","Discovered locally"),
+    mine:L("我的技能","My skills"),
+  };
+  const heading=skillFilter.startsWith("cat:")?skillCategoryName(skillFilter.slice(4)):(titles[skillFilter]||t("技能市场"));
+  const subtitles={
+    curated:L("开箱即用的高水准工作方法，开启后 Core 与帮手会在需要时参考；也可直接用来新建项目。","Curated workflows ready to toggle on or launch straight into a new project."),
+    enabled:L("这些技能对所有项目可见（仅传递简短名称与适用时机，不浪费上下文）。","Visible to Core & helpers as compact metadata with zero context bloat."),
+    local:L("自动读取本机 Claude / Codex / Agents / Antigravity 中已有的 SKILL.md，不改动原文件。","Read-only auto-discovery of local SKILL.md files. Original files are never modified."),
+    mine:L("你新建的专属规范或从本地 / GitHub 导入的技能。","Skills you authored or imported from local files and GitHub."),
+  };
+  const rows=filteredSkills();
+  const cardsHtml=rows.length?'<div class="skillsGrid">'+rows.map(s=>{
+    const name=en?(s.nameEn||s.name):s.name;
+    const desc=en?(s.descEn||s.desc):s.desc;
+    const badgeCls=s.source==="curated"?"isCurated":s.source==="local"?"isLocal":"isCustom";
+    return '<article class="skillCard'+(s.enabled?" isEnabled":"")+'" data-skill-id="'+esc(s.id)+'">'+
+      '<div class="skillCardHead">'+
+        '<div class="skillTitleGroup"><b data-user-text>'+esc(name)+'</b><span class="skillSourceBadge '+badgeCls+'">'+esc(s.sourceLabel||s.source)+'</span></div>'+
+        '<input class="switch" type="checkbox" role="switch" data-skill-toggle="'+esc(s.id)+'" '+(s.enabled?"checked":"")+' aria-label="'+esc(name)+'">'+
+      '</div>'+
+      '<p class="skillDesc" data-user-text>'+esc(desc)+'</p>'+
+      '<div class="skillCardFoot">'+
+        '<span class="skillCatTag">'+esc(skillCategoryName(s.category))+'</span>'+
+        '<div class="skillCardBtns">'+
+          '<button type="button" class="flat" data-do="viewSkill" data-id="'+esc(s.id)+'">'+esc(t("查看详情"))+'</button>'+
+          '<button type="button" data-do="useSkillNew" data-id="'+esc(s.id)+'">'+esc(t("用此新建项目"))+'</button>'+
+        '</div>'+
+      '</div>'+
+    '</article>';
+  }).join("")+'</div>':'<div class="skillsEmpty"><h3>'+esc(L("这里还没有技能","No skills here yet"))+'</h3><p class="muted">'+esc(skillFilter==="mine"?L("你可以新建专属工作规范，或从本地 SKILL.md / GitHub 链接导入。","Create a custom skill or import from a local SKILL.md or GitHub URL."):L("换个关键词或分类试试。","Try a different search or category."))+'</p>'+(skillFilter==="mine"?'<div class="row">'+btn("openSkillImport",t("导入 Skill"))+btn("openSkillEditor",t("新建技能"),"primary")+'</div>':"")+'</div>';
+  page.innerHTML='<header class="utilityHeader"><b>'+esc(t("技能市场"))+'</b><div class="row">'+btn("refreshSkills",t("刷新本机"),"flat")+btn("openSkillImport",t("导入 Skill"))+btn("openSkillEditor","+ "+t("新建技能"),"primary")+'</div></header>'+
+    '<div class="utilityPage skillsPage"><div class="skillsHero"><h2>'+esc(heading)+'</h2><p class="muted">'+esc(subtitles[skillFilter]||L("按领域筛选并一键挂载到项目。","Browse by domain and mount skills into your projects."))+'</p></div>'+cardsHtml+'</div>';
+  page.querySelectorAll("[data-skill-toggle]").forEach(el=>{
+    el.onchange=async()=>{
+      const id=el.dataset.skillToggle,on=el.checked;
+      el.disabled=true;
+      try{
+        const r=await api({action:"skillToggle",skillId:id,enabled:on});
+        skillsCatalog=r.skills||skillsCatalog;
+        skillsSidebar();
+        el.closest(".skillCard")?.classList.toggle("isEnabled",on);
+        toast(on?L("已启用技能","Skill enabled"):L("已停用技能","Skill disabled"));
+      }catch(e){el.checked=!on;fail(e);}
+      finally{if(el.isConnected)el.disabled=false;}
+    };
+  });
+}
 function sidebar() {
   if(railView==="preferences"){settingsSidebar();return;}
   if(railView!=="projects"&&selectMode){selectMode=false;selectedIds.clear();lastSelectedId=null;}
   $(".listHead").hidden=false;
-  const isAgents=railView==="diagnose",isMobile=railView==="mobileAccess";
+  const isAgents=railView==="diagnose",isMobile=railView==="mobileAccess",isSkills=railView==="skills";
   document.querySelectorAll("#rail button[data-do]").forEach(b=>{b.classList.toggle("railActive",b.dataset.do===railView);b.setAttribute("aria-pressed",String(b.dataset.do===railView));});
-  $("#search").placeholder=isAgents?"搜索 Agent":"搜索项目";
+  $("#search").placeholder=isAgents?"搜索 Agent":isSkills?"搜索技能与模板":"搜索项目";
   $("#search").setAttribute("aria-label",$("#search").placeholder);
   $("#new").hidden=railView!=="projects";
-  $("#list").setAttribute("aria-label",isAgents?"本地 Agent":isMobile?"手机远程项目":"我的项目");
+  $("#list").setAttribute("aria-label",isAgents?"本地 Agent":isMobile?"手机远程项目":isSkills?"技能市场分类":"我的项目");
   const needle = $("#search").value.trim().toLowerCase();
+  if(isSkills){skillsSidebar();return;}
   if(isAgents){
     renderBatchBar([]);
     $("#list").dataset.listKind="agents";
@@ -952,6 +1042,17 @@ function refreshPlaybooksSelect(){
   sel.innerHTML='<option value="">'+esc(t("自由项目（默认）"))+'</option>'+playbooksList.map(pb=>'<option value="'+esc(pb.id)+'">'+esc(en?(pb.nameEn||pb.name):pb.name)+(pb.builtin?"":(en?" · custom":" · 自定义"))+'</option>').join("");
   if(val&&[...sel.options].some(o=>o.value===val))sel.value=val;
 }
+function refreshNewSkillsStrip(){
+  const host=$("#newSkillStrip");if(!host)return;
+  if(!newSkillIds.length){host.hidden=true;host.innerHTML="";return;}
+  host.hidden=false;
+  const en=prefs.language==="en";
+  host.innerHTML=newSkillIds.map(id=>{
+    const s=skillsCatalog.find(x=>x.id===id);
+    const label=s?(en?(s.nameEn||s.name):s.name):id;
+    return '<span class="newSkillChip"><span data-user-text>'+esc(t("已挂载技能")+"："+label)+'</span><button type="button" data-do="removeNewSkill" data-id="'+esc(id)+'" aria-label="'+esc(t("移除"))+'">×</button></span>';
+  }).join("");
+}
 function home() {
   railView="projects";homeNodes=null;newRoles=null;
   deep=false;sources=[];p=null;delete page.dataset.project;attach={};folder=runtimePrefs.defaultFolder||"";tab="chat";
@@ -961,8 +1062,9 @@ function home() {
   const onboardingHtml=readyAgents.length===0?
     '<section class="onboardingCard" aria-label="'+(en?'Quick start':'60 秒快速开始')+'"><div class="onboardingHead"><b>'+(en?'Get started in 60 seconds':'60 秒快速开始')+'</b><small>'+(en?'No CLI tool detected yet. Pick a way to start immediately.':'暂未检测到本机 AI 命令行，你可以任选一种方式立刻开始：')+'</small></div><div class="onboardingBtns">'+btn("openApiSetup",en?"Configure API key (no CLI needed)":"配置 API Key（无需安装命令行）","primary")+btn("refreshAgentsHome",en?"Detect local AI tools":"检测本机 AI 工具")+btn("quickExample",en?"Try a sample project":"一键体验示例项目","flat")+'</div></section>':"";
   const playbookRow='<label class="newConfigRow playbookRowSelect"><span class="newRowIcon">'+paper+'</span><span class="newRowLabel">'+esc(t("项目模板"))+'</span><select id="playbookSelect" aria-label="'+esc(t("项目模板"))+'"><option value="">'+esc(t("自由项目（默认）"))+'</option></select></label>';
-  page.innerHTML='<div class="newHome"><div class="oceanAmbience" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><svg class="kelp" viewBox="0 0 160 220" preserveAspectRatio="xMinYMax meet"><path d="M0 220Q45 202 122 220ZM8 220C70 163 -30 86 37 1C-4 99 78 150 24 220ZM26 220C66 163 17 86 95 44C42 100 86 146 37 220ZM19 220Q37 160 0 118Q10 160 3 220ZM50 220C90 210 64 147 130 112C81 159 113 199 66 220ZM76 220Q105 182 154 179Q122 190 104 220ZM45 220Q85 176 79 109Q97 174 45 220Z"/></svg><svg class="kelp" viewBox="0 0 160 220" preserveAspectRatio="xMinYMax meet"><path d="M0 220Q45 202 122 220ZM8 220C70 163 -30 86 37 1C-4 99 78 150 24 220ZM26 220C66 163 17 86 95 44C42 100 86 146 37 220ZM19 220Q37 160 0 118Q10 160 3 220ZM50 220C90 210 64 147 130 112C81 159 113 199 66 220ZM76 220Q105 182 154 179Q122 190 104 220ZM45 220Q85 176 79 109Q97 174 45 220Z"/></svg></div><div class="newShell"><h1 class="newSlogan">One Creator.<span>Thousandfold Output.</span></h1>'+onboardingHtml+'<div class="entry newEntry"><div class="newName"><label for="titleNew">'+esc("项目名称")+'</label><input id="titleNew" maxlength="60" placeholder="'+esc("给项目起个名字")+'" aria-label="'+esc("项目名称")+'"></div><div class="newConfig"><button class="newConfigRow" data-do="newAgents"><span class="newRowIcon">'+gear+'</span><span class="newRowLabel">'+esc("Agent 配置")+'</span><span id="newAgentSummary" class="newRowValue"></span><span class="newChevron">›</span></button>'+playbookRow+'<div id="location"></div></div><div class="newSubmit"><button data-do="create" class="primary" title="⌘ Enter">'+esc("创建项目")+arrow+'</button></div></div></div></div><div hidden id="newCompat">'+picker()+'<textarea id="goal" maxlength="4000"></textarea><div id="attachments"></div><input type="file" id="files" accept=".txt,.md,.csv" multiple><select id="mode"><option value="auto">auto</option><option value="step">step</option></select><input id="query"><input id="keywords"><input id="limit" value="60"><input id="days" value="0"><input id="macApp"><input type="checkbox" id="adaptive"><input type="checkbox" id="suggest"><input type="checkbox" id="autoCalculator"></div>';
+  page.innerHTML='<div class="newHome"><div class="oceanAmbience" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><svg class="kelp" viewBox="0 0 160 220" preserveAspectRatio="xMinYMax meet"><path d="M0 220Q45 202 122 220ZM8 220C70 163 -30 86 37 1C-4 99 78 150 24 220ZM26 220C66 163 17 86 95 44C42 100 86 146 37 220ZM19 220Q37 160 0 118Q10 160 3 220ZM50 220C90 210 64 147 130 112C81 159 113 199 66 220ZM76 220Q105 182 154 179Q122 190 104 220ZM45 220Q85 176 79 109Q97 174 45 220Z"/></svg><svg class="kelp" viewBox="0 0 160 220" preserveAspectRatio="xMinYMax meet"><path d="M0 220Q45 202 122 220ZM8 220C70 163 -30 86 37 1C-4 99 78 150 24 220ZM26 220C66 163 17 86 95 44C42 100 86 146 37 220ZM19 220Q37 160 0 118Q10 160 3 220ZM50 220C90 210 64 147 130 112C81 159 113 199 66 220ZM76 220Q105 182 154 179Q122 190 104 220ZM45 220Q85 176 79 109Q97 174 45 220Z"/></svg></div><div class="newShell"><h1 class="newSlogan">One Creator.<span>Thousandfold Output.</span></h1>'+onboardingHtml+'<div class="entry newEntry"><div class="newName"><label for="titleNew">'+esc("项目名称")+'</label><input id="titleNew" maxlength="60" placeholder="'+esc("给项目起个名字")+'" aria-label="'+esc("项目名称")+'"></div><div class="newConfig"><button class="newConfigRow" data-do="newAgents"><span class="newRowIcon">'+gear+'</span><span class="newRowLabel">'+esc("Agent 配置")+'</span><span id="newAgentSummary" class="newRowValue"></span><span class="newChevron">›</span></button>'+playbookRow+'<div id="location"></div><div id="newSkillStrip" class="newSkillStrip" hidden></div></div><div class="newSubmit"><button data-do="create" class="primary" title="⌘ Enter">'+esc("创建项目")+arrow+'</button></div></div></div></div><div hidden id="newCompat">'+picker()+'<textarea id="goal" maxlength="4000"></textarea><div id="attachments"></div><input type="file" id="files" accept=".txt,.md,.csv" multiple><select id="mode"><option value="auto">auto</option><option value="step">step</option></select><input id="query"><input id="keywords"><input id="limit" value="60"><input id="days" value="0"><input id="macApp"><input type="checkbox" id="adaptive"><input type="checkbox" id="suggest"><input type="checkbox" id="autoCalculator"></div>';
   refreshPlaybooksSelect();
+  refreshNewSkillsStrip();
   api({action:"listPlaybooks"}).then(r=>{playbooksList=r.playbooks||[];refreshPlaybooksSelect();}).catch(()=>{});
   const available=agents.find(a=>a.id===runtimePrefs.defaultAgent&&a.ready)||agents.find(a=>a.id==="codex"&&a.ready)||agents.find(a=>a.ready);
   if(available)$("#agent").value=available.id;$("#mode").value=runtimePrefs.mode;$("#limit").value=runtimePrefs.callLimit;$("#days").value=runtimePrefs.days;
@@ -1403,7 +1505,7 @@ async function send(a) {
     p = r.project;
     refreshDispatch();
     sidebar();
-    if(railView==="diagnose"||railView==="preferences"||railView==="mobileAccess")return;
+    if(railView==="diagnose"||railView==="preferences"||railView==="mobileAccess"||railView==="skills")return;
     if($("#groupSettings")&&modal.open)refreshGroupSettings();
     if($("#cloudSettings")&&modal.open)renderCloudSettings();
     if (!p) {
@@ -1471,6 +1573,13 @@ async function navigate(view){
   railView=view;$("#search").value="";delete page.dataset.project;
   if(view==="preferences"){await renderPreferences();return;}
   if(view==="mobileAccess"){sidebar();await mobilePageView();return;}
+  if(view==="skills"){
+    sidebar();
+    page.innerHTML='<header class="utilityHeader"><b>'+esc(t("技能市场"))+'</b></header><div class="utilityPage skillsPage"><p class="muted">正在加载…</p></div>';
+    try{const r=await api({action:"skillsList"});skillsCatalog=r.skills||[];skillCategories=r.categories||[];}catch(e){fail(e);}
+    if(railView==="skills"){sidebar();renderSkillsPage();}
+    return;
+  }
   if(view==="diagnose"){
     if(!agents.some(a=>a.id===chosenAgent))chosenAgent=agents.find(a=>a.ready)?.id||agents[0]?.id||"";
     sidebar();diagnosePage();
@@ -1630,6 +1739,121 @@ const actions = {
   openMobile:async()=>{const url=$("#mobileUrl")?.value;if(!url)return;if(desk){if(!await desk.postMessage({action:"openMobile",url}))throw Error("无法打开手机工作台");}else window.open(url,"_blank","noopener,noreferrer");},
   resetFont:async()=>{await savePrefs({font:100});await renderPreferences();},
   about, checkUpdate, userMenu, preferencesPage,
+  skills:()=>navigate("skills"),
+  setSkillFilter:id=>{skillFilter=id||"curated";skillsSidebar();renderSkillsPage();},
+  refreshSkills:async()=>{
+    try{const r=await api({action:"skillsList"});skillsCatalog=r.skills||[];skillCategories=r.categories||[];skillsSidebar();renderSkillsPage();toast(prefs.language==="en"?"Refreshed local skills":"已刷新本机技能");}catch(e){fail(e);}
+  },
+  removeNewSkill:id=>{newSkillIds=newSkillIds.filter(x=>x!==id);refreshNewSkillsStrip();},
+  useSkillNew:async id=>{
+    if(!id)return;
+    newSkillIds=[id];
+    if(modal.open)modal.close();
+    railView="projects";returnProjectId=null;homeNodes=null;
+    home();
+    toast(prefs.language==="en"?"Skill mounted to new project":"已挂载到新建项目，填写名称后即可创建");
+  },
+  viewSkill:id=>{
+    const s=skillsCatalog.find(x=>x.id===id);if(!s)return;
+    const en=prefs.language==="en",L=(zh,enText)=>en?enText:zh;
+    const name=en?(s.nameEn||s.name):s.name;
+    const isCustom=["custom","imported"].includes(s.source);
+    dialog('<div class="skillDetailHead"><div><h2 data-user-text>'+esc(name)+'</h2><div class="row" style="margin-top:6px"><span class="skillSourceBadge '+(s.source==="curated"?"isCurated":s.source==="local"?"isLocal":"isCustom")+'">'+esc(s.sourceLabel||s.source)+'</span><span class="skillCatTag">'+esc(skillCategoryName(s.category))+'</span></div></div></div>'+
+      (s.when?'<div class="skillDetailBlock"><b>'+esc(t("适用时机"))+'</b><p class="muted" data-user-text>'+esc(s.when)+'</p></div>':"")+
+      '<div class="skillDetailBlock"><b>'+esc(t("执行规范"))+'</b><div class="skillPreviewBox">'+prose(s.instructions||"")+'</div></div>'+
+      (s.criteria?.length?'<div class="skillDetailBlock"><b>'+esc(t("验收标准"))+'</b><ul>'+s.criteria.map(c=>'<li data-user-text>'+esc(c)+'</li>').join("")+'</ul></div>':"")+
+      (s.originUrl?'<p class="muted" style="font-size:12px" data-user-text>'+esc(s.originUrl)+'</p>':""));
+    const row=modal.querySelector("#form > .row:last-child");
+    if(row){
+      row.innerHTML=(isCustom?'<button type="button" class="flat danger" data-do="deleteSkill" data-id="'+esc(s.id)+'">'+esc(t("删除"))+'</button><button type="button" data-do="openSkillEditor" data-id="'+esc(s.id)+'">'+esc(L("编辑","Edit"))+'</button>':"")+
+        '<button type="button" data-do="useSkillNew" data-id="'+esc(s.id)+'" class="primary">'+esc(t("用此新建项目"))+'</button>'+
+        '<button type="button" data-do="close" class="flat">'+esc(t("关闭"))+'</button>';
+    }
+    submit=()=>{};
+  },
+  deleteSkill:async id=>{
+    if(!confirm(prefs.language==="en"?"Delete this custom skill?":"确定删除这个自定义技能？"))return;
+    const r=await api({action:"skillDelete",skillId:id});
+    skillsCatalog=r.skills||[];
+    newSkillIds=newSkillIds.filter(x=>x!==id);
+    modal.close();
+    if(railView==="skills"){skillsSidebar();renderSkillsPage();}
+    toast(prefs.language==="en"?"Skill deleted":"已删除技能");
+  },
+  openSkillEditor:id=>{
+    const existing=id?skillsCatalog.find(x=>x.id===id&&["custom","imported"].includes(x.source)):null;
+    const en=prefs.language==="en",L=(zh,enText)=>en?enText:zh;
+    const cats=skillCategories.length?skillCategories:[{id:"research",label:"研究与论文",labelEn:"Research"},{id:"quant",label:"量化与数据",labelEn:"Quant & Data"},{id:"design",label:"网页与设计",labelEn:"Web & Design"},{id:"engineering",label:"软件开发",labelEn:"Engineering"},{id:"writing",label:"写作与汇报",labelEn:"Writing"},{id:"other",label:"通用技能",labelEn:"General"}];
+    dialog('<h2>'+esc(existing?L("编辑技能","Edit skill"):t("新建技能"))+'</h2>'+
+      '<label for="skName">'+esc(L("技能名称","Name"))+'</label><input id="skName" maxlength="60" value="'+esc(existing?.name||"")+'" placeholder="'+esc(L("例如：周报精简助手","e.g. Concise weekly brief"))+'">'+
+      '<label for="skCat">'+esc(L("分类","Category"))+'</label><select id="skCat">'+cats.map(c=>'<option value="'+esc(c.id)+'" '+(existing?.category===c.id?"selected":"")+'>'+esc(en?c.labelEn:c.label)+'</option>').join("")+'</select>'+
+      '<label for="skDesc">'+esc(L("一句话简介","Short description"))+'</label><input id="skDesc" maxlength="200" value="'+esc(existing?.desc||"")+'" placeholder="'+esc(L("这个技能能帮你做成什么","What this skill helps accomplish"))+'">'+
+      '<label for="skWhen">'+esc(L("适用时机（可选）","When to use (optional)"))+'</label><input id="skWhen" maxlength="200" value="'+esc(existing?.when||"")+'" placeholder="'+esc(L("例如：每周五整理项目进展时","e.g. Writing Friday status updates"))+'">'+
+      '<label for="skBody">'+esc(L("执行规范","Instructions"))+'</label><textarea id="skBody" rows="6" maxlength="12000" placeholder="'+esc(L("写下希望 Agent 遵循的步骤、风格和禁忌…","Write steps, style guidelines, and constraints…"))+'">'+esc(existing?.instructions||"")+'</textarea>'+
+      '<label for="skCriteria">'+esc(L("验收标准（每行一条，可选）","Acceptance criteria (one per line, optional)"))+'</label><textarea id="skCriteria" rows="3" maxlength="2000">'+esc((existing?.criteria||[]).join("\n"))+'</textarea>');
+    submit=async()=>{
+      const payload={
+        ...(existing?{id:existing.id,source:existing.source}:{}),
+        name:$("#skName").value.trim(),
+        category:$("#skCat").value,
+        desc:$("#skDesc").value.trim(),
+        when:$("#skWhen").value.trim(),
+        instructions:$("#skBody").value.trim(),
+        criteria:$("#skCriteria").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),
+      };
+      const r=await api({action:"skillSave",skill:payload});
+      skillsCatalog=r.skills||skillsCatalog;
+      modal.close();
+      if(railView==="skills"){skillsSidebar();renderSkillsPage();}
+      toast(existing?L("已更新技能","Skill updated"):L("已创建并启用技能","Skill created and enabled"));
+    };
+  },
+  openSkillImport:()=>{
+    const en=prefs.language==="en",L=(zh,enText)=>en?enText:zh;
+    let mode="github",previewData=null;
+    dialog('<h2>'+esc(t("导入 Skill"))+'</h2>'+
+      '<div class="importTabs"><button type="button" id="impTabGh" class="active">GitHub 链接</button><button type="button" id="impTabLocal">本地文件 / 文件夹</button></div>'+
+      '<div id="impGhPane"><label for="impUrl">GitHub 链接（支持仓库 / blob / tree / raw）</label><input id="impUrl" type="url" placeholder="https://github.com/owner/repo/blob/main/SKILL.md"></div>'+
+      '<div id="impLocalPane" hidden><label for="impPath">本地路径（SKILL.md 或包含它的文件夹）</label><div class="groupInvite"><input id="impPath" placeholder="/path/to/skill">'+(desk?'<button type="button" id="impBrowse">选择…</button>':"")+'</div></div>'+
+      '<div class="row" style="margin-top:10px"><button type="button" id="impPreviewBtn">'+esc(t("读取并预览"))+'</button></div>'+
+      '<div id="impResult" hidden></div>');
+    const confirmBtn=modal.querySelector("#form > .row:last-child button.primary");
+    if(confirmBtn){confirmBtn.textContent=t("确认安装并启用");confirmBtn.disabled=true;}
+    const setTab=k=>{
+      mode=k;
+      $("#impTabGh").classList.toggle("active",k==="github");
+      $("#impTabLocal").classList.toggle("active",k==="local");
+      $("#impGhPane").hidden=k!=="github";
+      $("#impLocalPane").hidden=k!=="local";
+    };
+    $("#impTabGh").onclick=()=>setTab("github");
+    $("#impTabLocal").onclick=()=>setTab("local");
+    if($("#impBrowse"))$("#impBrowse").onclick=async()=>{
+      try{const path=await desk.postMessage({action:"pickSkill"});if(path)$("#impPath").value=path;}catch(e){fail(e);}
+    };
+    $("#impPreviewBtn").onclick=async()=>{
+      const btnEl=$("#impPreviewBtn");btnEl.disabled=true;
+      try{
+        const payload=mode==="github"?{action:"skillImportPreview",url:$("#impUrl").value.trim()}:{action:"skillImportPreview",path:$("#impPath").value.trim()};
+        previewData=await api(payload);
+        const box=$("#impResult");box.hidden=false;
+        const warnHtml=previewData.warnings?.length?'<div class="skillWarnBanner">'+previewData.warnings.map(w=>'<p>'+esc(w)+'</p>').join("")+'</div>':"";
+        box.innerHTML=warnHtml+'<div class="skillDetailBlock"><b data-user-text>'+esc(previewData.name)+'</b><p class="muted" data-user-text>'+esc(previewData.desc||"")+'</p><div class="skillPreviewBox">'+prose(previewData.instructions||"")+'</div></div>';
+        if(confirmBtn)confirmBtn.disabled=false;
+        $("#invalid").hidden=true;
+      }catch(e){previewData=null;if(confirmBtn)confirmBtn.disabled=true;fail(e);}
+      finally{if(btnEl.isConnected)btnEl.disabled=false;}
+    };
+    submit=async()=>{
+      if(!previewData)throw Error(L("请先点击读取并预览","Please load a preview first"));
+      const r=await api({action:"skillSave",skill:{name:previewData.name,category:previewData.category,desc:previewData.desc,when:previewData.when,instructions:previewData.instructions,source:"imported",originUrl:previewData.originUrl||""}});
+      skillsCatalog=r.skills||skillsCatalog;
+      modal.close();
+      skillFilter="mine";
+      if(railView==="skills"){skillsSidebar();renderSkillsPage();}
+      toast(L("已安装并启用技能","Skill installed and enabled"));
+    };
+  },
   installUpdate:async()=>{
     const btnEl=document.querySelector('[data-do="installUpdate"]');
     const status=$("#aboutStatus");
@@ -1986,6 +2210,7 @@ const actions = {
       '<section class="drawerGroup settingSection">'+toggle("pin","置顶",p.pin)+toggle("mute","免打扰",p.mute)+setting("推进方式",'<select id="runMode"><option value="auto">连续推进</option><option value="step" '+(p.mode==="step"?"selected":"")+'>逐步确认</option></select>')+'</section>'+
       '<section class="drawerGroup settingSection agentConfigSection"><div class="sectionCaptionRow"><h3 class="settingCaption">Agent 配置</h3>'+(["running","pausing","queued"].includes(p.state)?'<span class="lockedBadge">'+esc(t("运行中不可修改"))+'</span>':'')+'</div>'+role("core","Core Agent",current.core)+role("dispatcher","Dispatcher Agent",current.dispatcher)+role("chat","Chat Agent",current.chat)+chatStyleBox+'</section>'+
       '<section class="drawerGroup settingSection helperSection'+((["running","pausing","queued"].includes(p.state))?' isLockedSection':'')+'"><div class="sectionCaptionRow"><h3 class="settingCaption">Sub Agents · 帮手</h3>'+(["running","pausing","queued"].includes(p.state)?'<span class="lockedBadge">'+esc(t("运行中不可修改"))+'</span>':'')+'</div>'+checks+'</section>'+
+      '<section class="drawerGroup settingSection" id="projectSkillsSection"><h3 class="settingCaption">'+esc(t("项目技能"))+'</h3><div class="projectSkillChips" id="projectSkillChips"><small class="muted">正在读取…</small></div></section>'+
       '<section class="drawerGroup settingSection"><h3 class="settingCaption">运行与资源</h3>'+setting("调度偏好",'<select id="preference">'+["质量","速度","成本"].map(k=>'<option '+(current.preference===k?"selected":"")+'>'+k+'</option>').join("")+'</select>')+setting("最大返工次数",'<div class="retryStepper"><button type="button" data-retry-delta="-1" aria-label="减少返工次数">−</button><input id="retries" type="number" min="1" max="5" value="'+(current.retries||3)+'" aria-label="最大返工次数"><button type="button" data-retry-delta="1" aria-label="增加返工次数">+</button></div>')+setting("项目内并行帮手",'<select id="helperParallelism">'+[1,2,3,4].map(v=>'<option value="'+v+'" '+(v===(p.helperParallelism||2)?"selected":"")+'>'+v+'</option>').join("")+'</select>')+setting("运行期限",'<select id="projectDays">'+[[0,"不设期限"],[1,"1 天"],[3,"3 天"],[7,"7 天"]].map(([v,l])=>'<option value="'+v+'" '+(v===(p.days||0)?"selected":"")+'>'+l+'</option>').join("")+'</select>')+
       ((()=>{const extra=(p.calls>=(p.limit||60)-5?btn("increase","增加调用额度"):"")+(p.days?btn("extend","续期 "+p.days+" 天"):"")+(!p.agent?btn("settings","旧版 API 连接"):"");return extra?'<div class="row detailActions">'+extra+'</div>':"";})())+'</section>'+
       '<section id="cloudSettings" class="drawerGroup settingSection groupSettings"></section>'+
@@ -2000,6 +2225,25 @@ const actions = {
       });
     }
     refreshGroupSettings();renderCloudSettings();
+    const renderProjectSkillChips=()=>{
+      const box=$("#projectSkillChips");if(!box||!p)return;
+      const mounted=new Set(p.skillIds||[]);
+      const items=skillsCatalog.filter(s=>s.enabled||mounted.has(s.id)).slice(0,18);
+      if(!items.length){box.innerHTML='<small class="muted">前往左侧「技能市场」开启或导入技能后，可在这里挂载到本项目。</small>';return;}
+      box.innerHTML=items.map(s=>'<button type="button" class="projectSkillChip'+(mounted.has(s.id)?" isMounted":"")+'" data-proj-skill="'+esc(s.id)+'">'+esc(prefs.language==="en"?(s.nameEn||s.name):s.name)+'</button>').join("");
+      box.querySelectorAll("[data-proj-skill]").forEach(b=>b.onclick=async()=>{
+        const id=b.dataset.projSkill;
+        const next=new Set(p.skillIds||[]);
+        if(next.has(id))next.delete(id);else next.add(id);
+        try{
+          const r=await api({action:"projectSkills",id:p.id,skillIds:[...next]});
+          p.skillIds=r.skillIds||[];
+          renderProjectSkillChips();
+        }catch(e){fail(e);}
+      });
+    };
+    if(skillsCatalog.length)renderProjectSkillChips();
+    api({action:"skillsList"}).then(r=>{skillsCatalog=r.skills||[];skillCategories=r.categories||[];renderProjectSkillChips();}).catch(()=>{});
     const locked=["running","pausing","queued"].includes(p.state);
     for(const k of ["core","dispatcher","chat"]){
       const select=$("#role-"+k),m=$("#model-"+k),effortSel=$("#"+k+"-effort"),trigger=modal.querySelector('[data-role-trigger="'+k+'"]'),panel=modal.querySelector('[data-role-panel="'+k+'"]'),search=panel.querySelector(".roleSearch"),effortBar=panel.querySelector(".roleEffortBar");
@@ -2444,11 +2688,12 @@ const actions = {
     };
     files();
   },
-  create: () =>
-    send({
+  create: async () => {
+    await send({
       action: "new",
       draft:true,
       playbookId: $("#playbookSelect")?.value || "",
+      skillIds: newSkillIds.length ? [...newSkillIds] : undefined,
       agent: $("#agent").value,
       roles:newRoles?.core.agent===$("#agent").value?newRoles:undefined,
       deep: !$("#agent").value && deep,
@@ -2467,7 +2712,9 @@ const actions = {
       query: $("#query").value,
       keywords: $("#keywords").value,
       limit: $("#limit").value,
-    }),
+    });
+    newSkillIds = [];
+  },
   print: () => {
     actions.tab("results");
     document.querySelectorAll("details").forEach((el) => (el.open = true));

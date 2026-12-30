@@ -147,6 +147,20 @@ final class Workspace: NSObject, WKScriptMessageHandlerWithReply {
                     reply(picker.urls.map{$0.resolvingSymlinksInPath().path},nil)
                 } else {reply([],nil)}
             }
+        case "pickSkill":
+            guard let window=message.webView?.window else{reply(nil,"窗口未就绪");return}
+            let picker=NSOpenPanel()
+            picker.canChooseFiles=true
+            picker.canChooseDirectories=true
+            picker.allowsMultipleSelection=false
+            picker.prompt="选择 Skill"
+            picker.message="请选择 SKILL.md 文件或包含 SKILL.md 的文件夹。"
+            picker.directoryURL=root
+            picker.beginSheetModal(for:window){response in
+                if response == .OK, let url=picker.url {
+                    reply(url.resolvingSymlinksInPath().path,nil)
+                } else {reply("",nil)}
+            }
         case "applyUpdate":
             let zipPath = params["zipPath"] ?? ""
             let fm = FileManager.default

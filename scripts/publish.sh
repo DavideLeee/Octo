@@ -70,17 +70,9 @@ read -r -d '' NOTES <<'EOF' || true
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **One-Click Auto-Updater**: In-app SHA256-verified download and macOS/Windows installation flow.
-- **macOS Menu Bar Tray & Close-to-Tray**: Closing the window hides Octo to the menu bar without interrupting running projects; tray displays live running count.
-- **Native Desktop Notifications**: System notifications when a project finishes, waits for confirmation, or needs attention (click to jump straight in; toggle in Settings).
-- **Inline Deliverable Preview & Annotation**: Preview HTML (sandboxed), Markdown, CSV tables, images/SVG, PDFs, and code inside Done, highlight text, and send revision feedback straight through the Chat Agent.
-- **Quiet Version History & Rollback**: Automatic workspace file snapshots on accepted milestones with one-click restore and automatic safety backups — zero Git jargon in the UI.
-- **Real Token, Cache & Cost Tracking**: Extracts protocol-reported token/KV cache counts across harnesses with conservative cost estimates (never fabricates missing metadata).
-- **60-Second Onboarding & Direct API Keys**: Zero-CLI direct API providers (DeepSeek, OpenAI, Claude, Gemini, Custom OpenAI-compatible) stored locally with `0600` permissions and masked hints.
-- **Playbook Templates**: 5 built-in workflow templates (Paper Reproduction, Quant Factor Research, Website Build, Deep Report, Software Feature) plus Save as My Template.
-- **Minimal MCP Tool Discovery**: Auto-discovers MCP tools from Claude/Cursor/Codex with secret env values redacted, plus custom MCP add/toggle/delete.
-- **Drag-and-Drop & Zero-Copy References**: Drop small files into Chat or link large files/folders read-only without duplicating them.
-- **Mobile PWA Upgrade**: Offline app-shell caching, `localStorage` snapshot cache with offline badge, workflow flowchart front-and-center in Plan, expandable Done cards, and notification toggle.
+- **Skills Marketplace (New Left-Rail Entry)**: Dedicated Skills tab combining 12 curated workflows (Research, Quant & Data, Web & Design, Engineering, Writing), read-only auto-discovery of local `SKILL.md` files (Claude Code, Codex, Agents/Orca, Antigravity), custom skill creation, and local/GitHub import with safety preview.
+- **Project Skill Mounting**: Launch a new project directly from any skill card or toggle mounted skills inside Project Details. Global enabled skills are shared with Core as compact metadata (zero context bloat), while mounted skills inject full instructions for Core and Sub Agents.
+- **YAML Block Scalar Parsing**: Properly unfolds multi-line `>-` / `|` descriptions from local `SKILL.md` frontmatter.
 
 #### Downloads
 - **macOS (Apple Silicon)**: `Octo-$VERSION-macos-arm64.dmg` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

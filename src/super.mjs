@@ -8,6 +8,7 @@ import {structuredPlanInstructions} from "./core-plan.mjs";
 import {normalizeWorkflow,normalizeOverview,checkedArtifacts,taskNode,progress} from "./workflow.mjs";
 import {findHtmlEntry,previewImagePaths,compactPreview,pickHtmlDir} from "./web-preview.mjs";
 import {captureSnapshot} from "./snapshots.mjs";
+import {enabledSkillsForPrompt} from "./skills.mjs";
 
 const clip = (v,n=1800) => String(v ?? "").trim().slice(0,n);
 const now = () => Date.now();
@@ -271,8 +272,9 @@ export async function superStep(e,p,s,signal) {
     }
     if (reqPreview) delete p.requestedPreview;
     const coreImages = previewImagePaths(p.delivery?.webPreview || p.webPreview, 3);
+    const skillsCtx = e?.dir ? enabledSkillsForPrompt(e.dir, p.skillIds || []) : { available: [], mounted: [] };
     let coreRow;
-    const o=await callJson(e,p,"core",r.core,`你是 Octo 唯一项目负责人。只判断、计划、验收；大量工作交给调度。检查交付依据，可在项目目录只读核对文件。返回一个 JSON，不要调用其他 Agent。格式 {"decision":"task|accept|reject|done|wait","plan":["简明阶段"],"criteria":["可检验的验收标准"],"memory":"继续推进需要的关键决定和不确定性（最多2800字）","confirmedRequirements":["归纳全部仍然有效的明确用户要求"],"doneSummary":"用自然语言总结已验收的实际成果、证据、待复核或未完成事项","planSummary":"用自然语言说明接下来计划、依赖与当前重点","reason":"理由","task":"交付要求、材料、验收标准"}。首次必须提出 task 或 wait；有 pending 时只可 accept 或 reject 或 wait。没有未验收成果才能 done；无实际验收证据不可宣称完成。reject 必须具体说明缺陷。accept 后下一轮再决定。不能伪造验证结果。每次决定都更新 doneSummary 和 planSummary，验收通过时纳入本次交付，拒绝或待复核时不得算作完成。plan 仅列未来具体阶段，不写过去的步骤。handoff 是用户主动通过 /start 或 /restart 交接的对话，用户明确要求优先；Chat 的方案只作背景，不擅自将试探性讨论变成要求。整理为 confirmedRequirements，保留之前仍有效的要求，写入 memory。`+structuredPlanInstructions,snapshot(p),signal,p.workspace.folder,true,row=>coreRow=row,coreImages);
+    const o=await callJson(e,p,"core",r.core,`你是 Octo 唯一项目负责人。只判断、计划、验收；大量工作交给调度。检查交付依据，可在项目目录只读核对文件。返回一个 JSON，不要调用其他 Agent。格式 {"decision":"task|accept|reject|done|wait","plan":["简明阶段"],"criteria":["可检验的验收标准"],"memory":"继续推进需要的关键决定和不确定性（最多2800字）","confirmedRequirements":["归纳全部仍然有效的明确用户要求"],"doneSummary":"用自然语言总结已验收的实际成果、证据、待复核或未完成事项","planSummary":"用自然语言说明接下来计划、依赖与当前重点","reason":"理由","task":"交付要求、材料、验收标准"}。首次必须提出 task 或 wait；有 pending 时只可 accept 或 reject 或 wait。没有未验收成果才能 done；无实际验收证据不可宣称完成。reject 必须具体说明缺陷。accept 后下一轮再决定。不能伪造验证结果。每次决定都更新 doneSummary 和 planSummary，验收通过时纳入本次交付，拒绝或待复核时不得算作完成。plan 仅列未来具体阶段，不写过去的步骤。handoff 是用户主动通过 /start 或 /restart 交接的对话，用户明确要求优先；Chat 的方案只作背景，不擅自将试探性讨论变成要求。整理为 confirmedRequirements，保留之前仍有效的要求，写入 memory。若 projectSkills 或 availableSkills 存在，请在规划、派单和验收时充分遵循已挂载技能（projectSkills）并按需提醒帮手参考适用技能。`+structuredPlanInstructions,{...snapshot(p),...(skillsCtx.available.length?{availableSkills:skillsCtx.available}:{}),...(skillsCtx.mounted.length?{projectSkills:skillsCtx.mounted}:{})},signal,p.workspace.folder,true,row=>coreRow=row,coreImages);
     if (o.preview && typeof o.preview === "object") {
       p.requestedPreview = { entry: clip(o.preview.entry, 200), hash: clip(o.preview.hash, 120) };
     }
@@ -407,7 +409,8 @@ export async function superStep(e,p,s,signal) {
         const h=r.helpers[chosen.index];
         dispatchRow.selected=h.agent;dispatchRow.reason=clip(chosen.reason,320);
         result.agent=h.agent;result.model=h.model;progress(p,task.nodeId,{state:"running",role:task.role,agent:h.agent,model:h.model});
-        const cwd=folder(p,"交付");let identity;const subImages=previewImagePaths(p.webPreview,2);const report=await callJson(e,p,"sub",h,"你是一次性临时帮手，承担指定业务角色。只写当前独立交付目录；其他项目目录与 linkedReferences 中的外部参考资料均只读，严禁修改原位置文件，不调用其他 Agent。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。返回 JSON {summary:实际成果、证据和不足}。",{task,brief:chosen.brief,feedback:prior?.feedback,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.name?f.path:f),...(p.sources||[]).map(f=>join(p.workspace.root,f.name))],linkedReferences:(p.linkedRefs||[]).map(x=>({name:x.name,path:x.path,kind:x.kind}))},signal,cwd,false,row=>identity=row,subImages);
+        const batchSkills = e?.dir ? enabledSkillsForPrompt(e.dir, p.skillIds || []).mounted : [];
+        const cwd=folder(p,"交付");let identity;const subImages=previewImagePaths(p.webPreview,2);const report=await callJson(e,p,"sub",h,"你是一次性临时帮手，承担指定业务角色。只写当前独立交付目录；其他项目目录与 linkedReferences 中的外部参考资料均只读，严禁修改原位置文件，不调用其他 Agent。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。返回 JSON {summary:实际成果、证据和不足}。",{task,brief:chosen.brief,feedback:prior?.feedback,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.name?f.path:f),...(p.sources||[]).map(f=>join(p.workspace.root,f.name))],linkedReferences:(p.linkedRefs||[]).map(x=>({name:x.name,path:x.path,kind:x.kind})),...(batchSkills.length?{projectSkills:batchSkills}:{})},signal,cwd,false,row=>identity=row,subImages);
         result.summary=clip(report.summary,2400);if(!result.summary)throw invalidOutcome(identity,"没有有效交付摘要");
         writeFileSync(join(cwd,"Octo-交付摘要-"+randomUUID().slice(0,8)+".md"),result.summary,{flag:"wx",mode:0o600});
         if (findHtmlEntry(cwd)) {
@@ -457,8 +460,9 @@ export async function superStep(e,p,s,signal) {
     const prior=a.attempts.at(-1);
     let report,identity;
     const subImages=previewImagePaths(p.webPreview,2);
+    const subSkills = e?.dir ? enabledSkillsForPrompt(e.dir, p.skillIds || []).mounted : [];
     try {
-      report=await callJson(e,p,"sub",h,"你是一次性临时帮手。完成任务并将文件写在当前独立交付目录，勿修改其他目录或 linkedReferences 中的外部参考资料。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。请返回 JSON {summary:简洁成果及证据和未解决问题}，不要编造结果。",{request:a.request,role:a.role,brief:h.brief,feedback:prior?.feedback,priorFiles:prior?.files,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.path),...(p.sources||[]).map(f=>join(p.workspace.root,f.name)),...(p.notes?[join(root,"输入说明.txt")]:[]),...(p.csv?[join(root,"输入数据.csv")]:[])],linkedReferences:(p.linkedRefs||[]).map(x=>({name:x.name,path:x.path,kind:x.kind}))},signal,cwd,false,row=>identity=row,subImages);
+      report=await callJson(e,p,"sub",h,"你是一次性临时帮手。完成任务并将文件写在当前独立交付目录，勿修改其他目录或 linkedReferences 中的外部参考资料。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。请返回 JSON {summary:简洁成果及证据和未解决问题}，不要编造结果。",{request:a.request,role:a.role,brief:h.brief,feedback:prior?.feedback,priorFiles:prior?.files,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.path),...(p.sources||[]).map(f=>join(p.workspace.root,f.name)),...(p.notes?[join(root,"输入说明.txt")]:[]),...(p.csv?[join(root,"输入数据.csv")]:[])],linkedReferences:(p.linkedRefs||[]).map(x=>({name:x.name,path:x.path,kind:x.kind})),...(subSkills.length?{projectSkills:subSkills}:{})},signal,cwd,false,row=>identity=row,subImages);
     } catch(error) {
       signal.throwIfAborted();
       const kind=errorKind(error);

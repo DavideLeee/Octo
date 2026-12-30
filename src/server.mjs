@@ -10,6 +10,7 @@ import { restoreSnapshot } from "./snapshots.mjs";
 import { listProviders, saveProvider, deleteProvider, testProvider, providerCatalogEntries, runProviderAgent } from "./providers.mjs";
 import { listPlaybooks, getPlaybook, savePlaybook, deletePlaybook } from "./playbooks.mjs";
 import { listMcpServers, saveMcpServer, toggleMcpServer, deleteMcpServer, enabledMcpSummary } from "./mcp.mjs";
+import { SKILL_CATEGORIES, listSkills, getSkill, toggleSkill, saveSkill, deleteSkill, previewLocalSkillImport, previewGithubSkillImport } from "./skills.mjs";
 import { basename, extname, relative, isAbsolute } from "node:path";
 import { statSync, lstatSync } from "node:fs";
 import { identitySnapshot, roleIdentity, beginInvocation, finishInvocation } from "./invocations.mjs";
@@ -244,6 +245,25 @@ export function api(dir, options = {}) {
     if (a.action === "mcpSave") return saveMcpServer(dir, a.server || a);
     if (a.action === "mcpToggle") return toggleMcpServer(dir, a.serverId || a.id, !!a.enabled);
     if (a.action === "mcpDelete") return deleteMcpServer(dir, a.serverId || a.id);
+    if (a.action === "skillsList") return { skills: listSkills(dir, options.skillsHome), categories: SKILL_CATEGORIES };
+    if (a.action === "skillToggle") return toggleSkill(dir, a.skillId || a.id, !!a.enabled, options.skillsHome);
+    if (a.action === "skillSave") {
+      const skill = saveSkill(dir, a.skill || a, options.skillsHome);
+      return { ok: true, skill, skills: listSkills(dir, options.skillsHome) };
+    }
+    if (a.action === "skillDelete") return deleteSkill(dir, a.skillId || a.id, options.skillsHome);
+    if (a.action === "skillImportPreview") {
+      if (a.url) return previewGithubSkillImport(a.url, options.skillFetcher);
+      return previewLocalSkillImport(a.path);
+    }
+    if (a.action === "projectSkills") {
+      const p = engine.items.get(a.id);
+      if (!p) throw Error("找不到项目");
+      const rawIds = Array.isArray(a.skillIds) ? a.skillIds : [];
+      p.skillIds = [...new Set(rawIds.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().slice(0, 120)))].slice(0, 8);
+      engine.save(p);
+      return { ok: true, skillIds: p.skillIds };
+    }
     if (a.action === "previewFile") {
       const p = engine.items.get(a.id);
       if (!p?.workspace?.folder) throw Error("找不到项目工作目录");
@@ -705,6 +725,14 @@ export function api(dir, options = {}) {
           if (!item.criteria?.length && pb.criteria?.length) item.criteria = [...pb.criteria];
           engine.save(item);
         }
+      }
+      const rawSkillIds = Array.isArray(a.skillIds) ? a.skillIds : a.skillId ? [a.skillId] : [];
+      if (rawSkillIds.length) {
+        const cleanIds = [...new Set(rawSkillIds.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().slice(0, 120)))].slice(0, 8);
+        item.skillIds = cleanIds;
+        const firstSkill = getSkill(dir, cleanIds[0], options.skillsHome);
+        if (firstSkill?.criteria?.length && !item.criteria?.length) item.criteria = [...firstSkill.criteria];
+        engine.save(item);
       }
     }
     else if (!["get", "config"].includes(a.action)) {
