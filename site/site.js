@@ -425,13 +425,13 @@
   ctx.save();
   ctx.scale(sx,sy);
 
-  // Translucent sea-glass interior: airy luminous core, richer Fresnel rim
+  // Translucent neutral-glass interior: airy pearl core, Morandi-tinted Fresnel rim
   const orbGrad=ctx.createRadialGradient(-r*0.28,-r*0.32,2,0,0,r*1.08);
-  orbGrad.addColorStop(0,dark?`rgba(232,248,252,0.34)`:`rgba(255,255,255,0.72)`);
-  orbGrad.addColorStop(0.36,`rgba(${orbRgb[0]},${orbRgb[1]},${orbRgb[2]},${dark?0.52:0.60})`);
-  orbGrad.addColorStop(0.82,`rgba(${orbRgb[0]},${orbRgb[1]},${orbRgb[2]},${dark?0.80:0.84})`);
-  orbGrad.addColorStop(1,mixRgb(orbRgb,dark?[168,232,244]:[255,255,255],dark?0.28:0.22));
-  ctx.shadowColor=dark?'rgba(0,12,20,0.44)':'rgba(14,52,68,0.15)';
+  orbGrad.addColorStop(0,dark?`rgba(255,252,246,0.34)`:`rgba(255,255,255,0.74)`);
+  orbGrad.addColorStop(0.38,`rgba(${orbRgb[0]},${orbRgb[1]},${orbRgb[2]},${dark?0.56:0.62})`);
+  orbGrad.addColorStop(0.84,`rgba(${orbRgb[0]},${orbRgb[1]},${orbRgb[2]},${dark?0.84:0.86})`);
+  orbGrad.addColorStop(1,mixRgb(orbRgb,dark?[250,246,238]:[255,255,255],dark?0.22:0.20));
+  ctx.shadowColor=dark?'rgba(0,0,0,0.44)':'rgba(25,20,14,0.14)';
   ctx.shadowBlur=12+hoverMix*8;
   ctx.shadowOffsetY=4+hoverMix*2;
   ctx.beginPath();
@@ -439,23 +439,23 @@
   ctx.fillStyle=orbGrad;
   ctx.fill();
 
-  // Subtle iridescent soap-film rim shimmer (aqua-pearl + warm coral glint)
+  // Subtle pearl-glass soap-film rim shimmer
   ctx.shadowColor='transparent';
   ctx.save();
   ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.clip();
 
-  // Soft bottom-right caustic bounce light inside the bubble
+  // Soft bottom-right warm bounce light inside the bubble
   const caustic=ctx.createRadialGradient(r*0.36,r*0.42,1,r*0.32,r*0.38,r*0.72);
-  caustic.addColorStop(0,dark?'rgba(164,238,248,0.42)':'rgba(255,255,255,0.52)');
-  caustic.addColorStop(1,'rgba(164,238,248,0)');
+  caustic.addColorStop(0,dark?'rgba(255,248,238,0.34)':'rgba(255,255,255,0.52)');
+  caustic.addColorStop(1,'rgba(255,248,238,0)');
   ctx.fillStyle=caustic;
   ctx.fillRect(-r,-r,r*2,r*2);
 
-  // Iridescent inner rim arcs
-  ctx.lineWidth=2.0;
-  ctx.strokeStyle=dark?'rgba(144,232,244,0.34)':'rgba(130,220,236,0.42)';
+  // Subtle pearl & warm-blush soap-film arcs
+  ctx.lineWidth=1.8;
+  ctx.strokeStyle=dark?'rgba(255,250,244,0.28)':'rgba(255,255,255,0.54)';
   ctx.beginPath();ctx.arc(0,0,r-1.5,shimmerAng,shimmerAng+1.55);ctx.stroke();
-  ctx.strokeStyle=dark?'rgba(244,186,162,0.30)':'rgba(248,196,174,0.44)';
+  ctx.strokeStyle=dark?'rgba(238,194,172,0.26)':'rgba(232,178,154,0.36)';
   ctx.beginPath();ctx.arc(0,0,r-1.5,shimmerAng+Math.PI,shimmerAng+Math.PI+1.35);ctx.stroke();
 
   // Crisp curved upper-left glass specular crescent + tiny pin catchlight
@@ -471,7 +471,7 @@
 
   // Outer translucent glass film edge
   ctx.lineWidth=1.25+hoverMix*0.55;
-  ctx.strokeStyle=dark?`rgba(208,242,250,${0.32+hoverMix*0.42})`:`rgba(255,255,255,${0.86+hoverMix*0.14})`;
+  ctx.strokeStyle=dark?`rgba(255,250,244,${0.26+hoverMix*0.40})`:`rgba(255,255,255,${0.86+hoverMix*0.14})`;
   ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
 
   // Crisp floating icon inside the bubble
@@ -479,11 +479,11 @@
   ctx.restore();
 
   // Subtle live status pearl tucked at bottom-right rim
-  const dotColor=a.status==='done'?'#58b89c':a.status==='review'?'#e0ac64':'#6cc4d0';
+  const dotColor=a.status==='done'?'#5ba082':a.status==='review'?'#d4a25e':'#78a6a0';
   const dotPulse=(!reduced&&a.status==='running')?(0.78+0.22*Math.sin(ms/420+a.phase)):1;
   const dx=r*0.70,dy=r*0.70;
   ctx.beginPath();ctx.arc(dx,dy,4.3,0,Math.PI*2);
-  ctx.fillStyle=dark?'#0b161c':'#eef5f7';
+  ctx.fillStyle=dark?'#141413':'#faf9f5';
   ctx.fill();
   ctx.beginPath();ctx.arc(dx,dy,2.95*dotPulse,0,Math.PI*2);
   ctx.fillStyle=dotColor;
@@ -494,14 +494,14 @@
   const subText=en?a.subEn:a.subZh;
   ctx.font=`${hoverMix>0.35?600:500} ${en?12.5:13.5}px -apple-system, "PingFang SC", sans-serif`;
   ctx.textAlign='center';
-  ctx.fillStyle=hoverMix>0.25?ink:(dark?'rgba(232,244,248,0.88)':'rgba(18,44,54,0.84)');
+  ctx.fillStyle=hoverMix>0.25?ink:(dark?'rgba(244,240,232,0.86)':'rgba(40,36,32,0.82)');
   if(a.labelTop){
    ctx.textBaseline='bottom';
    ctx.fillText(text,0,-r-9);
    if(hoverMix>0.08){
     ctx.globalAlpha=Math.min(1,hoverMix*1.25);
     ctx.font=`450 10.5px -apple-system, "PingFang SC", sans-serif`;
-    ctx.fillStyle=dark?'rgba(188,218,228,0.86)':'rgba(66,104,118,0.88)';
+    ctx.fillStyle=dark?'rgba(226,220,210,0.84)':'rgba(88,82,74,0.86)';
     ctx.fillText(subText,0,-r-28);
     ctx.globalAlpha=1;
    }
@@ -511,7 +511,7 @@
    if(hoverMix>0.08){
     ctx.globalAlpha=Math.min(1,hoverMix*1.25);
     ctx.font=`450 10.5px -apple-system, "PingFang SC", sans-serif`;
-    ctx.fillStyle=dark?'rgba(188,218,228,0.86)':'rgba(66,104,118,0.88)';
+    ctx.fillStyle=dark?'rgba(226,220,210,0.84)':'rgba(88,82,74,0.86)';
     ctx.fillText(subText,0,r+27);
     ctx.globalAlpha=1;
    }
@@ -658,10 +658,10 @@
    ctx.save();
    ctx.globalAlpha=Math.min(1,s.life*1.25);
    ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
-   ctx.fillStyle=dark?'rgba(176,232,244,0.22)':'rgba(255,255,255,0.52)';
+   ctx.fillStyle=dark?'rgba(255,250,244,0.18)':'rgba(255,255,255,0.62)';
    ctx.fill();
    ctx.lineWidth=1;
-   ctx.strokeStyle=dark?'rgba(210,244,252,0.72)':'rgba(120,196,214,0.78)';
+   ctx.strokeStyle=dark?'rgba(255,248,240,0.58)':'rgba(120,114,104,0.34)';
    ctx.stroke();
    ctx.fillStyle='rgba(255,255,255,0.88)';
    ctx.beginPath();ctx.arc(s.x-s.r*0.32,s.y-s.r*0.32,Math.max(0.7,s.r*0.28),0,Math.PI*2);ctx.fill();
@@ -746,29 +746,7 @@
   const t=reduced?0:ms/1000;
   ctx.clearRect(0,0,vw,vh);
 
-  // Soft sunlit caustic rays drifting lazily from the ocean surface
-  ctx.save();
-  for(let i=0;i<4;i++){
-   const bx=vw*(0.14+i*0.26)+Math.sin(t*0.28+i*1.6)*38;
-   const rw=Math.max(120,vw*0.14);
-   const rh=vh*0.72;
-   const grad=ctx.createLinearGradient(bx,-40,bx+110,rh);
-   const a0=(dark?0.048:0.085)*(0.78+0.22*Math.sin(t*0.42+i*2.1));
-   grad.addColorStop(0,dark?`rgba(122,212,232,${a0})`:`rgba(130,208,224,${a0})`);
-   grad.addColorStop(0.55,dark?`rgba(92,186,208,${a0*0.38})`:`rgba(146,216,228,${a0*0.42})`);
-   grad.addColorStop(1,'rgba(120,206,224,0)');
-   ctx.fillStyle=grad;
-   ctx.beginPath();
-   ctx.moveTo(bx-rw*0.45,-40);
-   ctx.lineTo(bx+rw*0.45,-40);
-   ctx.lineTo(bx+rw*0.95+90,rh);
-   ctx.lineTo(bx-rw*0.15+90,rh);
-   ctx.closePath();
-   ctx.fill();
-  }
-  ctx.restore();
-
-  // Sparse, delicate rising sea-glass micro-bubbles
+  // Sparse, delicate neutral-glass rising bubbles (no blue tint — pure monochrome elegance)
   for(const b of bubbles){
    if(!reduced){
     b.y-=b.speed*16.67;
@@ -777,17 +755,17 @@
    const x=(b.x+Math.sin(t*0.55+b.phase)*b.drift)*vw;
    const y=b.y*vh;
    ctx.save();
-   ctx.globalAlpha=b.alpha*(dark?0.75:0.95);
+   ctx.globalAlpha=b.alpha*(dark?0.62:0.78);
    const g=ctx.createRadialGradient(x-b.r*0.32,y-b.r*0.32,0.5,x,y,b.r);
-   g.addColorStop(0,dark?'rgba(216,246,252,0.34)':'rgba(255,255,255,0.75)');
-   g.addColorStop(0.7,dark?'rgba(124,206,224,0.08)':'rgba(136,206,222,0.12)');
-   g.addColorStop(1,dark?'rgba(156,226,240,0.26)':'rgba(104,182,202,0.28)');
+   g.addColorStop(0,dark?'rgba(255,252,246,0.28)':'rgba(255,255,255,0.88)');
+   g.addColorStop(0.7,dark?'rgba(250,248,244,0.05)':'rgba(220,214,204,0.08)');
+   g.addColorStop(1,dark?'rgba(250,248,244,0.16)':'rgba(150,144,134,0.18)');
    ctx.fillStyle=g;
    ctx.beginPath();ctx.arc(x,y,b.r,0,Math.PI*2);ctx.fill();
    ctx.lineWidth=0.85;
-   ctx.strokeStyle=dark?'rgba(182,236,248,0.36)':'rgba(116,192,210,0.42)';
+   ctx.strokeStyle=dark?'rgba(250,248,244,0.26)':'rgba(116,110,100,0.22)';
    ctx.stroke();
-   ctx.fillStyle=dark?'rgba(255,255,255,0.65)':'rgba(255,255,255,0.92)';
+   ctx.fillStyle=dark?'rgba(255,255,255,0.55)':'rgba(255,255,255,0.92)';
    ctx.beginPath();ctx.arc(x-b.r*0.34,y-b.r*0.34,Math.max(0.7,b.r*0.22),0,Math.PI*2);ctx.fill();
    ctx.restore();
   }
