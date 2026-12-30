@@ -696,7 +696,11 @@
   }
  });
  canvas.addEventListener('pointerleave',()=>{inside=false;canvas.classList.remove('is-interactive');if(motion.matches)start();});
- new IntersectionObserver(([entry])=>{shown=entry.isIntersecting;start();}).observe(canvas);
+ const scene=canvas.closest?.('.intro');
+ let visible=true;
+ function syncScene(){shown=visible&&scene?.style.visibility!=='hidden';start();}
+ scene?.addEventListener('scenechange',syncScene);
+ new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;syncScene();}).observe(canvas);
  motion.addEventListener('change',start);
  document.querySelectorAll('.icon-btn').forEach(b=>b.addEventListener('click',start));
  start();
@@ -994,4 +998,125 @@
  motion.addEventListener('change',kick);
  document.querySelectorAll('.icon-btn').forEach(b=>b.addEventListener('click',kick));
  kick();
+})();
+
+
+/* Jelly "duang-duang" elastic squash-and-stretch interaction on hover & tap */
+(() => {
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const CARDS = '.ov-card,.ed-card,.ed-contrast-card,.ed-mem-card,.ed-prompt-card,.ed-scale-row,.ov-flow-node,.ed-arch-diagram .ed-node,.ed-window-strip .ed-win,.ov-harness-list span,.philosophy-toc a,.doc-body details';
+  const WIDE = '.ov-how-box,.ov-philosophy-bar,.ed-statement-panel,.ed-manifesto,.ed-matrix-card';
+
+  function duang(el, strength = 1) {
+    if (motion.matches || typeof el.animate !== 'function') return;
+    const now = performance.now();
+    if (strength <= 1 && el._jellyAt && now - el._jellyAt < 420) return;
+    el._jellyAt = now;
+    const isWide = el.matches(WIDE);
+    const s = isWide ? 0.35 * strength : strength;
+    const frames = [
+      { transform: 'scale3d(1, 1, 1)', offset: 0 },
+      { transform: `scale3d(${(1 + 0.020 * s).toFixed(4)}, ${(1 - 0.018 * s).toFixed(4)}, 1)`, offset: 0.32 },
+      { transform: `scale3d(${(1 - 0.010 * s).toFixed(4)}, ${(1 + 0.011 * s).toFixed(4)}, 1)`, offset: 0.68 },
+      { transform: 'scale3d(1, 1, 1)', offset: 1 },
+    ];
+    el._jellyAnim?.cancel();
+    el._jellyAnim = el.animate(frames, {
+      duration: isWide ? 760 : 820,
+      easing: 'ease-in-out',
+    });
+  }
+
+  document.querySelectorAll(`${CARDS},${WIDE}`).forEach((el) => {
+    el.addEventListener('pointerenter', () => duang(el, 1));
+    el.addEventListener('pointerdown', () => duang(el, 1.35));
+  });
+})();
+
+// Keep native scrolling, momentum and anchor navigation. Only the opening
+// scene settles to a boundary when a short wheel gesture ends between scenes.
+(()=>{
+ const intro=document.querySelector('.home .intro');
+ const overview=document.querySelector('.home #overview');
+ if(!intro||!overview||!window.matchMedia||!window.IntersectionObserver)return;
+ const nav=document.querySelector('.home .topbar');
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const body=document.body;
+ const cards=[...overview.querySelectorAll('.ov-block:first-child .ov-card')];
+ let height=0,enabled=false,frame=0,timer=0,held=false,previous=0,origin=0,settling=false;
+ const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+ function paint(){
+  frame=0;
+  if(!enabled)return;
+  const y=Math.max(0,window.scrollY),p=Math.min(1,y/height);
+  const out=ease(p/.64),enter=ease((p-.31)/.61);
+  cards.forEach((card,i)=>{
+   const t=ease((p-.49-i*.05)/.38);
+   card.style.opacity=t;
+   card.style.translate=t<1?'0 '+(1-t)*26+'px':'';
+  });
+  intro.style.opacity=1-out;
+  intro.style.transform='translateY('+(-24*out)+'px) scale('+(1-.068*out)+')';
+  nav.style.opacity=1-ease(p/.32);
+  nav.style.transform='translateY('+Math.min(y,96)+'px)';
+  const visibility=p>=.64?'hidden':'';
+  if(intro.style.visibility!==visibility){
+   intro.style.visibility=visibility;
+   intro.dispatchEvent(new Event('scenechange'));
+  }
+  nav.style.visibility=p>=.32?'hidden':'';
+  overview.style.opacity=enter;
+  overview.style.transform=p<1?'translateY('+(-(height-y)*.83)+'px)':'';
+  overview.style.pointerEvents=p<.53?'none':'';
+  intro.style.pointerEvents=p>.36?'none':'';
+ }
+ function measure(){
+  clearTimeout(timer);
+  body.classList.toggle('diving',!motion.matches);
+  height=intro.offsetHeight;
+  enabled=!motion.matches&&height>0&&height<=window.innerHeight+2;
+  body.classList.toggle('diving',enabled);
+  if(!enabled){
+   for(const card of cards){card.style.opacity='';card.style.translate='';}
+   for(const el of [nav,intro,overview])for(const key of ['opacity','transform','visibility','pointerEvents'])el.style[key]='';
+   intro.dispatchEvent(new Event('scenechange'));
+  }
+  previous=origin=window.scrollY;settling=false;
+  paint();
+ }
+ function settle(){
+  const y=window.scrollY;
+  if(!enabled||held||y<=0||y>=height||settling)return;
+  const target=Math.abs(y-origin)>6?(y>origin?height:0):(y>height*.5?height:0);
+  settling=true;
+  window.scrollTo({top:target,behavior:'smooth'});
+ }
+ function scroll(){
+  if(!enabled)return;
+  if(!frame)frame=requestAnimationFrame(paint);
+  const y=window.scrollY;
+  if(y<=0||y>=height){origin=y;settling=false;}
+  clearTimeout(timer);
+  if(y>0&&y<height&&!held&&!settling)timer=setTimeout(settle,145);
+  previous=y;
+ }
+ function interrupt(){if(settling){origin=previous;settling=false;}}
+ window.addEventListener('wheel',interrupt,{passive:true});
+ window.addEventListener('touchstart',()=>{interrupt();held=true;},{passive:true});
+ for(const event of ['touchend','touchcancel'])window.addEventListener(event,()=>{held=false;scroll();},{passive:true});
+ window.addEventListener('scroll',scroll,{passive:true});
+ window.addEventListener('resize',measure);
+ window.addEventListener('pageshow',measure);
+ motion.addEventListener('change',measure);
+ measure();
+ const observe=new IntersectionObserver(entries=>{
+  for(const e of entries)if(e.isIntersecting){
+   observe.unobserve(e.target);
+   if(!motion.matches&&e.boundingClientRect.top>0)e.target.classList.add('surface-in');
+  }
+ },{rootMargin:'0px 0px -4% 0px'});
+ document.querySelectorAll('.home .ov-block:not(:first-child) .ov-head,.home .ov-card,.home .ov-how-box,.home .ov-philosophy-bar,.home .showcase > *,.home .faq h2,.home .faq details,.home .downloads > *,.home .foot-grid').forEach(el=>{
+  if(el.matches('.ov-card')&&window.innerWidth>850)el.style.setProperty('--lag',Array.from(el.parentElement.children).indexOf(el)*85+'ms');
+  if(!enabled||!cards.includes(el))observe.observe(el);
+ });
 })();

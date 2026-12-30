@@ -2645,35 +2645,27 @@ footer.site-footer {
 #desk .inside .files{flex-wrap:wrap;margin-bottom:18px}
 
 /* =========================================================
-   Morandi Sea-Glass Design System (Homepage + Philosophy + Docs)
-   Replaces generic flat boxes with translucent floating sea-glass
-   surfaces, pearlescent rim lighting, and Giorgio Morandi tones
-   while keeping pure warm-ivory (#faf9f5) & charcoal (#141413) canvas.
+   Morandi Jelly Design System (Homepage + Philosophy + Docs)
+   Clean, plump, zero-glare Giorgio Morandi surfaces with organic
+   volume-preserving "duang-duang" squash-and-stretch jelly motion,
+   keeping pure warm-ivory (#faf9f5) & charcoal (#141413) canvas.
    ========================================================= */
 :root {
-  --m-sage: #6d8c7e;
-  --m-slate: #6f86a3;
-  --m-clay: #b57b68;
-  --m-sand: #a69279;
-  --m-mauve: #8c7e9e;
-  --m-sage-surface: rgba(226, 236, 230, 0.70);
-  --m-slate-surface: rgba(226, 233, 241, 0.70);
-  --m-clay-surface: rgba(242, 230, 224, 0.72);
-  --m-sand-surface: rgba(240, 234, 224, 0.72);
-  --m-mauve-surface: rgba(235, 230, 241, 0.70);
-  --m-sage-wash: rgba(109, 140, 126, 0.22);
-  --m-slate-wash: rgba(111, 134, 163, 0.22);
-  --m-clay-wash: rgba(181, 123, 104, 0.22);
-  --m-sand-wash: rgba(166, 146, 121, 0.22);
-  --m-mauve-wash: rgba(140, 126, 158, 0.22);
-  --glass-bg: rgba(252, 250, 245, 0.68);
-  --glass-bg-strong: rgba(255, 254, 250, 0.78);
-  --glass-rim: rgba(255, 255, 255, 0.94);
-  --glass-edge: rgba(114, 108, 98, 0.12);
-  --glass-edge-hover: rgba(114, 108, 98, 0.22);
-  --glass-shadow: 0 22px 48px -24px rgba(56, 50, 42, 0.17), 0 4px 14px -6px rgba(56, 50, 42, 0.06);
-  --glass-shadow-hover: 0 30px 62px -22px rgba(56, 50, 42, 0.24), 0 10px 24px -8px rgba(56, 50, 42, 0.09);
-  --glass-specular: rgba(255, 255, 255, 0.76);
+  --m-sage: #648274;
+  --m-slate: #647b98;
+  --m-clay: #ae7460;
+  --m-sand: #9c886f;
+  --m-mauve: #837596;
+  --m-sage-jelly: rgba(229, 238, 232, 0.86);
+  --m-slate-jelly: rgba(228, 235, 243, 0.86);
+  --m-clay-jelly: rgba(244, 233, 227, 0.88);
+  --m-sand-jelly: rgba(241, 236, 227, 0.88);
+  --m-mauve-jelly: rgba(237, 232, 243, 0.86);
+  --jelly-bg: rgba(248, 245, 239, 0.88);
+  --jelly-bg-inner: rgba(255, 254, 250, 0.84);
+  --jelly-edge: rgba(114, 108, 98, 0.14);
+  --jelly-shadow: 0 12px 28px -18px rgba(48, 42, 36, 0.18), 0 2px 6px -2px rgba(48, 42, 36, 0.05);
+  --jelly-shadow-hover: 0 18px 36px -18px rgba(48, 42, 36, 0.24), 0 4px 12px -4px rgba(48, 42, 36, 0.07);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -2683,24 +2675,16 @@ footer.site-footer {
     --m-clay: #cf9683;
     --m-sand: #c6b39a;
     --m-mauve: #b0a1c4;
-    --m-sage-surface: rgba(35, 44, 40, 0.68);
-    --m-slate-surface: rgba(34, 41, 50, 0.68);
-    --m-clay-surface: rgba(49, 38, 35, 0.70);
-    --m-sand-surface: rgba(45, 41, 35, 0.68);
-    --m-mauve-surface: rgba(43, 37, 49, 0.68);
-    --m-sage-wash: rgba(143, 176, 161, 0.21);
-    --m-slate-wash: rgba(147, 172, 199, 0.21);
-    --m-clay-wash: rgba(207, 150, 131, 0.21);
-    --m-sand-wash: rgba(198, 179, 154, 0.20);
-    --m-mauve-wash: rgba(176, 161, 196, 0.21);
-    --glass-bg: rgba(31, 30, 28, 0.62);
-    --glass-bg-strong: rgba(35, 34, 31, 0.76);
-    --glass-rim: rgba(255, 252, 246, 0.14);
-    --glass-edge: rgba(250, 246, 238, 0.095);
-    --glass-edge-hover: rgba(250, 246, 238, 0.19);
-    --glass-shadow: 0 24px 56px -22px rgba(0, 0, 0, 0.70), 0 4px 18px -6px rgba(0, 0, 0, 0.36);
-    --glass-shadow-hover: 0 34px 70px -20px rgba(0, 0, 0, 0.82), 0 10px 26px -8px rgba(0, 0, 0, 0.48);
-    --glass-specular: rgba(255, 252, 246, 0.11);
+    --m-sage-jelly: rgba(34, 42, 38, 0.86);
+    --m-slate-jelly: rgba(33, 39, 48, 0.86);
+    --m-clay-jelly: rgba(46, 37, 34, 0.88);
+    --m-sand-jelly: rgba(42, 39, 34, 0.86);
+    --m-mauve-jelly: rgba(41, 36, 47, 0.86);
+    --jelly-bg: rgba(31, 30, 28, 0.86);
+    --jelly-bg-inner: rgba(40, 39, 36, 0.88);
+    --jelly-edge: rgba(250, 246, 238, 0.10);
+    --jelly-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.62), 0 2px 8px -2px rgba(0, 0, 0, 0.28);
+    --jelly-shadow-hover: 0 22px 44px -16px rgba(0, 0, 0, 0.76), 0 6px 14px -4px rgba(0, 0, 0, 0.36);
   }
 }
 
@@ -2710,27 +2694,19 @@ footer.site-footer {
   --m-clay: #cf9683;
   --m-sand: #c6b39a;
   --m-mauve: #b0a1c4;
-  --m-sage-surface: rgba(35, 44, 40, 0.68);
-  --m-slate-surface: rgba(34, 41, 50, 0.68);
-  --m-clay-surface: rgba(49, 38, 35, 0.70);
-  --m-sand-surface: rgba(45, 41, 35, 0.68);
-  --m-mauve-surface: rgba(43, 37, 49, 0.68);
-  --m-sage-wash: rgba(143, 176, 161, 0.21);
-  --m-slate-wash: rgba(147, 172, 199, 0.21);
-  --m-clay-wash: rgba(207, 150, 131, 0.21);
-  --m-sand-wash: rgba(198, 179, 154, 0.20);
-  --m-mauve-wash: rgba(176, 161, 196, 0.21);
-  --glass-bg: rgba(31, 30, 28, 0.62);
-  --glass-bg-strong: rgba(35, 34, 31, 0.76);
-  --glass-rim: rgba(255, 252, 246, 0.14);
-  --glass-edge: rgba(250, 246, 238, 0.095);
-  --glass-edge-hover: rgba(250, 246, 238, 0.19);
-  --glass-shadow: 0 24px 56px -22px rgba(0, 0, 0, 0.70), 0 4px 18px -6px rgba(0, 0, 0, 0.36);
-  --glass-shadow-hover: 0 34px 70px -20px rgba(0, 0, 0, 0.82), 0 10px 26px -8px rgba(0, 0, 0, 0.48);
-  --glass-specular: rgba(255, 252, 246, 0.11);
+  --m-sage-jelly: rgba(34, 42, 38, 0.86);
+  --m-slate-jelly: rgba(33, 39, 48, 0.86);
+  --m-clay-jelly: rgba(46, 37, 34, 0.88);
+  --m-sand-jelly: rgba(42, 39, 34, 0.86);
+  --m-mauve-jelly: rgba(41, 36, 47, 0.86);
+  --jelly-bg: rgba(31, 30, 28, 0.86);
+  --jelly-bg-inner: rgba(40, 39, 36, 0.88);
+  --jelly-edge: rgba(250, 246, 238, 0.10);
+  --jelly-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.62), 0 2px 8px -2px rgba(0, 0, 0, 0.28);
+  --jelly-shadow-hover: 0 22px 44px -16px rgba(0, 0, 0, 0.76), 0 6px 14px -4px rgba(0, 0, 0, 0.36);
 }
 
-/* Harmonize subtle editorial dots & accents with Morandi palette */
+/* Harmonize editorial accents with Morandi palette */
 .ed-dot.sage { background: var(--m-sage); }
 .ed-dot.accent { background: var(--m-clay); }
 .ed-dot.slate { background: var(--m-slate); }
@@ -2738,17 +2714,28 @@ footer.site-footer {
 .ed-sub-kicker,
 .ed-accent { color: var(--m-clay); }
 
-@keyframes seaGlassFloat {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -4.5px, 0); }
+/* Volume-preserving organic jelly squash-and-stretch breathing */
+@keyframes jellyIdle {
+  0%, 100% { transform: scale3d(1, 1, 1); }
+  25%      { transform: scale3d(1.015, 0.986, 1); }
+  50%      { transform: scale3d(0.988, 1.014, 1); }
+  75%      { transform: scale3d(1.011, 0.991, 1); }
 }
 
-@keyframes orbBob {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -2.5px, 0); }
+@keyframes jellyIdleSmall {
+  0%, 100% { transform: scale3d(1, 1, 1); }
+  25%      { transform: scale3d(1.024, 0.978, 1); }
+  50%      { transform: scale3d(0.980, 1.022, 1); }
+  75%      { transform: scale3d(1.016, 0.986, 1); }
 }
 
-/* Sculpted Translucent Morandi Sea-Glass Surfaces (Homepage + Philosophy) */
+@keyframes jellyIdleWide {
+  0%, 100% { transform: scale3d(1, 1, 1); }
+  33%      { transform: scale3d(1.006, 0.994, 1); }
+  66%      { transform: scale3d(0.995, 1.006, 1); }
+}
+
+/* Clean, Plump Morandi Jelly Cards (Zero cheap corner glare) */
 .ov-card,
 .ed-card,
 .ed-contrast-card,
@@ -2758,20 +2745,16 @@ footer.site-footer {
 .ed-scale-row {
   position: relative;
   overflow: hidden;
-  border: 0 !important;
-  border-radius: 30px;
-  background:
-    radial-gradient(120% 95% at 8% 0%, var(--card-wash, var(--m-sand-wash)), transparent 64%),
-    radial-gradient(95% 85% at 96% 100%, var(--card-wash-2, transparent), transparent 62%),
-    var(--card-surface, var(--glass-bg));
-  backdrop-filter: blur(22px) saturate(1.18);
-  -webkit-backdrop-filter: blur(22px) saturate(1.18);
-  box-shadow:
-    inset 0 1.5px 0 var(--glass-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--card-accent, var(--m-sand)) 20%, var(--glass-edge)),
-    0 22px 48px -24px color-mix(in srgb, var(--card-accent, var(--m-sand)) 28%, rgba(44, 38, 32, 0.22)),
-    0 4px 14px -6px rgba(44, 38, 32, 0.06);
-  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.44s ease;
+  border: 1px solid color-mix(in srgb, var(--card-accent, var(--m-sand)) 22%, var(--jelly-edge)) !important;
+  border-radius: 28px;
+  background: var(--card-surface, var(--jelly-bg)) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--jelly-shadow);
+  transform-origin: center center;
+  will-change: transform;
+  animation: jellyIdle var(--j-dur, 5.8s) ease-in-out var(--j-del, 0s) infinite;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
 }
 
 .ov-card::before,
@@ -2781,179 +2764,139 @@ footer.site-footer {
 .ov-philosophy-bar::before,
 .ed-statement-panel::before,
 .ed-manifesto::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background:
-    radial-gradient(75% 45% at 14% 0%, var(--glass-specular) 0%, transparent 62%),
-    linear-gradient(145deg, color-mix(in srgb, var(--glass-specular) 55%, transparent) 0%, transparent 32%);
-  pointer-events: none;
-  opacity: 0.78;
-  transition: opacity 0.38s ease;
+  content: none !important;
+  display: none !important;
 }
 
 .ov-card:hover,
 .ed-card:hover,
 .ed-contrast-card:hover,
-.ed-mem-card:hover {
-  transform: translateY(-6px);
-  box-shadow:
-    inset 0 1.5px 0 var(--glass-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--card-accent, var(--m-sand)) 36%, var(--glass-edge-hover)),
-    0 32px 62px -22px color-mix(in srgb, var(--card-accent, var(--m-sand)) 38%, rgba(44, 38, 32, 0.28)),
-    0 10px 24px -8px rgba(44, 38, 32, 0.09);
-}
-.ov-card:hover::before,
-.ed-card:hover::before { opacity: 1; }
-
-.ov-card > *,
-.ed-card > *,
-.ed-contrast-card > *,
-.ov-how-box > *,
-.ov-philosophy-bar > *,
-.ed-statement-panel > *,
-.ed-manifesto > * {
-  position: relative;
-  z-index: 1;
+.ed-mem-card:hover,
+.ed-scale-row:hover {
+  border-color: color-mix(in srgb, var(--card-accent, var(--m-sand)) 38%, var(--jelly-edge)) !important;
+  box-shadow: var(--jelly-shadow-hover);
 }
 
-/* Morandi Painter's Palette Cycling (Sage / Dusty Slate / Terracotta Clay / Warm Sand / Mauve) */
+/* Morandi Painter's Palette Cycling + Staggered Jelly Phase */
 .ov-grid-3 > .ov-card:nth-child(3n+1),
 .ed-grid-3 > .ed-card:nth-child(3n+1) {
-  --card-surface: var(--m-sage-surface);
-  --card-wash: var(--m-sage-wash);
-  --card-wash-2: rgba(166, 146, 121, 0.09);
+  --card-surface: var(--m-sage-jelly);
   --card-accent: var(--m-sage);
-  --orb-del: 0s;
+  --j-dur: 5.4s;
+  --j-del: 0s;
 }
 .ov-grid-3 > .ov-card:nth-child(3n+2),
 .ed-grid-3 > .ed-card:nth-child(3n+2) {
-  --card-surface: var(--m-slate-surface);
-  --card-wash: var(--m-slate-wash);
-  --card-wash-2: rgba(140, 126, 158, 0.09);
+  --card-surface: var(--m-slate-jelly);
   --card-accent: var(--m-slate);
-  --orb-del: -1.8s;
+  --j-dur: 6.1s;
+  --j-del: -1.9s;
 }
 .ov-grid-3 > .ov-card:nth-child(3n+3),
 .ed-grid-3 > .ed-card:nth-child(3n+3) {
-  --card-surface: var(--m-clay-surface);
-  --card-wash: var(--m-clay-wash);
-  --card-wash-2: rgba(166, 146, 121, 0.10);
+  --card-surface: var(--m-clay-jelly);
   --card-accent: var(--m-clay);
-  --orb-del: -3.6s;
+  --j-dur: 5.7s;
+  --j-del: -3.7s;
 }
-/* Match exact dot colors in 03 Benefits & 08 Done/Chat/Plan (Sage, Clay, Slate) */
+/* Align 03 Benefits & 08 Done/Chat/Plan with their Sage / Clay / Slate dots */
 .ov-grid-3 > .ov-card.ov-benefit:nth-child(2),
 .ed-triptych > .ed-card.ed-tri:nth-child(2) {
-  --card-surface: var(--m-clay-surface);
-  --card-wash: var(--m-clay-wash);
-  --card-wash-2: rgba(166, 146, 121, 0.10);
+  --card-surface: var(--m-clay-jelly);
   --card-accent: var(--m-clay);
 }
 .ov-grid-3 > .ov-card.ov-benefit:nth-child(3),
 .ed-triptych > .ed-card.ed-tri:nth-child(3) {
-  --card-surface: var(--m-slate-surface);
-  --card-wash: var(--m-slate-wash);
-  --card-wash-2: rgba(140, 126, 158, 0.09);
+  --card-surface: var(--m-slate-jelly);
   --card-accent: var(--m-slate);
 }
 .ed-grid-2 > .ed-card:nth-child(2n+1) {
-  --card-surface: var(--m-sage-surface);
-  --card-wash: var(--m-sage-wash);
-  --card-wash-2: rgba(111, 134, 163, 0.08);
+  --card-surface: var(--m-sage-jelly);
   --card-accent: var(--m-sage);
-  --orb-del: 0s;
+  --j-dur: 5.9s;
+  --j-del: 0s;
 }
 .ed-grid-2 > .ed-card:nth-child(2n) {
-  --card-surface: var(--m-mauve-surface);
-  --card-wash: var(--m-mauve-wash);
-  --card-wash-2: rgba(181, 123, 104, 0.08);
+  --card-surface: var(--m-mauve-jelly);
   --card-accent: var(--m-mauve);
-  --orb-del: -2.2s;
+  --j-dur: 6.4s;
+  --j-del: -2.6s;
 }
-/* 4-card stage grid in Philosophy Ch. 05 cycles 4 distinct Morandi vessels */
 .ed-stage-grid > .ed-card:nth-child(1) {
-  --card-surface: var(--m-sage-surface);
-  --card-wash: var(--m-sage-wash);
+  --card-surface: var(--m-sage-jelly);
   --card-accent: var(--m-sage);
+  --j-dur: 5.5s;
+  --j-del: 0s;
 }
 .ed-stage-grid > .ed-card:nth-child(2) {
-  --card-surface: var(--m-slate-surface);
-  --card-wash: var(--m-slate-wash);
+  --card-surface: var(--m-slate-jelly);
   --card-accent: var(--m-slate);
+  --j-dur: 6.0s;
+  --j-del: -1.5s;
 }
 .ed-stage-grid > .ed-card:nth-child(3) {
-  --card-surface: var(--m-clay-surface);
-  --card-wash: var(--m-clay-wash);
+  --card-surface: var(--m-clay-jelly);
   --card-accent: var(--m-clay);
+  --j-dur: 5.7s;
+  --j-del: -3.1s;
 }
 .ed-stage-grid > .ed-card:nth-child(4) {
-  --card-surface: var(--m-mauve-surface);
-  --card-wash: var(--m-mauve-wash);
+  --card-surface: var(--m-mauve-jelly);
   --card-accent: var(--m-mauve);
+  --j-dur: 6.3s;
+  --j-del: -4.4s;
 }
 
 .ov-grid-3,
 .ed-grid-3 { gap: 22px; }
 .ed-grid-2 { gap: 24px; }
-.ov-card { padding: 30px 28px 32px; gap: 12px; }
+.ov-card { padding: 28px 28px 30px; gap: 12px; }
 .ed-card { padding: 30px 30px 28px; }
-.ed-card-tall { padding: 34px 34px 30px; }
+.ed-card-tall { padding: 32px 32px 28px; }
 
-/* Floating Sea-Glass Bubble Numeral Orbs (echoing Octo's hero & app bubbles) */
+/* Clean Morandi Numeral Pebbles (matte, no glare) */
 .ov-num,
 .ed-num {
   display: inline-grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  font: 500 12.5px/1 var(--mono);
+  font: 500 12px/1 var(--mono);
   letter-spacing: 0.04em;
   color: var(--card-accent, var(--m-clay));
-  background: radial-gradient(circle at 30% 24%, var(--glass-rim) 0%, color-mix(in srgb, var(--card-accent, var(--m-clay)) 18%, var(--glass-bg-strong)) 72%);
-  box-shadow:
-    inset 0 1.5px 0 var(--glass-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--card-accent, var(--m-clay)) 30%, transparent),
-    0 8px 18px -8px color-mix(in srgb, var(--card-accent, var(--m-clay)) 48%, transparent);
+  background: var(--jelly-bg-inner);
+  border: 1px solid color-mix(in srgb, var(--card-accent, var(--m-clay)) 28%, transparent);
+  box-shadow: none;
   margin-bottom: 6px;
   opacity: 1;
-  animation: orbBob 6.8s ease-in-out var(--orb-del, 0s) infinite;
 }
-.ed-num { width: 44px; height: 44px; font: 500 17px/1 var(--serif); margin-bottom: 16px; }
+.ed-num { width: 40px; height: 40px; font: 500 16px/1 var(--serif); margin-bottom: 14px; }
 
 .ov-benefit-tag {
   width: fit-content;
-  padding: 6px 13px 6px 10px;
+  padding: 5px 12px 5px 9px;
   border-radius: 999px;
-  background: var(--glass-bg-strong);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--card-accent, var(--m-sage)) 26%, transparent);
+  background: var(--jelly-bg-inner);
+  border: 1px solid color-mix(in srgb, var(--card-accent, var(--m-sage)) 24%, transparent);
   color: var(--ink-2);
   font-size: 12px;
 }
 
-/* 02 · How It Works & Philosophy Ch.04 Architecture — Morandi Sea-Glass Stage & Floating Agent Bubbles */
+/* 02 · How It Works & Philosophy Ch.04 — Soft Sand Jelly Stage & Bouncy Agent Jelly Nodes */
 .ov-how-box {
   position: relative;
   overflow: hidden;
-  padding: clamp(28px, 3.6vw, 42px);
-  border: 0;
-  border-radius: 34px;
-  background:
-    radial-gradient(58% 92% at 10% 8%, var(--m-clay-wash), transparent 65%),
-    radial-gradient(55% 88% at 50% 0%, var(--m-slate-wash), transparent 64%),
-    radial-gradient(56% 90% at 92% 92%, var(--m-sage-wash), transparent 65%),
-    var(--m-sand-surface);
-  backdrop-filter: blur(24px) saturate(1.18);
-  -webkit-backdrop-filter: blur(24px) saturate(1.18);
-  box-shadow:
-    inset 0 1.5px 0 var(--glass-rim),
-    inset 0 0 0 1px var(--glass-edge),
-    var(--glass-shadow);
+  padding: clamp(28px, 3.6vw, 40px);
+  border: 1px solid color-mix(in srgb, var(--m-sand) 22%, var(--jelly-edge)) !important;
+  border-radius: 32px;
+  background: var(--m-sand-jelly) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--jelly-shadow);
   gap: 28px;
+  transform-origin: center center;
+  animation: jellyIdleWide 7.4s ease-in-out infinite;
 }
 .ov-flow { gap: 20px; }
 .ov-flow-main { gap: 12px; padding-bottom: 42px; }
@@ -2962,63 +2905,49 @@ footer.site-footer {
 .ov-flow-node,
 .ed-arch-diagram .ed-node {
   position: relative;
-  padding: 20px 18px;
-  border: 0;
-  border-radius: 26px;
-  background:
-    radial-gradient(115% 92% at 16% 0%, var(--node-wash, var(--m-sand-wash)), transparent 68%),
-    var(--node-surface, var(--glass-bg-strong));
-  box-shadow:
-    inset 0 1.5px 0 var(--glass-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--node-accent, var(--m-sand)) 28%, var(--glass-edge)),
-    0 16px 32px -18px color-mix(in srgb, var(--node-accent, var(--m-sand)) 36%, rgba(40, 36, 30, 0.24));
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.38s ease;
-  animation: seaGlassFloat var(--float-dur, 7.6s) ease-in-out var(--float-del, 0s) infinite;
+  padding: 19px 18px;
+  border: 1px solid color-mix(in srgb, var(--node-accent, var(--m-sand)) 28%, var(--jelly-edge)) !important;
+  border-radius: 24px;
+  background: var(--node-surface, var(--jelly-bg-inner)) !important;
+  box-shadow: 0 8px 20px -14px rgba(40, 36, 30, 0.20);
+  transform-origin: center center;
+  will-change: transform;
+  animation: jellyIdleSmall var(--j-dur, 4.8s) ease-in-out var(--j-del, 0s) infinite;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
 }
 .ov-flow-node:hover,
 .ed-arch-diagram .ed-node:hover {
-  animation-play-state: paused;
-  transform: translateY(-5px);
-  box-shadow:
-    inset 0 1.5px 0 var(--glass-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--node-accent, var(--m-sand)) 44%, var(--glass-edge)),
-    0 24px 42px -18px color-mix(in srgb, var(--node-accent, var(--m-sand)) 44%, rgba(40, 36, 30, 0.30));
+  border-color: color-mix(in srgb, var(--node-accent, var(--m-sand)) 48%, var(--jelly-edge)) !important;
+  box-shadow: var(--jelly-shadow-hover);
 }
 .ov-flow-node.is-core,
 .ed-arch-diagram .ed-node.is-core {
-  --node-surface: var(--m-clay-surface);
-  --node-wash: var(--m-clay-wash);
+  --node-surface: var(--m-clay-jelly);
   --node-accent: var(--m-clay);
-  --float-dur: 7.4s;
-  --float-del: 0s;
+  --j-dur: 4.6s;
+  --j-del: 0s;
 }
 .ov-flow-main > .ov-flow-node:nth-of-type(2),
 .ed-arch-main > .ed-node:nth-of-type(2) {
-  --node-surface: var(--m-slate-surface);
-  --node-wash: var(--m-slate-wash);
+  --node-surface: var(--m-slate-jelly);
   --node-accent: var(--m-slate);
-  --float-dur: 8.2s;
-  --float-del: -2.1s;
+  --j-dur: 5.1s;
+  --j-del: -1.3s;
 }
 .ov-flow-main > .ov-flow-node:nth-of-type(3),
 .ed-arch-diagram .ed-node.is-helpers {
-  --node-surface: var(--m-sand-surface);
-  --node-wash: var(--m-sand-wash);
-  --node-accent: var(--m-sand);
-  --float-dur: 7.8s;
-  --float-del: -4.2s;
+  --node-surface: var(--m-mauve-jelly);
+  --node-accent: var(--m-mauve);
+  --j-dur: 4.9s;
+  --j-del: -2.7s;
 }
 .ov-flow-node.is-chat,
 .ed-arch-diagram .ed-node.is-chat {
-  --node-surface: var(--m-sage-surface);
-  --node-wash: var(--m-sage-wash);
+  --node-surface: var(--m-sage-jelly);
   --node-accent: var(--m-sage);
-  --float-dur: 8.8s;
-  --float-del: -1.4s;
-  border: 1px dashed color-mix(in srgb, var(--m-sage) 44%, transparent);
-  box-shadow:
-    inset 0 1.5px 0 var(--glass-rim),
-    0 16px 32px -18px color-mix(in srgb, var(--m-sage) 32%, rgba(40, 36, 30, 0.20));
+  --j-dur: 5.4s;
+  --j-del: -0.9s;
+  border-style: dashed !important;
 }
 .ov-flow-node strong,
 .ed-arch-diagram .ed-node b {
@@ -3034,123 +2963,80 @@ footer.site-footer {
   height: 8px;
   border-radius: 50%;
   background: var(--node-accent, var(--m-sand));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-accent, var(--m-sand)) 22%, transparent);
 }
 .ov-flow-arrow,
-.ed-arch-diagram .ed-arrow { color: var(--m-sand); font-size: 17px; opacity: 0.9; }
-.ed-arch-diagram .ed-arrow.ed-loop {
-  padding: 5px 14px;
-  border: 0;
+.ed-arch-diagram .ed-arrow { color: var(--m-sand); font-size: 17px; opacity: 0.85; }
+.ed-arch-diagram .ed-arrow.ed-loop,
+.ov-flow-loop span {
+  padding: 4px 14px;
+  border: 1px solid color-mix(in srgb, var(--m-clay) 30%, transparent);
   border-radius: 999px;
-  background: var(--glass-bg-strong);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--m-clay) 30%, transparent);
+  background: var(--jelly-bg-inner);
   color: var(--m-clay);
   font-size: 12px;
 }
 .ov-flow-loop {
   height: 28px;
-  border-bottom: 1.5px dashed color-mix(in srgb, var(--m-clay) 45%, transparent);
-  border-left: 1.5px dashed color-mix(in srgb, var(--m-clay) 45%, transparent);
-  border-right: 1.5px dashed color-mix(in srgb, var(--m-clay) 45%, transparent);
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--m-clay) 42%, transparent);
+  border-left: 1.5px dashed color-mix(in srgb, var(--m-clay) 42%, transparent);
+  border-right: 1.5px dashed color-mix(in srgb, var(--m-clay) 42%, transparent);
   border-radius: 0 0 18px 18px;
 }
-.ov-flow-loop span {
-  padding: 4px 14px;
-  background: var(--glass-bg-strong);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--m-clay) 30%, transparent);
-  color: var(--m-clay);
-}
-.ov-harnesses { border-top-color: var(--glass-edge); padding-top: 22px; }
+.ov-harnesses { border-top-color: var(--jelly-edge); padding-top: 22px; }
 .ov-harness-list span {
   padding: 6px 14px;
-  border: 0;
+  border: 1px solid var(--jelly-edge);
   border-radius: 999px;
-  background: var(--glass-bg-strong);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim),
-    inset 0 0 0 1px var(--glass-edge);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-.ov-harness-list span:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim),
-    inset 0 0 0 1px var(--glass-edge-hover),
-    0 6px 16px -8px rgba(40, 36, 30, 0.2);
+  background: var(--jelly-bg-inner);
+  display: inline-block;
+  transform-origin: center center;
+  will-change: transform;
 }
 
-/* Bridge Callout / Statement Panel / Manifesto — Morandi Silk-Glass Horizons */
+/* Bridge Callout / Statement Panel / Manifesto — Plump Morandi Jelly Horizons */
 .ov-philosophy-bar,
 .ed-statement-panel,
 .ed-manifesto {
   position: relative;
   overflow: hidden;
-  border: 0 !important;
-  border-radius: 34px;
-  background:
-    radial-gradient(65% 110% at 8% 0%, var(--m-clay-wash), transparent 62%),
-    radial-gradient(60% 100% at 94% 100%, var(--m-sage-wash), transparent 62%),
-    radial-gradient(50% 80% at 52% 100%, var(--m-mauve-wash), transparent 60%),
-    var(--m-sand-surface);
-  backdrop-filter: blur(22px) saturate(1.18);
-  -webkit-backdrop-filter: blur(22px) saturate(1.18);
-  box-shadow:
-    inset 0 1.5px 0 var(--glass-rim),
-    inset 0 0 0 1px var(--glass-edge),
-    var(--glass-shadow);
+  border: 1px solid color-mix(in srgb, var(--m-sand) 22%, var(--jelly-edge)) !important;
+  border-radius: 32px;
+  background: var(--m-sand-jelly) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--jelly-shadow);
+  transform-origin: center center;
+  animation: jellyIdleWide 7.8s ease-in-out -2s infinite;
 }
 .ov-philosophy-bar { padding: clamp(28px, 3.6vw, 40px) clamp(28px, 4vw, 44px); }
 .ed-manifesto-mark {
-  border: 0;
-  border-radius: 26px;
-  background:
-    radial-gradient(100% 90% at 12% 0%, var(--m-clay-wash), transparent 65%),
-    var(--glass-bg-strong);
-  box-shadow:
-    inset 0 1.5px 0 var(--glass-rim),
-    inset 0 0 0 1px var(--glass-edge);
+  border: 1px solid var(--jelly-edge);
+  border-radius: 24px;
+  background: var(--jelly-bg-inner);
 }
 
-/* Philosophy Ch. 01: 6 Floating Morandi Task Bubble Pills (replaces flat white rectangles) */
+/* Philosophy Ch. 01: 6 Bouncy Morandi Jelly Task Pills */
 .ed-window-strip { gap: 10px; }
 .ed-window-strip .ed-win {
-  border: 0 !important;
+  border: 1px solid color-mix(in srgb, var(--win-accent, var(--m-sand)) 26%, var(--jelly-edge)) !important;
   border-radius: 999px !important;
   padding: 9px 15px !important;
-  background: var(--win-surface, var(--glass-bg-strong)) !important;
-  backdrop-filter: blur(14px) saturate(1.14);
-  -webkit-backdrop-filter: blur(14px) saturate(1.14);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--win-accent, var(--m-sand)) 26%, var(--glass-edge)),
-    0 8px 18px -12px rgba(40, 36, 30, 0.16);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+  background: var(--win-surface, var(--jelly-bg-inner)) !important;
+  box-shadow: 0 4px 12px -8px rgba(40, 36, 30, 0.14);
+  transform-origin: center center;
+  will-change: transform;
+  animation: jellyIdleSmall 5.2s ease-in-out var(--j-del, 0s) infinite;
 }
-.ed-window-strip .ed-win:hover { transform: translateY(-2px); }
-.ed-window-strip .ed-win.is-wait {
-  --win-surface: var(--m-sage-surface);
-  --win-accent: var(--m-sage);
-}
+.ed-window-strip .ed-win:nth-child(2n) { --j-del: -1.4s; }
+.ed-window-strip .ed-win:nth-child(3n) { --j-del: -2.8s; }
+.ed-window-strip .ed-win.is-wait { --win-surface: var(--m-sage-jelly); --win-accent: var(--m-sage); }
 .ed-window-strip .ed-win.is-wait i { background: var(--m-sage) !important; }
-.ed-window-strip .ed-win.is-warn {
-  --win-surface: var(--m-clay-surface);
-  --win-accent: var(--m-clay);
-}
+.ed-window-strip .ed-win.is-warn { --win-surface: var(--m-clay-jelly); --win-accent: var(--m-clay); }
 .ed-window-strip .ed-win.is-warn i { background: var(--m-clay) !important; }
-.ed-window-strip .ed-win.is-idle {
-  --win-surface: var(--m-slate-surface);
-  --win-accent: var(--m-slate);
-  opacity: 0.86;
-}
+.ed-window-strip .ed-win.is-idle { --win-surface: var(--m-slate-jelly); --win-accent: var(--m-slate); opacity: 0.86; }
 .ed-window-strip .ed-win.is-idle i { background: var(--m-slate) !important; }
 
-/* De-boxed Editorial Moments on Philosophy Page (less boxes = gallery-grade rhythm) */
+/* De-boxed Editorial Moments on Philosophy Page */
 .ed-banner-quote {
   margin: 44px auto 12px;
   padding: 32px clamp(16px, 4vw, 48px);
@@ -3181,17 +3067,13 @@ footer.site-footer {
   padding: 22px 26px;
   border: 0 !important;
   border-left: 2.5px solid var(--m-clay) !important;
-  border-radius: 0 26px 26px 0;
-  background: linear-gradient(95deg, var(--m-sand-surface), color-mix(in srgb, var(--glass-bg) 55%, transparent) 64%, transparent 100%) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  border-radius: 0 24px 24px 0;
+  background: var(--m-sand-jelly) !important;
   box-shadow: none;
 }
 
 .ed-contrast-card {
-  --card-surface: var(--m-sand-surface);
-  --card-wash: var(--m-clay-wash);
-  --card-wash-2: var(--m-sage-wash);
+  --card-surface: var(--m-sand-jelly);
   --card-accent: var(--m-clay);
   padding: 26px 28px;
 }
@@ -3199,39 +3081,34 @@ footer.site-footer {
 .ed-contrast-pair > div:last-child .ed-stat { color: var(--m-clay); }
 
 .ed-prompt-card {
-  --card-surface: var(--m-clay-surface);
-  --card-wash: var(--m-clay-wash);
+  --card-surface: var(--m-clay-jelly);
   --card-accent: var(--m-clay);
   border-left: 3px solid var(--m-clay) !important;
-  border-radius: 10px 28px 28px 10px;
+  border-radius: 12px 26px 26px 12px;
   padding: 22px 26px;
 }
 .ed-mem-card.is-keep {
-  --card-surface: var(--m-sage-surface);
-  --card-wash: var(--m-sage-wash);
+  --card-surface: var(--m-sage-jelly);
   --card-accent: var(--m-sage);
 }
 .ed-mem-card.is-bg {
-  --card-surface: var(--m-sand-surface);
-  --card-wash: var(--m-sand-wash);
+  --card-surface: var(--m-sand-jelly);
   --card-accent: var(--m-sand);
   opacity: 0.92;
 }
 .ed-matrix-card {
-  --card-surface: var(--m-slate-surface);
-  --card-wash: var(--m-slate-wash);
-  --card-wash-2: var(--m-sage-wash);
+  --card-surface: var(--m-slate-jelly);
   --card-accent: var(--m-slate);
   padding: 14px 18px;
+  animation: jellyIdleWide 7.2s ease-in-out infinite;
 }
-.ed-pill.ai { background: var(--m-sage-wash); color: var(--m-sage); }
-.ed-pill.you { background: var(--m-clay-wash); color: var(--m-clay); }
+.ed-pill.ai { background: color-mix(in srgb, var(--m-sage) 16%, transparent); color: var(--m-sage); }
+.ed-pill.you { background: color-mix(in srgb, var(--m-clay) 16%, transparent); color: var(--m-clay); }
 
 .ed-micro-viz {
-  border: 0;
-  border-radius: 20px;
-  background: var(--glass-bg-strong);
-  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px var(--glass-edge);
+  border: 1px solid var(--jelly-edge);
+  border-radius: 18px;
+  background: var(--jelly-bg-inner);
   padding: 16px 18px;
 }
 .ed-bar-track i.sig,
@@ -3239,157 +3116,158 @@ footer.site-footer {
 .ed-bar-track i.noi,
 .ed-viz-legend i.noi { background: color-mix(in srgb, var(--m-clay) 68%, transparent); }
 .ed-cache-solid {
-  background: var(--m-sage-wash);
+  background: color-mix(in srgb, var(--m-sage) 16%, transparent);
   border-color: color-mix(in srgb, var(--m-sage) 36%, transparent);
   color: var(--m-sage);
   border-radius: 10px;
 }
 .ed-mini-quotes span {
-  border: 0;
-  border-radius: 16px;
-  background: var(--glass-bg-strong);
-  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px var(--glass-edge);
+  border: 1px solid var(--jelly-edge);
+  border-radius: 14px;
+  background: var(--jelly-bg-inner);
   padding: 9px 14px;
 }
 .ed-scale-row {
-  --card-surface: var(--m-sand-surface);
-  --card-wash: var(--m-clay-wash);
-  --card-wash-2: var(--m-sage-wash);
+  --card-surface: var(--m-sand-jelly);
   --card-accent: var(--m-clay);
   padding: 20px 26px;
 }
 
 /* Philosophy Chapter TOC Pills */
 .philosophy-toc a {
-  border: 0;
-  background: var(--glass-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim),
-    inset 0 0 0 1px var(--glass-edge),
-    0 6px 16px -10px rgba(40, 36, 30, 0.14);
+  border: 1px solid var(--jelly-edge);
+  background: var(--jelly-bg);
+  box-shadow: 0 4px 12px -8px rgba(40, 36, 30, 0.14);
   padding: 7px 15px;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, color 0.18s;
+  transform-origin: center center;
+  will-change: transform;
+  transition: border-color 0.2s ease, color 0.18s;
 }
 .philosophy-toc a span:first-child { color: var(--m-clay); }
 .philosophy-toc a:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--m-clay) 32%, var(--glass-edge-hover)),
-    0 10px 22px -10px rgba(40, 36, 30, 0.20);
+  border-color: color-mix(in srgb, var(--m-clay) 38%, var(--jelly-edge));
 }
 
-/* Interactive Demo Workbench (#desk) — Translucent Morandi Frosted-Glass Stage */
+/* Interactive Demo Workbench (#desk) — Clean Morandi Jelly Stage */
 #desk {
-  border: 0;
-  border-radius: 30px;
-  background: var(--glass-bg-strong);
-  backdrop-filter: blur(22px) saturate(1.16);
-  -webkit-backdrop-filter: blur(22px) saturate(1.16);
-  box-shadow:
-    inset 0 1.5px 0 var(--glass-rim),
-    inset 0 0 0 1px var(--glass-edge),
-    var(--shadow-stage);
+  border: 1px solid var(--jelly-edge);
+  border-radius: 28px;
+  background: var(--jelly-bg-inner);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-stage);
 }
 .inbox {
-  background: linear-gradient(180deg, var(--m-sand-surface), transparent 68%), color-mix(in srgb, var(--glass-bg) 82%, transparent);
-  border-right-color: var(--glass-edge);
+  background: var(--m-sand-jelly);
+  border-right-color: var(--jelly-edge);
 }
 #desk button[aria-pressed=true] {
-  background: var(--glass-bg-strong);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim),
-    inset 0 0 0 1px var(--glass-edge),
-    0 8px 20px -12px rgba(40, 36, 30, 0.18);
+  background: var(--jelly-bg-inner);
+  border: 1px solid var(--jelly-edge);
   border-radius: 14px;
 }
 .av { background: var(--m-sage); }
 .a1 { background: var(--m-clay); }
 .a2 { background: var(--m-slate); }
 .views {
-  background: var(--m-sand-surface);
+  background: var(--m-sand-jelly);
   border-radius: 999px;
   padding: 4px;
-  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  border: 1px solid var(--jelly-edge);
 }
 .views button { border-radius: 999px; }
 #desk .sampleCard {
-  border: 0;
-  border-radius: 20px;
-  background: var(--m-sand-surface);
-  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px var(--glass-edge);
+  border: 1px solid var(--jelly-edge);
+  border-radius: 18px;
+  background: var(--m-sand-jelly);
 }
 .bubble {
-  background: var(--m-clay-surface);
-  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px color-mix(in srgb, var(--m-clay) 24%, transparent);
+  background: var(--m-clay-jelly);
+  border: 1px solid color-mix(in srgb, var(--m-clay) 24%, transparent);
 }
 .files span,
 .route div {
   border-radius: 14px;
-  background: var(--glass-bg);
-  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px var(--glass-edge);
+  background: var(--jelly-bg);
+  border: 1px solid var(--jelly-edge);
 }
 .route section div {
-  background: var(--m-sage-surface);
-  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px color-mix(in srgb, var(--m-sage) 26%, transparent);
+  background: var(--m-sage-jelly);
+  border: 1px solid color-mix(in srgb, var(--m-sage) 26%, transparent);
 }
 
-/* Docs, Privacy & FAQ surfaces harmonized into Morandi Sea-Glass */
-.faq details {
-  border-bottom-color: var(--glass-edge);
-}
+/* Docs, Privacy & FAQ surfaces harmonized into Morandi Jelly */
+.faq details { border-bottom-color: var(--jelly-edge); }
 .doc-body table {
   border-collapse: separate;
   border-spacing: 0;
   border-radius: 22px;
   overflow: hidden;
-  background: var(--m-sand-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px var(--glass-edge);
+  background: var(--m-sand-jelly);
+  border: 1px solid var(--jelly-edge);
 }
 .doc-body table th,
-.doc-body table td {
-  padding: 13px 20px;
-}
+.doc-body table td { padding: 13px 20px; }
 .doc-body details {
-  border: 0 !important;
+  border: 1px solid color-mix(in srgb, var(--m-slate) 22%, var(--jelly-edge)) !important;
   border-radius: 22px;
   padding: 14px 20px;
   margin: 14px 0;
-  background: var(--m-slate-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 0 0 1px color-mix(in srgb, var(--m-slate) 22%, var(--glass-edge));
+  background: var(--m-slate-jelly);
+  transform-origin: center center;
 }
 .doc-card,
 .doc-callout,
 .step-card,
 .harness-card {
-  border: 0 !important;
+  border: 1px solid var(--jelly-edge) !important;
   border-radius: 26px;
-  background:
-    radial-gradient(120% 90% at 10% 0%, var(--m-sand-wash), transparent 62%),
-    var(--m-sand-surface);
-  backdrop-filter: blur(18px) saturate(1.14);
-  -webkit-backdrop-filter: blur(18px) saturate(1.14);
-  box-shadow:
-    inset 0 1.5px 0 var(--glass-rim),
-    inset 0 0 0 1px var(--glass-edge),
-    var(--glass-shadow);
+  background: var(--m-sand-jelly) !important;
+  box-shadow: var(--jelly-shadow);
+  transform-origin: center center;
+  animation: jellyIdle 6.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ov-card,
+  .ed-card,
+  .ed-contrast-card,
+  .ed-mem-card,
+  .ed-matrix-card,
+  .ed-prompt-card,
+  .ed-scale-row,
+  .ov-how-box,
+  .ov-philosophy-bar,
+  .ed-statement-panel,
+  .ed-manifesto,
   .ov-flow-node,
   .ed-arch-diagram .ed-node,
-  .ov-num,
-  .ed-num { animation: none !important; }
-  .ov-card:hover,
-  .ed-card:hover,
-  .ed-contrast-card:hover,
-  .ed-mem-card:hover,
-  .ov-flow-node:hover,
-  .ed-arch-diagram .ed-node:hover { transform: none; }
+  .ed-window-strip .ed-win,
+  .doc-card,
+  .doc-callout,
+  .step-card,
+  .harness-card { animation: none !important; }
+}
+
+/* A full opening scene, followed by the normal reading flow. */
+.home .home-overview { border-top: 0; }
+.home .topbar { backdrop-filter:none; -webkit-backdrop-filter:none; }
+.home .intro { min-height:calc(100svh - var(--nav-h,84px)); }
+@media (max-width:850px) { .home .intro { --nav-h:68px; align-content:center; } }
+@media (prefers-reduced-motion:no-preference) {
+  .home.diving .topbar { position:absolute; inset:0 0 auto; }
+  .home.diving .intro {
+    position:sticky; top:0; min-height:100svh;
+    padding-block:var(--nav-h,84px) 2svh;
+    transform-origin:50% 49%;
+  }
+  .home.diving .home-overview {position:relative}
+  .home .surface-in {
+    animation:surface-in .82s cubic-bezier(.2,.72,.22,1) backwards;
+    animation-delay:var(--lag,0ms);
+  }
+  @keyframes surface-in {
+    from { opacity:0; translate:0 26px; }
+    to { opacity:1; translate:0 0; }
+  }
 }
