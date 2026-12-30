@@ -393,15 +393,15 @@
 
  function drawOrb(info,dark,ink,en,ms,reduced){
   const {a,endX,endY,hoverMix}=info;
-  const r=23.5+hoverMix*4.4+a.bounce*5.2;
+  const r=23.5+hoverMix*3.8+a.bounce*4.6;
   a.scale=r/23.5;
   const orbRgb=hexToRgb(a.color);
-  // Subtle organic bubble membrane elasticity (surface-tension wobble)
-  const bt=reduced?0:ms/520;
-  const wobAmp=reduced?0:(0.026+hoverMix*0.030+a.bounce*0.085);
+  // Calm, weightless liquid-bubble membrane breathing (slow & silky, never jittery)
+  const bt=reduced?0:ms/1150;
+  const wobAmp=reduced?0:(0.015+hoverMix*0.015+a.bounce*0.052);
   const sx=1+Math.sin(bt+a.phase*1.7)*wobAmp;
   const sy=1/sx;
-  const shimmerAng=reduced?0:ms/1700+a.phase;
+  const shimmerAng=reduced?0:ms/2400+a.phase;
 
   ctx.save();
   ctx.translate(endX,endY);
@@ -527,18 +527,18 @@
   const accentRgb=hexToRgb(accentHex.startsWith('#')&&accentHex.length===7?accentHex:'#c96442');
   const en=document.documentElement.lang==='en';
 
-  // Filter pointer location and contact independently. Entering is not a swipe.
-  const follow=1-Math.exp(-dt/7);
+  // Velvety underwater pointer filtering: entering never jolts, moving never twitches.
+  const follow=1-Math.exp(-dt/13);
   mx+=(targetX-mx)*follow;my+=(targetY-my)*follow;
-  contact+=((inside&&!reduced?1:0)-contact)*(1-Math.exp(-dt/9));
+  contact+=((inside&&!reduced?1:0)-contact)*(1-Math.exp(-dt/18));
   const bodyDist=Math.hypot(mx-300,my-212);
   bodyHovered=inside&&bodyDist<86;
-  bodyRipple+=(contact*Math.exp(-bodyDist*bodyDist/8100)-bodyRipple)*(1-Math.exp(-dt/10));
+  bodyRipple+=(contact*Math.exp(-bodyDist*bodyDist/9200)-bodyRipple)*(1-Math.exp(-dt/20));
   pulse*=Math.pow(0.94,dt);
   squint*=Math.pow(0.89,dt);
 
   // Serene, free, unbothered central head: ONLY gentle breathing float, ZERO drag/tilt toward cursor
-  const bob=reduced?0:Math.sin(t*0.95)*2.4;
+  const bob=reduced?0:Math.sin(t*0.92)*2.4;
   headX=300;
   headY=212+bob;
 
@@ -577,24 +577,25 @@
    const side=Math.sign(a.x-300);
    const {dOrb,dMid,sx,sy:rootY,cx,cy}=nearArm[i];
 
-   const orbInf=contact*Math.exp(-((dOrb/108)**2));
-   const midInf=contact*Math.exp(-((dMid/102)**2));
+   const orbInf=contact*Math.exp(-((dOrb/118)**2));
+   const midInf=contact*Math.exp(-((dMid/112)**2));
    // Generous, buoyant underwater drifting even at rest
-   const swayX=reduced?0:(Math.sin(t*1.02+a.phase)*9.5+Math.cos(t*0.61+a.phase*1.7)*4.5);
-   const swayY=reduced?0:(Math.cos(t*1.18+a.phase)*10.5+Math.sin(t*0.68+a.phase*1.3)*4.2);
+   const swayX=reduced?0:(Math.sin(t*0.92+a.phase)*9.5+Math.cos(t*0.56+a.phase*1.7)*4.5);
+   const swayY=reduced?0:(Math.cos(t*1.06+a.phase)*10.5+Math.sin(t*0.62+a.phase*1.3)*4.2);
 
-   // Two gentle low-pass stages instead of a spring that overshoots its target.
-   const ease=1-Math.exp(-dt/9);
-   const pullX=orbInf*(mx-a.x)*0.24+bodyRipple*(8+Math.sin(t*1.5+a.phase)*5)*side;
-   const pullY=orbInf*(my-a.y)*0.24+bodyRipple*Math.cos(t*1.4+a.phase)*6;
+   // Critically-damped two-stage underwater viscosity filter: zero overshoot, zero sudden snap.
+   const ease=1-Math.exp(-dt/14);
+   const hoverEase=1-Math.exp(-dt/15);
+   const pullX=orbInf*(mx-a.x)*0.21+bodyRipple*(4.5+Math.sin(t*0.96+a.phase)*3.2)*side;
+   const pullY=orbInf*(my-a.y)*0.21+bodyRipple*Math.cos(t*0.92+a.phase)*3.6;
    a.vx+=(pullX-a.vx)*ease;a.vy+=(pullY-a.vy)*ease;
    a.ox+=(a.vx-a.ox)*ease;a.oy+=(a.vy-a.oy)*ease;
-   a.midVX+=(midInf*(mx-cx)*.16-a.midVX)*ease;
-   a.midVY+=(midInf*(my-cy)*.16-a.midVY)*ease;
+   a.midVX+=(midInf*(mx-cx)*.14-a.midVX)*ease;
+   a.midVY+=(midInf*(my-cy)*.14-a.midVY)*ease;
    a.midOX+=(a.midVX-a.midOX)*ease;
    a.midOY+=(a.midVY-a.midOY)*ease;
-   a.hoverMix+=(contact*Math.exp(-((dOrb/49)**2))-a.hoverMix)*ease;
-   a.tap=(a.tap||0)*Math.exp(-dt/9);
+   a.hoverMix+=(contact*Math.exp(-((dOrb/52)**2))-a.hoverMix)*hoverEase;
+   a.tap=(a.tap||0)*Math.exp(-dt/11);
    a.bounce+=(a.tap-a.bounce)*ease;
 
    const endX=Math.max(52,Math.min(W-52,a.x+swayX+a.ox));
@@ -660,10 +661,12 @@
   const r=canvas.getBoundingClientRect();
   targetX=(e.clientX-r.left)*W/r.width;
   targetY=(e.clientY-r.top)*H/r.height;
-  if(contact<.001){mx=targetX;my=targetY;}
+  // On fresh entry (or re-entry after fade), anchor pointer immediately so arms never get swept across.
+  if(!inside&&contact<0.24){mx=targetX;my=targetY;}
   inside=true;
   if(motion.matches)start();
  }
+ canvas.addEventListener('pointerenter',track);
  canvas.addEventListener('pointermove',track);
  canvas.addEventListener('pointerdown',e=>{
   track(e);
@@ -687,7 +690,8 @@
  start();
 })();
 
-// Subtle ambient underwater ocean atmosphere (sunlight shafts + sparse rising micro-bubbles)
+// Subtle editorial underwater atmosphere on classic warm-ivory / matte-charcoal canvas
+// (Strictly preserves original black & white palette — zero blue/green background washes)
 (()=>{
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const bg=document.createElement('canvas');
@@ -697,89 +701,119 @@
  const ctx=bg.getContext('2d');
  if(!ctx)return;
  let vw=0,vh=0,dpr=1,raf=0,visible=true;
- const bubbles=Array.from({length:24},(_,i)=>({
+
+ // Ultra-slow dreamy neutral-glass bubbles (takes ~3.5–5.5 minutes per viewport height)
+ const bubbles=Array.from({length:20},(_,i)=>({
   x:((i*137.5)%100)/100,
   y:((i*53.1)%100)/100,
-  r:2.6+(i%5)*1.75,
-  speed:0.000006+(i%4)*0.0000015,
-  drift:0.006+(i%3)*0.004,
+  r:2.1+(i%5)*1.55,
+  speed:0.0000028+(i%4)*0.0000008,
+  drift:0.0045+(i%3)*0.003,
   phase:i*0.95,
-  alpha:0.22+(i%4)*0.08,
+  alpha:0.18+(i%4)*0.065,
  }));
 
- // The reef lives in the page, so native scrolling carries it with the footer.
+ // Quiet suspended water motes (tiny barely-there ink/pearl specs drifting gently)
+ const motes=Array.from({length:18},(_,i)=>({
+  x:((i*73.1+17)%100)/100,
+  y:((i*41.7+11)%100)/100,
+  r:0.85+(i%3)*0.45,
+  speed:0.0000016+(i%3)*0.0000006,
+  phase:i*1.4,
+ }));
+
+ // Footer seabed reef diorama (harmonized strictly with Octo's warm-stone / charcoal / terracotta editorial palette)
  const footer=document.querySelector('footer.site-footer');
  const bed=document.createElement('canvas');
  const reef=footer?.appendChild ? bed.getContext('2d') : null;
  if(reef){
   bed.id='reef';bed.setAttribute('aria-hidden','true');footer.appendChild(bed);
  }
- function fish(c,x,y,size,dir,t,dark,alpha,peach){
-  c.save();c.translate(x,y);c.scale(dir*size,size);c.rotate(.07*Math.sin(t*1.1));
+
+ // Minimal editorial silhouette fish (graceful tapered ink-wash silhouette — no cartoon eyes)
+ function fish(c,x,y,size,dir,t,dark,alpha,warm){
+  c.save();c.translate(x,y);c.scale(dir*size,size);c.rotate(0.045*Math.sin(t*0.72));
   c.globalAlpha=alpha;
-  c.fillStyle=peach?(dark?'#efa383':'#b66d50'):(dark?'#a6c5b8':'#567e75');
-  const tail=-17+1.6*Math.sin(t*2.4);
-  c.beginPath();c.moveTo(-6,0);c.quadraticCurveTo(tail,-10,tail,-5);
-  c.quadraticCurveTo(tail+3,0,tail,5);c.quadraticCurveTo(tail,10,-6,0);c.fill();
-  c.beginPath();c.ellipse(1,0,10,6.5,0,0,2*Math.PI);c.fill();
-  c.fillStyle='#fff4db';c.beginPath();c.arc(6,-1.3,2,0,2*Math.PI);c.fill();
-  c.fillStyle='#37322c';c.beginPath();c.arc(6.5,-1.2,1.2,0,2*Math.PI);c.fill();
-  c.fillStyle='rgba(255,248,228,.5)';c.beginPath();c.ellipse(-2,1.5,3.5,1.6,-.34,0,2*Math.PI);c.fill();
+  c.fillStyle=warm?(dark?'#d97757':'#b86346'):(dark?'#a9b6ae':'#637069');
+  const tail=-16+1.4*Math.sin(t*1.65);
+  c.beginPath();
+  c.moveTo(10,0);
+  c.bezierCurveTo(6,-5.2,-3,-4.8,-8.5,-1.2);
+  c.quadraticCurveTo(tail,-6.4,tail-1.5,-5.2);
+  c.quadraticCurveTo(tail+3.8,0,tail-1.5,5.2);
+  c.quadraticCurveTo(tail,6.4,-8.5,1.2);
+  c.bezierCurveTo(-3,4.8,6,5.2,10,0);
+  c.closePath();
+  c.fill();
   c.restore();
  }
+
  function drawBed(c,t,dark){
   const h=bed.clientHeight,w=bed.clientWidth;
   if(!w||!h)return;
-  const scale=Math.min(w/850,h/245);
+  const scale=Math.min(w/860,h/240);
   if(bed.width!==Math.round(w*dpr)||bed.height!==Math.round(h*dpr)){
    bed.width=Math.round(w*dpr);bed.height=Math.round(h*dpr);
   }
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+
+  // Seamless monochrome warm-parchment / matte-charcoal seabed hill contours
   c.save();c.translate(0,h);
+  const hills=dark
+   ?['rgba(250,249,245,0.032)','rgba(250,249,245,0.048)','rgba(250,249,245,0.068)']
+   :['rgba(20,20,19,0.032)','rgba(20,20,19,0.048)','rgba(20,20,19,0.065)'];
   for(let i=0;i<3;i++){
-   c.fillStyle=[dark?'#91afa022':'#748d8026',dark?'#c7af8726':'#b0957133',dark?'#dbc19730':'#d7b88e66'][i];
-   const y=-(74-i*24)*scale;
+   c.fillStyle=hills[i];
+   const y=-(66-i*21)*scale;
    c.beginPath();c.moveTo(0,y);
    for(let j=0;j<4;j++){
-    const d=(j%2?1:-1)*(i===1?-1:1)*scale*21;
-    c.bezierCurveTo(w*(j+.33)/4,y+d,w*(j+.66)/4,y+d,w*(j+1)/4,y);
+    const d=(j%2?1:-1)*(i===1?-1:1)*scale*17;
+    c.bezierCurveTo(w*(j+0.33)/4,y+d,w*(j+0.66)/4,y+d,w*(j+1)/4,y);
    }
    c.lineTo(w,0);c.lineTo(0,0);c.fill();
   }
   c.restore();
+
+  // Botanical kelp & seagrass framing both flanks
   shore(c,t,dark,scale,h);
+
+  // Delicate fine-art terracotta sea-fan coral branches & quiet pebble texture
   for(const dir of [1,-1]){
    c.save();c.translate(dir===1?0:w,h);c.scale(dir*scale,scale);
    c.lineCap='round';
    function twig(len,n,phase){
-    c.save();c.rotate(.13*Math.sin(phase)+.026*Math.sin(t*.5+phase));
-    c.lineWidth=1.6+n*1.6;
-    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(len*.14,-len*.58,0,-len);c.stroke();
+    c.save();c.rotate(0.11*Math.sin(phase)+0.018*Math.sin(t*0.36+phase));
+    c.lineWidth=1.0+n*1.05;
+    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(len*0.14,-len*0.56,0,-len);c.stroke();
     if(n){
      c.translate(0,-len);
      for(const sign of [-1,1]){
-      c.save();c.rotate(sign*.51);twig(len*(sign===dir?.76:.64),n-1,phase*2+sign);c.restore();
+      c.save();c.rotate(sign*0.48);twig(len*(sign===dir?0.74:0.62),n-1,phase*2+sign);c.restore();
      }
     }
     c.restore();
    }
-   c.strokeStyle=dark?'#d78166':'#bc654c';c.globalAlpha=.68;
-   c.save();c.translate(dir===1?132:98,-17);twig(dir===1?38:45,4,dir);c.restore();
-   c.strokeStyle=dark?'#dfaf86':'#bb8658';
-   c.save();c.translate(dir===1?201:165,-12);twig(24,3,3);c.restore();
-   for(let i=0;i<33;i++){
-    const r=2+7*(1+Math.cos(i*1.8)),x=12+i*10+Math.sin(i*8)*21;
-    c.fillStyle=i%2?'#807365':'#ab947c';c.globalAlpha=.25+.22*Math.cos(i);
-    c.beginPath();c.ellipse(x,-6-(i*17%32),r,r*.52,.22*Math.sin(i),0,Math.PI*2);c.fill();
+   c.strokeStyle=dark?'#d97757':'#c96442';c.globalAlpha=dark?0.42:0.46;
+   c.save();c.translate(dir===1?124:92,-12);twig(dir===1?34:40,4,dir);c.restore();
+   c.strokeStyle=dark?'#9a978e':'#8a857b';c.globalAlpha=dark?0.26:0.28;
+   c.save();c.translate(dir===1?192:158,-9);twig(22,3,3);c.restore();
+   for(let i=0;i<24;i++){
+    const r=1.8+5.2*(1+Math.cos(i*1.9)),x=14+i*11+Math.sin(i*7)*18;
+    c.fillStyle=dark?'rgba(250,249,245,0.09)':'rgba(20,20,19,0.075)';
+    c.globalAlpha=0.32+0.25*Math.cos(i);
+    c.beginPath();c.ellipse(x,-5-(i*17%26),r,r*0.46,0.18*Math.sin(i),0,Math.PI*2);c.fill();
    }
    c.restore();
+
+   // Calm silhouette fish gliding slowly above the kelp
    for(let i=0;i<3;i++){
-    const u=t*.22+dir+i*.39;
-    const x=(218-i*39+37*Math.sin(u))*scale;
-    fish(c,dir===1?x:w-x,h-(147+(i===1?26:-i*5)+6*Math.sin(u*3))*scale,scale*(1.12-i*.16),dir,t+i,dark,.74,i===1);
+    const u=t*0.14+dir+i*0.45;
+    const x=(205-i*36+32*Math.sin(u))*scale;
+    fish(c,dir===1?x:w-x,h-(142+(i===1?22:-i*6)+5*Math.sin(u*2.4))*scale,scale*(0.92-i*0.14),dir,t+i,dark,dark?0.34:0.32,i===1);
    }
   }
  }
+
  let depth=0;
  function updateDepth(){
   const range=(document.documentElement.scrollHeight||vh)-vh;
@@ -795,66 +829,103 @@
  resize();
  window.addEventListener('resize',()=>{resize();if(motion.matches)kick();},{passive:true});
 
- // Keep the central reading column clear. Each blade bends more at its tip.
- function shore(ctx,t,dark,scale,hBed){
-  const ink=dark?'198,209,181':'93,115,94';
-
-  ctx.save();
+ // Delicate botanical kelp blades & fern fronds framing the outer edges
+ function shore(c,t,dark,scale,hBed){
+  const ink=dark?'186,196,178':'84,96,86';
+  c.save();
   for(const side of [1,-1]){
-   ctx.save();
-   ctx.translate(side===1?0:bed.clientWidth,hBed+3);
-   ctx.scale(side*scale,scale);
-   for(let i=0;i<17;i++){
+   c.save();
+   c.translate(side===1?0:bed.clientWidth,hBed+3);
+   c.scale(side*scale,scale);
+   for(let i=0;i<15;i++){
     const phase=i*2.399+side;
-    const x=5+i*8+Math.sin(i*5)*9;
-    const h=(255-i*11)*(0.69+0.31*Math.cos(phase))*(side===1?1:.82);
-    const width=4+3*Math.cos(phase*3);
-    const lean=18+30*Math.sin(phase)+13*Math.sin(t*.34+phase*.27);
-    const bend=18*Math.cos(phase)+10*Math.sin(t*.42+phase);
-    ctx.fillStyle='rgba('+ink+','+(i%3===0?.18:.105)+')';
-    ctx.beginPath();ctx.moveTo(x-width,0);
-    ctx.bezierCurveTo(x+bend-width,-h*.35,x+lean-bend-width*2,-h*.69,x+lean,-h);
-    ctx.bezierCurveTo(x+lean-bend+width,-h*.68,x+bend+width*1.6,-h*.32,x+width,0);
-    ctx.fill();
+    const x=6+i*8.5+Math.sin(i*5)*8;
+    const h=(240-i*11)*(0.68+0.32*Math.cos(phase))*(side===1?1:0.84);
+    const width=3.4+2.4*Math.cos(phase*3);
+    const lean=16+26*Math.sin(phase)+11*Math.sin(t*0.24+phase*0.27);
+    const bend=15*Math.cos(phase)+8*Math.sin(t*0.30+phase);
+    c.fillStyle='rgba('+ink+','+(i%3===0?0.16:0.095)+')';
+    c.beginPath();c.moveTo(x-width,0);
+    c.bezierCurveTo(x+bend-width,-h*0.35,x+lean-bend-width*1.8,-h*0.69,x+lean,-h);
+    c.bezierCurveTo(x+lean-bend+width,-h*0.68,x+bend+width*1.4,-h*0.32,x+width,0);
+    c.fill();
    }
-   // Rounded fronds on an arcing stem in the foreground.
    for(let j=0;j<3;j++){
-    ctx.save();ctx.translate(17+j*46,0);
-    ctx.rotate(.24+j*.17+.055*Math.sin(t*.32+j+side));
-    const h=135-j*24;
-    ctx.strokeStyle=ctx.fillStyle='rgba('+ink+',.21)';
-    ctx.lineWidth=1.6;
-    ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-22,-h*.5,0,-h);ctx.stroke();
+    c.save();c.translate(18+j*44,0);
+    c.rotate(0.22+j*0.16+0.042*Math.sin(t*0.24+j+side));
+    const h=132-j*24;
+    c.strokeStyle=c.fillStyle='rgba('+ink+',0.19)';
+    c.lineWidth=1.4;
+    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-20,-h*0.5,0,-h);c.stroke();
     for(let k=1;k<=11;k++){
      const u=k/12;
-     ctx.save();ctx.translate(-44*u*(1-u),-h*u);
-     ctx.rotate((k%2?1:-1)*(.95-u*.41));
-     ctx.beginPath();ctx.ellipse(0,-8,4.7-2*u,13-4*u,0,0,Math.PI*2);ctx.fill();
-     ctx.restore();
+     c.save();c.translate(-40*u*(1-u),-h*u);
+     c.rotate((k%2?1:-1)*(0.92-u*0.38));
+     c.beginPath();c.ellipse(0,-7.5,4.2-1.8*u,12-3.6*u,0,0,Math.PI*2);c.fill();
+     c.restore();
     }
-    ctx.restore();
+    c.restore();
+   }
+   c.restore();
+  }
+  c.restore();
+ }
+
+ // Ultra-delicate edge kelp silhouettes on wide desktop viewports (keeps central 1120px reading column 100% clear)
+ function marginKelp(t,dark){
+  if(vw<1220)return;
+  const margin=Math.min(130,(vw-1120)*0.48);
+  if(margin<42)return;
+  const ink=dark?'214,218,208':'74,84,76';
+  const fade=Math.max(0,1-depth*1.35);
+  if(fade<=0.02)return;
+  ctx.save();
+  ctx.globalAlpha=fade;
+  for(const side of [1,-1]){
+   ctx.save();
+   ctx.translate(side===1?0:vw,vh+6);
+   ctx.scale(side,1);
+   const blades=[
+    {x:10,h:Math.min(340,vh*0.42),w:4.2,ph:0.4+side},
+    {x:26,h:Math.min(265,vh*0.33),w:3.4,ph:1.7+side},
+    {x:42,h:Math.min(195,vh*0.24),w:2.8,ph:2.9+side},
+    {x:18,h:Math.min(145,vh*0.18),w:2.4,ph:4.1+side},
+   ];
+   for(const b of blades){
+    if(b.x>margin*0.75)continue;
+    const lean=12+14*Math.sin(b.ph)+9*Math.sin(t*0.22+b.ph);
+    const bend=9*Math.cos(b.ph)+6*Math.sin(t*0.27+b.ph);
+    ctx.fillStyle=`rgba(${ink},${dark?0.068:0.072})`;
+    ctx.beginPath();
+    ctx.moveTo(b.x-b.w,0);
+    ctx.bezierCurveTo(b.x+bend-b.w,-b.h*0.36,b.x+lean-bend-b.w*1.5,-b.h*0.7,b.x+lean,-b.h);
+    ctx.bezierCurveTo(b.x+lean-bend+b.w*0.8,-b.h*0.68,b.x+bend+b.w*1.2,-b.h*0.32,b.x+b.w,0);
+    ctx.fill();
    }
    ctx.restore();
   }
   ctx.restore();
  }
+
+ // Gentle pure warm-ivory sunlight shafts near the surface (zero blue/green tint)
  function shafts(t,dark){
   ctx.save();
-  ctx.transform(1,0,-.34,1,0,0);
-  for(const [pos,width] of [[.22,.09],[.35,.035],[.47,.07],[.91,.12]]){
-   const x=vw*pos+14*Math.sin(t*.13+pos*9),w=vw*width;
+  ctx.transform(1,0,-0.32,1,0,0);
+  for(const [pos,width] of [[0.20,0.085],[0.36,0.035],[0.49,0.065],[0.88,0.11]]){
+   const x=vw*pos+12*Math.sin(t*0.10+pos*9),w=vw*width;
    const g=ctx.createLinearGradient(x-w,0,x+w,0);
-   g.addColorStop(0,'rgba(255,246,213,0)');
-   g.addColorStop(.47,dark?'rgba(255,246,213,.034)':'rgba(255,255,255,.52)');
-   g.addColorStop(1,'rgba(255,246,213,0)');
+   g.addColorStop(0,'rgba(255,250,240,0)');
+   g.addColorStop(0.48,dark?'rgba(255,250,240,0.026)':'rgba(255,255,255,0.46)');
+   g.addColorStop(1,'rgba(255,250,240,0)');
    ctx.fillStyle=g;ctx.fillRect(x-w,0,w*2,vh);
   }
   ctx.restore();
-  const fade=ctx.createLinearGradient(0,0,0,vh*.72);
+  const fade=ctx.createLinearGradient(0,0,0,vh*0.68);
   fade.addColorStop(0,'#000');fade.addColorStop(1,'transparent');
   ctx.save();ctx.globalCompositeOperation='destination-in';ctx.fillStyle=fade;
   ctx.fillRect(0,0,vw,vh);ctx.restore();
  }
+
  let previous=0;
  function draw(ms){
   if(!visible)return;
@@ -865,42 +936,62 @@
   const reduced=motion.matches;
   const t=reduced?0:ms/1000;
   ctx.clearRect(0,0,vw,vh);
-  ctx.save();ctx.globalAlpha=1-depth*.9;shafts(t,dark);ctx.restore();
-  const water=ctx.createLinearGradient(0,0,0,vh);
-  const tone=dark?'4,17,19':'62,99,92';
-  water.addColorStop(0,'rgba('+tone+','+depth*(dark?.33:.095)+')');
-  water.addColorStop(1,'rgba('+tone+','+depth*(dark?.54:.19)+')');
-  ctx.fillStyle=water;ctx.fillRect(0,0,vw,vh);
-  if(vw>760)for(const dir of [-1,1]){
-   for(let i=0;i<3;i++){
-    const x=vw*(.056+.024*i+.021*Math.sin(t*.16+i*.4));
-    const y=vh*((dir===1?.68:.37)+i*.031-depth*.15)+7*Math.sin(t*.52+i);
-    fish(ctx,dir===1?x:vw-x,y,.61+i*.11,-dir,t+i,dark,.09+depth*.25,i===2);
+
+  // Subtle surface sunlight shafts at top (pure neutral ivory, preserves exact #faf9f5 / #141413 background)
+  const shaftAlpha=Math.max(0,1-depth*1.15);
+  if(shaftAlpha>0.01){
+   ctx.save();ctx.globalAlpha=shaftAlpha;shafts(t,dark);ctx.restore();
+  }
+
+  // Subtle side-margin botanical kelp on wide screens
+  marginKelp(t,dark);
+
+  // Quiet outer-margin silhouette shoal accents (strictly outside central reading area)
+  if(vw>1180){
+   for(const dir of [-1,1]){
+    for(let i=0;i<2;i++){
+     const x=vw*(0.042+0.022*i+0.014*Math.sin(t*0.11+i*0.6));
+     const y=vh*((dir===1?0.64:0.34)+i*0.036-depth*0.12)+5*Math.sin(t*0.36+i);
+     fish(ctx,dir===1?x:vw-x,y,0.52+i*0.10,-dir,t+i,dark,dark?0.12:0.13,i===1);
+    }
    }
   }
-  if(reef&&(reduced||depth>.68||bed.getBoundingClientRect?.().top<vh))drawBed(reef,t,dark);
 
-  // Sparse, delicate neutral-glass rising bubbles (no blue tint — pure monochrome elegance)
+  if(reef&&(reduced||depth>0.62||bed.getBoundingClientRect?.().top<vh+40))drawBed(reef,t,dark);
+
+  // Ultra-subtle suspended underwater motes
+  ctx.fillStyle=dark?'rgba(250,248,242,0.14)':'rgba(90,86,78,0.11)';
+  for(const m of motes){
+   if(!reduced){
+    m.y-=m.speed*elapsed;
+    if(m.y<-0.04){m.y=1.04;m.x=(m.x+0.27)%1;}
+   }
+   const mx0=(m.x+Math.sin(t*0.06+m.phase)*0.008)*vw;
+   const my0=m.y*vh;
+   ctx.beginPath();ctx.arc(mx0,my0,m.r,0,Math.PI*2);ctx.fill();
+  }
+
+  // Ultra-slow, serene neutral-glass rising bubbles (pure monochrome elegance)
   for(const b of bubbles){
    if(!reduced){
     b.y-=b.speed*elapsed;
     if(b.y<-0.06){b.y=1.06;b.x=(b.x+0.31)%1;}
    }
-   const x=(b.x+Math.sin(t*0.11+b.phase)*b.drift)*vw;
+   const x=(b.x+Math.sin(t*0.075+b.phase)*b.drift)*vw;
    const y=b.y*vh;
    ctx.save();
-   ctx.globalAlpha=b.alpha*(dark?0.62:0.78);
+   ctx.globalAlpha=b.alpha*(dark?0.58:0.72);
    const g=ctx.createRadialGradient(x-b.r*0.32,y-b.r*0.32,0.5,x,y,b.r);
-   g.addColorStop(0,dark?'rgba(255,252,246,0.28)':'rgba(255,255,255,0.88)');
-   g.addColorStop(0.7,dark?'rgba(250,248,244,0.05)':'rgba(220,214,204,0.08)');
-   g.addColorStop(1,dark?'rgba(250,248,244,0.16)':'rgba(150,144,134,0.18)');
+   g.addColorStop(0,dark?'rgba(255,252,246,0.26)':'rgba(255,255,255,0.88)');
+   g.addColorStop(0.7,dark?'rgba(250,248,244,0.04)':'rgba(220,214,204,0.07)');
+   g.addColorStop(1,dark?'rgba(250,248,244,0.14)':'rgba(150,144,134,0.16)');
    ctx.fillStyle=g;
    ctx.beginPath();ctx.arc(x,y,b.r,0,Math.PI*2);ctx.fill();
-   ctx.lineWidth=0.85;
-   ctx.strokeStyle=dark?'rgba(250,248,244,0.26)':'rgba(116,110,100,0.22)';
+   ctx.lineWidth=0.8;
+   ctx.strokeStyle=dark?'rgba(250,248,244,0.24)':'rgba(116,110,100,0.20)';
    ctx.stroke();
-   ctx.fillStyle=dark?'rgba(255,255,255,0.55)':'rgba(255,255,255,0.92)';
-   ctx.beginPath();ctx.arc(x-b.r*0.34,y-b.r*0.34,Math.max(0.7,b.r*0.22),0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=dark?'rgba(255,255,255,0.50)':'rgba(255,255,255,0.90)';
+   ctx.beginPath();ctx.arc(x-b.r*0.34,y-b.r*0.34,Math.max(0.65,b.r*0.20),0,Math.PI*2);ctx.fill();
    ctx.restore();
   }
 

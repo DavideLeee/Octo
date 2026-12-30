@@ -49,14 +49,14 @@ test('reduced motion leaves the illustration still',()=>{
  listeners.pointermove({clientX:108,clientY:206});assert.deepEqual(frame(1200),still);
 });
 
-test('bubbles rise at half speed and the reef appears at the bottom',()=>{
- const {frame,dots,bottom}=scene();
+test('bubbles rise serenely and the reef seabed renders at the bottom',()=>{
+ const {frame,dots,edges,bottom}=scene();
  frame(1);
- const before=dots.filter(d=>d[2]===2.6).at(-1)[1];
- const eyes=dots.filter(d=>d[2]===1.2).length;
+ const before=dots.filter(d=>d[2]===2.1).at(-1)[1];
+ const topEdges=edges.length;
  frame(51);
- const after=dots.filter(d=>d[2]===2.6).at(-1)[1];
- assert.ok(Math.abs(before-after-800*.000006*50)<1e-6);
+ const after=dots.filter(d=>d[2]===2.1).at(-1)[1];
+ assert.ok(Math.abs(before-after-800*0.0000052*50)<1e-6);
  bottom();frame(101);
- assert.equal(dots.filter(d=>d[2]===1.2).length,eyes+6);
+ assert.ok(edges.length>topEdges,'footer reef seabed contours should draw at bottom');
 });

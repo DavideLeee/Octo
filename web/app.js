@@ -231,10 +231,21 @@ function avatarFor(project){
   const palette=Object.keys(avatarColors),index=[...String(project.id||"")].reduce((a,c)=>a+c.charCodeAt(0),0)%palette.length;
   return {color:palette[index],icon:"folder",photo:"",...project.avatar};
 }
-function avatarMarkup(a){
+function avatarTiming(seed){
+  const h=[...String(seed||"")].reduce((acc,ch)=>((acc*31+ch.charCodeAt(0))&0x7fffffff),7);
+  const period=(7.6+(h%29)*0.11).toFixed(2);
+  const delay=(-((h*17)%920)/100).toFixed(2);
+  return {period,delay};
+}
+function avatarKey(a){
+  return [a.color||"",a.icon||"",typeof a.photo==="string"?a.photo.slice(0,48)+":"+a.photo.length:""].join("|");
+}
+function avatarMarkup(a,seed=""){
   const bg=avatarColors[a.color]||avatarColors.teal;
   const photo=typeof a.photo==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(a.photo)?'<img alt="" src="'+esc(a.photo)+'">':(avatarIcons[a.icon]||avatarIcons.folder);
-  return '<span class="projectAvatar" style="--avatar:'+bg+'">'+photo+'</span>';
+  const timing=seed?avatarTiming(seed):null;
+  const vars='--avatar:'+bg+(timing?';--period:'+timing.period+'s;--delay:'+timing.delay+'s':'');
+  return '<span class="projectAvatar" data-avatar-key="'+esc(avatarKey(a))+'" style="'+vars+'">'+photo+'</span>';
 }
 async function avatarPhoto(file){
   if(!file||file.size>20*1024*1024||!file.type.startsWith("image/"))throw Error("请选择 20 MB 以内的图片");
@@ -335,16 +346,12 @@ function translateUI(){
       const rendered=t(source);saved[key]={source,rendered};if(rendered!==raw)el.setAttribute(key,rendered);
     }originalAttrs.set(el,saved);
   }
-  // Anchor each project to the document clock across list refreshes and sorting.
-  for(const avatar of document.querySelectorAll("#list .projectAvatar")){
-    const id=avatar.closest("button")?.dataset.id||"";
-    let seed=0;
-    for(const c of id)seed=(seed*31+c.charCodeAt(0))>>>0;
-    avatar.style.setProperty("--period", (3600+seed%1300)+"ms");
-    avatar.style.animationDelay=-(seed%7900)+"ms";
-  }
-  for(const anim of $("#list").getAnimations?.({subtree:true})||[]){
-    if(anim.animationName==="octoBubbleEdge")anim.startTime=0;
+  // Anchor newly created project avatars once to the document clock without resetting running ones.
+  for(const avatar of document.querySelectorAll("#list .projectAvatar:not([data-bubble-anchored])")){
+    avatar.dataset.bubbleAnchored="1";
+    for(const anim of avatar.getAnimations?.()||[]){
+      if(anim.animationName==="octoBubbleEdge")anim.startTime=0;
+    }
   }
 }
 let translationQueued=false;
@@ -468,7 +475,7 @@ function settingsSidebar(){
   if(!settingsLabels[settingsTab])settingsTab="general";
   if(selectMode){selectMode=false;selectedIds.clear();lastSelectedId=null;}
   if($("#batchBar"))$("#batchBar").hidden=true;
-  $(".listHead").hidden=true;$("#list").innerHTML='<div class="settingsNav"><button data-do="projects">← '+esc(t("返回应用"))+'</button>'+Object.keys(settingsLabels).map(k=>'<button data-do="settingsTab" data-id="'+k+'" class="'+(settingsTab===k?"active":"")+'">'+esc(settingsName(k))+'</button>').join("")+'</div>';
+  $(".listHead").hidden=true;$("#list").dataset.listKind="settings";$("#list").innerHTML='<div class="settingsNav"><button data-do="projects">← '+esc(t("返回应用"))+'</button>'+Object.keys(settingsLabels).map(k=>'<button data-do="settingsTab" data-id="'+k+'" class="'+(settingsTab===k?"active":"")+'">'+esc(settingsName(k))+'</button>').join("")+'</div>';
 }
 async function renderPreferences(){
   if(!settingsLabels[settingsTab])settingsTab="general";
@@ -552,16 +559,18 @@ function sidebar() {
   const needle = $("#search").value.trim().toLowerCase();
   if(isAgents){
     renderBatchBar([]);
+    $("#list").dataset.listKind="agents";
     $("#list").innerHTML=agents.filter(a=>a.name.toLowerCase().includes(needle)).map(a=>'<button data-do="selectAgent" data-id="'+esc(a.id)+'" class="'+(chosenAgent===a.id?"active":"")+'"><span class="agentAvatar">'+monitorIcon+'</span><span class="listText"><b>'+esc(a.name)+'</b><small>'+esc(a.ready?"已检测到 · "+(a.models?.length||0)+" 个已发现模型":a.reason||"未检测到")+'</small></span><i class="dot '+(a.ready?"done":"draft")+'"></i></button>').join("")||'<p class="muted">未找到 Agent</p>';
     return;
   }
   if(isMobile){
     renderBatchBar([]);
+    $("#list").dataset.listKind="mobile";
     const rows=localProjects.filter(x=>x.title.toLowerCase().includes(needle));
     $("#list").innerHTML=rows.map(x=>{
       const cloud=relayState.projects.find(r=>r.localId===x.id);
       const statusText=cloud?"已开启手机远程":accountState.account?"仅本机 · 未开启远程":"需先登录账户";
-      return '<button data-do="openMobileProject" data-id="'+esc(x.id)+'" title="'+esc(x.title)+'" class="'+(p?.id===x.id?"active":"")+'">'+avatarMarkup(avatarFor(x))+'<div class="listText"><b>'+esc(x.title)+'</b><small>'+esc(statusText)+'</small></div><span class="listFlags"><i class="dot '+(cloud?"done":x.state)+'" title="'+esc(statusText)+'"></i></span></button>';
+      return '<button data-do="openMobileProject" data-id="'+esc(x.id)+'" title="'+esc(x.title)+'" class="'+(p?.id===x.id?"active":"")+'">'+avatarMarkup(avatarFor(x),x.id)+'<div class="listText"><b>'+esc(x.title)+'</b><small>'+esc(statusText)+'</small></div><span class="listFlags"><i class="dot '+(cloud?"done":x.state)+'" title="'+esc(statusText)+'"></i></span></button>';
     }).join("")||'<p class="muted">'+(needle?"未找到相关项目":"新建项目后可在这里开启手机远程")+'</p>';
     return;
   }
@@ -569,8 +578,67 @@ function sidebar() {
   for(const id of [...selectedIds]){if(!canSelectForDelete(byId.get(id)))selectedIds.delete(id);}
   const visibleRows=list.filter((x) => x.title.toLowerCase().includes(needle));
   renderBatchBar(visibleRows);
-  $("#list").classList.toggle("isSelectMode",selectMode);
-  $("#list").innerHTML =
+  const listEl=$("#list");
+  listEl.classList.toggle("isSelectMode",selectMode);
+  if(!visibleRows.length){
+    listEl.dataset.listKind="empty";
+    listEl.innerHTML='<p class="muted">' + (needle ? "未找到相关项目" : "新建后，项目会保存在这里") + "</p>";
+    return;
+  }
+  const modeKey=(selectMode?"select:":"normal:")+(railView||"projects");
+  const existingButtons=listEl.dataset.listKind===modeKey?[...listEl.children]:[];
+  const canPatch=existingButtons.length===visibleRows.length&&existingButtons.every((el,i)=>el.tagName==="BUTTON"&&el.dataset.id===visibleRows[i].id);
+  if(canPatch){
+    visibleRows.forEach((x,i)=>{
+      const btnEl=existingButtons[i];
+      const av=avatarFor(x);
+      const avKey=avatarKey(av);
+      const avEl=btnEl.querySelector(".projectAvatar");
+      if(avEl&&avEl.dataset.avatarKey!==avKey){
+        const bg=avatarColors[av.color]||avatarColors.teal;
+        const photo=typeof av.photo==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(av.photo)?'<img alt="" src="'+esc(av.photo)+'">':(avatarIcons[av.icon]||avatarIcons.folder);
+        avEl.dataset.avatarKey=avKey;
+        avEl.style.setProperty("--avatar",bg);
+        avEl.innerHTML=photo;
+      }
+      const desc=x.description||"";
+      const subtitle=railView==="members"?(x.sharing?"群聊已开启":"尚未开启群聊"):(desc||(x.remote&&!x.accepted?t("收到群聊邀请"):t("暂无项目简介")));
+      const isPlaceholder=railView!=="members"&&!desc&&!(x.remote&&!x.accepted);
+      const bEl=btnEl.querySelector(".listText b"),sEl=btnEl.querySelector(".listText small");
+      if(bEl&&bEl.textContent!==x.title)bEl.textContent=x.title;
+      if(sEl){
+        if(sEl.textContent!==subtitle)sEl.textContent=subtitle;
+        sEl.classList.toggle("emptyDesc",isPlaceholder);
+      }
+      const timeEl=btnEl.querySelector(".listMeta > small");
+      const timeStr=formatListTime(x.updated);
+      if(timeEl&&timeEl.textContent!==timeStr)timeEl.textContent=timeStr;
+      if(selectMode){
+        const allowed=canSelectForDelete(x);
+        const checked=allowed&&selectedIds.has(x.id);
+        const tip=!allowed?(x.remote?"他人主机项目无法删除":"运行中，请先暂停后再删除"):x.title;
+        btnEl.title=tip;
+        btnEl.setAttribute("aria-checked",String(checked));
+        if(allowed)btnEl.removeAttribute("aria-disabled");else btnEl.setAttribute("aria-disabled","true");
+        btnEl.classList.toggle("isSelected",checked);
+        btnEl.classList.toggle("isSelectDisabled",!allowed);
+        const chk=btnEl.querySelector(".batchCheck");
+        if(chk){chk.classList.toggle("isChecked",checked);chk.textContent=checked?"✓":"";}
+        const flagsEl=btnEl.querySelector(".listFlags");
+        const nextFlags=`<i class="dot ${x.state}" title="${label[x.state]}"></i>`;
+        if(flagsEl&&flagsEl.dataset.flags!==nextFlags){flagsEl.dataset.flags=nextFlags;flagsEl.innerHTML=nextFlags;}
+      }else{
+        btnEl.title=x.title;
+        btnEl.classList.toggle("active",p?.id===x.id);
+        const flagsEl=btnEl.querySelector(".listFlags");
+        const nextFlags=`${x.unread?'<i class="unreadDot" title="Unread"></i>':""}${x.pin?'<span class="pinMarker" title="置顶">'+pinIcon+'</span>':""}${x.mute?'<span title="免打扰">⊘</span>':""}<i class="dot ${x.state}" title="${label[x.state]}"></i>`;
+        if(flagsEl&&flagsEl.dataset.flags!==nextFlags){flagsEl.dataset.flags=nextFlags;flagsEl.innerHTML=nextFlags;}
+      }
+    });
+    return;
+  }
+  listEl.dataset.listKind=modeKey;
+  listEl.innerHTML =
     visibleRows
       .map(
         (x) => {
@@ -583,13 +651,12 @@ function sidebar() {
             const allowed=canSelectForDelete(x);
             const checked=allowed&&selectedIds.has(x.id);
             const tip=!allowed?(x.remote?"他人主机项目无法删除":"运行中，请先暂停后再删除"):x.title;
-            return `<button data-do="toggleSelectProject" data-id="${x.id}" role="checkbox" aria-checked="${checked}" ${allowed?"":'aria-disabled="true"'} title="${esc(tip)}" class="selectRow ${checked?"isSelected":""} ${allowed?"":"isSelectDisabled"}"><span class="batchCheck ${checked?"isChecked":""}" aria-hidden="true">${checked?"✓":""}</span>${avatarMarkup(avatarFor(x))}<div class="listText"><b>${esc(x.title)}</b><small class="${isPlaceholder?"emptyDesc":""}">${esc(subtitle)}</small></div><div class="listMeta"><small>${formatListTime(x.updated)}</small><span class="listFlags"><i class="dot ${x.state}" title="${label[x.state]}"></i></span></div></button>`;
+            return `<button data-do="toggleSelectProject" data-id="${x.id}" role="checkbox" aria-checked="${checked}" ${allowed?"":'aria-disabled="true"'} title="${esc(tip)}" class="selectRow ${checked?"isSelected":""} ${allowed?"":"isSelectDisabled"}"><span class="batchCheck ${checked?"isChecked":""}" aria-hidden="true">${checked?"✓":""}</span>${avatarMarkup(avatarFor(x),x.id)}<div class="listText"><b>${esc(x.title)}</b><small class="${isPlaceholder?"emptyDesc":""}">${esc(subtitle)}</small></div><div class="listMeta"><small>${formatListTime(x.updated)}</small><span class="listFlags"><i class="dot ${x.state}" title="${label[x.state]}"></i></span></div></button>`;
           }
-          return `<button data-do="open" data-id="${x.id}" title="${esc(x.title)}" class="${p?.id === x.id ? "active" : ""}">${avatarMarkup(avatarFor(x))}<div class="listText"><b>${esc(x.title)}</b><small class="${isPlaceholder?"emptyDesc":""}">${esc(subtitle)}</small></div><div class="listMeta"><small>${formatListTime(x.updated)}</small><span class="listFlags">${x.unread?'<i class="unreadDot" title="Unread"></i>':""}${x.pin?'<span class="pinMarker" title="置顶">'+pinIcon+'</span>':""}${x.mute?'<span title="免打扰">⊘</span>':""}<i class="dot ${x.state}" title="${label[x.state]}"></i></span></div><span class="projectMore" data-do="projectMenu" data-id="${x.id}" title="More">···</span></button>`;
+          return `<button data-do="open" data-id="${x.id}" title="${esc(x.title)}" class="${p?.id === x.id ? "active" : ""}">${avatarMarkup(avatarFor(x),x.id)}<div class="listText"><b>${esc(x.title)}</b><small class="${isPlaceholder?"emptyDesc":""}">${esc(subtitle)}</small></div><div class="listMeta"><small>${formatListTime(x.updated)}</small><span class="listFlags">${x.unread?'<i class="unreadDot" title="Unread"></i>':""}${x.pin?'<span class="pinMarker" title="置顶">'+pinIcon+'</span>':""}${x.mute?'<span title="免打扰">⊘</span>':""}<i class="dot ${x.state}" title="${label[x.state]}"></i></span></div><span class="projectMore" data-do="projectMenu" data-id="${x.id}" title="More">···</span></button>`;
         },
       )
-      .join("") ||
-    '<p class="muted">' + (needle ? "未找到相关项目" : "新建后，项目会保存在这里") + "</p>";
+      .join("");
 }
 let agents = [];
 function picker(selected = "") {
