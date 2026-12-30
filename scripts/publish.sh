@@ -74,10 +74,9 @@ gh release create "v$VERSION" "$DMG_ASSET" "$DMG_ASSET.sha256" "$ASSET" "$ASSET.
 #### Highlights in v$VERSION
 - **macOS Standard \`.dmg\` Disk Image (Bundled Node.js v22 LTS)**: Open \`Octo-$VERSION-macos-arm64.dmg\` and drag \`Octo.app\` into Applications (no manual Node.js setup required).
 - **Windows Guided Setup Wizard (Bundled Node.js v22 LTS)**: Run \`Octo-$VERSION-windows-setup.exe\` (I accept → Next → Install with desktop shortcut).
-- Discover WorkBuddy in common and custom Windows installations. Refresh Local Agents or select the install folder manually.
-- Set Core reasoning effort from the levels reported by the selected Codex model.
-- Review accepted tasks and recent outcomes at a glance. Expand Done or Plan for the full archive and workflow.
-- Fixed a race between mobile sync and enabling project sharing.
+- Slower ocean bubbles, progressive depth, a coral reef and gently swimming fish on the official website.
+- Smooth mouse-following tentacles and more buoyant project avatar animations.
+- Existing project data and local Harness settings remain unchanged.
 
 #### Downloads
 - **macOS (Apple Silicon)**: \`Octo-$VERSION-macos-arm64.dmg\` — open and drag \`Octo.app\` into Applications. (Ad-hoc signed; on first launch click **Done / 完成**, then allow in **System Settings → Privacy & Security → Open Anyway / 仍要打开**.)

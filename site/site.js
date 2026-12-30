@@ -143,7 +143,7 @@
   {x:476,y:324,c1:[86,78],   c2:[-52,-46],zh:'市场调研',en:'Market',    color:'#6d8a96',icon:'globe', layer:'front',status:'running', subZh:'进行中',     subEn:'Running'},
   {x:218,y:396,c1:[-60,92],  c2:[48,-48], zh:'数据分析',en:'Analytics', color:'#7c8e74',icon:'spark', layer:'front',status:'review',  subZh:'待确认',     subEn:'Needs review'},
   {x:382,y:396,c1:[64,90],   c2:[-48,-48],zh:'课程笔记',en:'Notes',     color:'#927ea8',icon:'note',  layer:'front',status:'done',    subZh:'已验收',     subEn:'Reviewed'}
- ].map((a,i)=>({...a,phase:i*0.85,ox:0,oy:0,vx:0,vy:0,midOX:0,midOY:0,midVX:0,midVY:0,hoverMix:0,armGlow:0,bounce:0,scale:1,tipX:a.x,tipY:a.y,midX:a.x,midY:a.y}));
+ ].map((a,i)=>({...a,phase:i*0.85,ox:0,oy:0,vx:0,vy:0,midOX:0,midOY:0,midVX:0,midVY:0,hoverMix:0,bounce:0,scale:1,tipX:a.x,tipY:a.y,midX:a.x,midY:a.y}));
 
  // Subtle organic freckles nestled on the round upper dome
  const freckles=[
@@ -152,7 +152,7 @@
 
  ctx.setTransform(2,0,0,2,0,0);
 
- let mx=300,my=218,pmx=300,pmy=218,mvx=0,mvy=0,inside=false,last=-100,frame,shown=true;
+ let mx=300,my=218,targetX=300,targetY=218,contact=0,inside=false,last=-100,frame,shown=true;
  let bodyRipple=0,pulse=0,squint=0,nextBlink=3400,blinkStart=-999,bodyHovered=false;
  let headX=300,headY=212,hoveredArm=-1;
  const sparks=[];
@@ -230,7 +230,7 @@
   ctx.save();
   ctx.translate(headX,headY);
   // Serene gentle breathing pulse only — head stays calm and centered, never yanked by cursor
-  const squish=1+pulse*0.045+(reduced?0:Math.sin(ms/1150)*0.011);
+  const squish=1+pulse*0.045+(reduced?0:Math.sin(ms/1580)*0.011);
   ctx.scale(1/Math.sqrt(squish),squish);
 
   // Soft, round, organic bulbous octopus dome tapering smoothly into a curved lower collar
@@ -287,8 +287,8 @@
   const blinkElapsed=ms-blinkStart;
   const blinkScale=(!reduced&&blinkElapsed>=0&&blinkElapsed<160)?Math.max(0.1,Math.abs(1-blinkElapsed/80)):1;
   const gazeDist=Math.max(92,Math.hypot(mx-headX,my-headY));
-  const gazeX=(mx-headX)/gazeDist;
-  const gazeY=(my-headY)/gazeDist;
+  const gazeX=contact*(mx-headX)/gazeDist;
+  const gazeY=contact*(my-headY)/gazeDist;
 
   for(const side of [-1,1]){
    const ex=side*15.8,ey=2;
@@ -324,30 +324,23 @@
   ctx.restore();
  }
 
- function drawArm(info,dark,accentHex,accentRgb,ms,reduced,bodyRipple,pulse){
-  const {a,curve,endX,endY,sx,sy,side,isBack}=info;
+ function drawArm(info,dark,accentHex,accentRgb){
+  const {curve,endX,endY,sx,sy,side,isBack}=info;
   const deepTone=mixRgb(accentRgb,[66,26,18],dark?(isBack?0.58:0.42):(isBack?0.40:0.24));
   const midTone=mixRgb(accentRgb,[188,88,60],isBack?-0.08:0.06);
   const tipTone=mixRgb(accentRgb,[238,176,144],dark?(isBack?0.10:0.22):(isBack?0.18:0.30));
   const underTone=dark?'rgba(255,212,186,0.22)':'rgba(255,240,224,0.38)';
-  const waveTime=reduced?0:ms/260;
-  const waveAmp=reduced?0:(5.2+bodyRipple*9.5+pulse*9.0+a.armGlow*10.5+a.bounce*8.0);
-
   const steps=56,leftPts=[],rightPts=[],centerPts=[],suckers=[];
   for(let j=0;j<=steps;j++){
    const u=j/steps;
    const [bx,by]=curve(u);
-   const [nx,ny]=curve(Math.min(1,u+0.004));
-   const ang=Math.atan2(ny-by,nx-bx);
-   const normX=Math.sin(ang),normY=-Math.cos(ang);
-   // Lush underwater traveling S-wave anchored smoothly at root (u=0) and orb (u=1)
-   const env=Math.sin(u*Math.PI)*Math.pow(u,0.35);
-   const ripple=waveAmp*env*(Math.sin(waveTime-u*4.9+a.phase)+0.32*Math.sin(waveTime*0.65-u*7.2+a.phase*1.7));
-   const px=bx+normX*ripple,py=by+normY*ripple;
-
+   const [nx,ny]=curve(Math.min(1,u+0.012));
+   const [px0,py0]=curve(Math.max(0,u-0.012));
+   const ang=Math.atan2(ny-py0,nx-px0);
+   const px=bx,py=by;
    const width=(isBack?2.0:2.3)+(isBack?10.5:13.2)*(1-u)**1.45;
    const dx=Math.sin(ang)*width,dy=Math.cos(ang)*width;
-   const sign=dy<0?-1:1;
+   const sign=side;
    leftPts.push([px-dx,py+dy]);
    rightPts.push([px+dx,py-dy]);
    centerPts.push([px+sign*dx*0.42,py-sign*dy*0.42]);
@@ -492,13 +485,13 @@
   // Clean box-free floating label + subtle hover micro-status
   const text=en?a.en:a.zh;
   const subText=en?a.subEn:a.subZh;
-  ctx.font=`${hoverMix>0.35?600:500} ${en?12.5:13.5}px -apple-system, "PingFang SC", sans-serif`;
+  ctx.font=`500 ${en?12.5:13.5}px -apple-system, "PingFang SC", sans-serif`;
   ctx.textAlign='center';
-  ctx.fillStyle=hoverMix>0.25?ink:(dark?'rgba(244,240,232,0.86)':'rgba(40,36,32,0.82)');
+  ctx.fillStyle=(dark?'rgba(244,240,232,0.86)':'rgba(40,36,32,0.82)');
   if(a.labelTop){
    ctx.textBaseline='bottom';
    ctx.fillText(text,0,-r-9);
-   if(hoverMix>0.08){
+   if(hoverMix>0.001){
     ctx.globalAlpha=Math.min(1,hoverMix*1.25);
     ctx.font=`450 10.5px -apple-system, "PingFang SC", sans-serif`;
     ctx.fillStyle=dark?'rgba(226,220,210,0.84)':'rgba(88,82,74,0.86)';
@@ -508,7 +501,7 @@
   }else{
    ctx.textBaseline='top';
    ctx.fillText(text,0,r+8);
-   if(hoverMix>0.08){
+   if(hoverMix>0.001){
     ctx.globalAlpha=Math.min(1,hoverMix*1.25);
     ctx.font=`450 10.5px -apple-system, "PingFang SC", sans-serif`;
     ctx.fillStyle=dark?'rgba(226,220,210,0.84)':'rgba(88,82,74,0.86)';
@@ -519,13 +512,14 @@
   ctx.restore();
  }
 
+ let clock=0;
  function paint(ms){
   if(!shown)return;
-  if(last>0&&ms-last<14){frame=requestAnimationFrame(paint);return;}
-  const dt=last<0?1:Math.min(2.2,Math.max(0.4,(ms-last)/16.67));
+  const dt=last<0?1:Math.min(2.2,Math.max(0,(ms-last)/16.67));
   last=ms;
+  clock+=dt*16.67;ms=motion.matches?0:clock;
   const reduced=motion.matches;
-  const t=reduced?0:ms/1150;
+  const t=reduced?0:ms/1580;
   const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
   const style=getComputedStyle(document.body);
   const ink=style.color;
@@ -533,17 +527,15 @@
   const accentRgb=hexToRgb(accentHex.startsWith('#')&&accentHex.length===7?accentHex:'#c96442');
   const en=document.documentElement.lang==='en';
 
+  // Filter pointer location and contact independently. Entering is not a swipe.
+  const follow=1-Math.exp(-dt/7);
+  mx+=(targetX-mx)*follow;my+=(targetY-my)*follow;
+  contact+=((inside&&!reduced?1:0)-contact)*(1-Math.exp(-dt/9));
   const bodyDist=Math.hypot(mx-300,my-212);
   bodyHovered=inside&&bodyDist<86;
-  const targetRipple=bodyHovered&&!reduced?1:0;
-  bodyRipple+=(targetRipple-bodyRipple)*(1-Math.pow(0.90,dt));
-  pulse*=Math.pow(0.90,dt);
+  bodyRipple+=(contact*Math.exp(-bodyDist*bodyDist/8100)-bodyRipple)*(1-Math.exp(-dt/10));
+  pulse*=Math.pow(0.94,dt);
   squint*=Math.pow(0.89,dt);
-
-  // Smooth cursor velocity wake so sweeping the pointer creates organic underwater currents on tentacles
-  mvx=mvx*Math.pow(0.80,dt)+(mx-pmx)*0.45;
-  mvy=mvy*Math.pow(0.80,dt)+(my-pmy)*0.45;
-  pmx=mx;pmy=my;
 
   // Serene, free, unbothered central head: ONLY gentle breathing float, ZERO drag/tilt toward cursor
   const bob=reduced?0:Math.sin(t*0.95)*2.4;
@@ -568,11 +560,14 @@
   hoveredArm=-1;
   let bestDist=56;
 
-  // Detect hovered orb & mid-arm proximity (using current live tipX/tipY)
-  const nearArm=arms.map((a)=>{
-   const dOrb=Math.hypot(mx-a.tipX,my-a.tipY);
-   const dMid=Math.hypot(mx-a.midX,my-a.midY);
-   return {dOrb,dMid};
+  // Sample the resting pose so a moving arm cannot chase its own hit target.
+  const nearArm=arms.map((a,i)=>{
+   const row=i>>1,side=Math.sign(a.x-300);
+   const sx=300+side*[31,26,20,8][row];
+   const sy=212+[18,28,38,38][row];
+   const cx=(sx+3*(300+a.c1[0])+3*(a.x+a.c2[0])+a.x)/8;
+   const cy=(sy+3*(212+a.c1[1])+3*(a.y+a.c2[1])+a.y)/8;
+   return {sx,sy,cx,cy,dOrb:Math.hypot(mx-a.x,my-a.y),dMid:Math.hypot(mx-cx,my-cy)};
   });
   nearArm.forEach(({dOrb},i)=>{
    if(inside&&dOrb<bestDist){bestDist=dOrb;hoveredArm=i;}
@@ -580,58 +575,42 @@
 
   arms.forEach((a,i)=>{
    const side=Math.sign(a.x-300);
-   const row=i>>1;
-   const {dOrb,dMid}=nearArm[i];
-   const isHov=i===hoveredArm;
-   const orbInf=inside&&!reduced?Math.pow(Math.max(0,1-dOrb/175),1.15):0;
-   const midInf=inside&&!reduced?Math.pow(Math.max(0,1-dMid/145),1.1):0;
-   const neighborHov=(hoveredArm>=0&&(Math.abs(hoveredArm-i)===1||Math.abs(hoveredArm-i)===2))?0.45:0;
+   const {dOrb,dMid,sx,sy:rootY,cx,cy}=nearArm[i];
 
+   const orbInf=contact*Math.exp(-((dOrb/108)**2));
+   const midInf=contact*Math.exp(-((dMid/102)**2));
    // Generous, buoyant underwater drifting even at rest
    const swayX=reduced?0:(Math.sin(t*1.02+a.phase)*9.5+Math.cos(t*0.61+a.phase*1.7)*4.5);
    const swayY=reduced?0:(Math.cos(t*1.18+a.phase)*10.5+Math.sin(t*0.68+a.phase*1.3)*4.2);
 
-   // Mouse moves the TENTACLES & ORBS freely (fluid wake + graceful reach + chorus wave on head hover)
-   const wakeX=Math.max(-22,Math.min(22,mvx*1.55));
-   const wakeY=Math.max(-22,Math.min(22,mvy*1.55));
-   const pullX=orbInf*(mx-a.x)*0.34+midInf*wakeX*0.85+orbInf*wakeX*0.55+(bodyRipple*Math.sin(t*3.2+a.phase)*18*side)+(neighborHov*Math.sin(t*2.4+a.phase)*8*side);
-   const pullY=orbInf*(my-a.y)*0.34+midInf*wakeY*0.85+orbInf*wakeY*0.55+(bodyRipple*Math.cos(t*2.9+a.phase)*14)+(pulse*Math.sign(a.y-220)*24);
-
-   a.vx=(a.vx+(pullX-a.ox)*0.11*dt)*Math.pow(0.80,dt);
-   a.vy=(a.vy+(pullY-a.oy)*0.11*dt)*Math.pow(0.80,dt);
-   a.ox=Math.max(-34,Math.min(34,a.ox+a.vx*dt));
-   a.oy=Math.max(-32,Math.min(32,a.oy+a.vy*dt));
-
-   // Mid-tentacle reacts richly to mouse sweeping near the arm body (billowing silk curl)
-   const midPullX=midInf*((mx-a.midX)*0.56+wakeX*1.35)+orbInf*((mx-a.x)*0.22);
-   const midPullY=midInf*((my-a.midY)*0.56+wakeY*1.35)+orbInf*((my-a.y)*0.22);
-   a.midVX=(a.midVX+(midPullX-a.midOX)*0.13*dt)*Math.pow(0.76,dt);
-   a.midVY=(a.midVY+(midPullY-a.midOY)*0.13*dt)*Math.pow(0.76,dt);
-   a.midOX=Math.max(-42,Math.min(42,a.midOX+a.midVX*dt));
-   a.midOY=Math.max(-42,Math.min(42,a.midOY+a.midVY*dt));
-
-   a.hoverMix+=((isHov?1:0)-a.hoverMix)*(1-Math.pow(0.84,dt));
-   a.armGlow+=((Math.max(orbInf,midInf))-a.armGlow)*(1-Math.pow(0.85,dt));
-   a.bounce*=Math.pow(0.86,dt);
+   // Two gentle low-pass stages instead of a spring that overshoots its target.
+   const ease=1-Math.exp(-dt/9);
+   const pullX=orbInf*(mx-a.x)*0.24+bodyRipple*(8+Math.sin(t*1.5+a.phase)*5)*side;
+   const pullY=orbInf*(my-a.y)*0.24+bodyRipple*Math.cos(t*1.4+a.phase)*6;
+   a.vx+=(pullX-a.vx)*ease;a.vy+=(pullY-a.vy)*ease;
+   a.ox+=(a.vx-a.ox)*ease;a.oy+=(a.vy-a.oy)*ease;
+   a.midVX+=(midInf*(mx-cx)*.16-a.midVX)*ease;
+   a.midVY+=(midInf*(my-cy)*.16-a.midVY)*ease;
+   a.midOX+=(a.midVX-a.midOX)*ease;
+   a.midOY+=(a.midVY-a.midOY)*ease;
+   a.hoverMix+=(contact*Math.exp(-((dOrb/49)**2))-a.hoverMix)*ease;
+   a.tap=(a.tap||0)*Math.exp(-dt/9);
+   a.bounce+=(a.tap-a.bounce)*ease;
 
    const endX=Math.max(52,Math.min(W-52,a.x+swayX+a.ox));
    const endY=Math.max(58,Math.min(H-54,a.y+swayY+a.oy));
    const isBack=a.layer==='back';
 
-   const sx=headX+side*[31,26,20,8][row];
-   const sy=headY+(isBack?[18,28,34,36][row]:[32,36,38,38][row]);
-   const idleWave=reduced?0:12.5;
-   const waveAmt=idleWave+bodyRipple*19+pulse*15+a.armGlow*16;
-   const c1x=headX+a.c1[0]+Math.sin(t*1.85+a.phase)*waveAmt+a.midOX*0.85;
-   const c1y=headY+a.c1[1]+Math.cos(t*1.55+a.phase)*(waveAmt*0.65)+a.midOY*0.85;
-   const c2x=endX+a.c2[0]+Math.cos(t*1.75+a.phase-0.9)*(waveAmt*0.92)+a.ox*0.35+a.midOX*0.72;
-   const c2y=endY+a.c2[1]+Math.sin(t*1.95+a.phase-0.9)*(waveAmt*0.72)+a.oy*0.35+a.midOY*0.72;
-
+   const sy=rootY+bob;
+   // Translate each endpoint and its handle together. The distributed bend
+   // fades to zero slope at both ends so the tangent never snaps on hover.
+   const bendX=a.midOX+(reduced?0:3*Math.sin(t+a.phase));
+   const bendY=a.midOY+(reduced?0:2.4*Math.cos(t*.9+a.phase));
    const curve=k=>{
-    const u=1-k;
+    const u=1-k,env=16*k*k*u*u;
     return [
-     sx*u*u*u+3*c1x*k*u*u+3*c2x*k*k*u+endX*k*k*k,
-     sy*u*u*u+3*c1y*k*u*u+3*c2y*k*k*u+endY*k*k*k
+     sx*u**3+3*(headX+a.c1[0])*k*u*u+3*(endX+a.c2[0])*k*k*u+endX*k**3+env*bendX,
+     sy*u**3+3*(headY+a.c1[1])*k*u*u+3*(endY+a.c2[1])*k*k*u+endY*k**3+env*bendY
     ];
    };
    const [midX,midY]=curve(0.5);
@@ -642,8 +621,8 @@
   canvas.classList.toggle('is-interactive',bodyHovered||hoveredArm>=0);
 
   // Depth layering: rear arms -> front arms -> mantle -> translucent idea bubbles -> escaping micro-bubbles
-  for(const info of armInfos) if(info.isBack) drawArm(info,dark,accentHex,accentRgb,ms,reduced,bodyRipple,pulse);
-  for(const info of armInfos) if(!info.isBack) drawArm(info,dark,accentHex,accentRgb,ms,reduced,bodyRipple,pulse);
+  for(const info of armInfos) if(info.isBack) drawArm(info,dark,accentHex,accentRgb);
+  for(const info of armInfos) if(!info.isBack) drawArm(info,dark,accentHex,accentRgb);
   drawMantle(dark,accentHex,accentRgb,ms,reduced);
   for(const info of armInfos) drawOrb(info,dark,ink,en,ms,reduced);
 
@@ -679,8 +658,9 @@
  function start(){cancelAnimationFrame(frame);last=-100;frame=requestAnimationFrame(paint);}
  function track(e){
   const r=canvas.getBoundingClientRect();
-  mx=(e.clientX-r.left)*W/r.width;
-  my=(e.clientY-r.top)*H/r.height;
+  targetX=(e.clientX-r.left)*W/r.width;
+  targetY=(e.clientY-r.top)*H/r.height;
+  if(contact<.001){mx=targetX;my=targetY;}
   inside=true;
   if(motion.matches)start();
  }
@@ -690,20 +670,17 @@
   if(!motion.matches){
    if(hoveredArm>=0){
     const ha=arms[hoveredArm];
-    ha.bounce=1;
-    ha.vx+=(Math.sign(ha.x-300))*4;
-    ha.vy+=Math.sign(ha.y-230)*4;
+    ha.tap=1;
     spawnBubbles(ha.tipX,ha.tipY,ha.color,6);
    }else{
-    pulse=1;
+    pulse=.18;
     squint=1;
-    blinkStart=performance.now();
-    spawnBubbles(headX,headY-32,accentHex,7);
-    arms.forEach(a=>{a.vx+=(Math.sign(a.x-300))*5;a.vy+=Math.sign(a.y-230)*4.5;});
+    blinkStart=clock;
+    spawnBubbles(headX,headY-32,getComputedStyle(document.body).getPropertyValue("--accent").trim(),7);
    }
   }
  });
- canvas.addEventListener('pointerleave',()=>{inside=false;mx=300;my=224;canvas.classList.remove('is-interactive');start();});
+ canvas.addEventListener('pointerleave',()=>{inside=false;canvas.classList.remove('is-interactive');if(motion.matches)start();});
  new IntersectionObserver(([entry])=>{shown=entry.isIntersecting;start();}).observe(canvas);
  motion.addEventListener('change',start);
  document.querySelectorAll('.icon-btn').forEach(b=>b.addEventListener('click',start));
@@ -724,35 +701,192 @@
   x:((i*137.5)%100)/100,
   y:((i*53.1)%100)/100,
   r:2.6+(i%5)*1.75,
-  speed:0.00014+(i%4)*0.00006,
+  speed:0.000006+(i%4)*0.0000015,
   drift:0.006+(i%3)*0.004,
   phase:i*0.95,
   alpha:0.22+(i%4)*0.08,
  }));
 
+ // The reef lives in the page, so native scrolling carries it with the footer.
+ const footer=document.querySelector('footer.site-footer');
+ const bed=document.createElement('canvas');
+ const reef=footer?.appendChild ? bed.getContext('2d') : null;
+ if(reef){
+  bed.id='reef';bed.setAttribute('aria-hidden','true');footer.appendChild(bed);
+ }
+ function fish(c,x,y,size,dir,t,dark,alpha,peach){
+  c.save();c.translate(x,y);c.scale(dir*size,size);c.rotate(.07*Math.sin(t*1.1));
+  c.globalAlpha=alpha;
+  c.fillStyle=peach?(dark?'#efa383':'#b66d50'):(dark?'#a6c5b8':'#567e75');
+  const tail=-17+1.6*Math.sin(t*2.4);
+  c.beginPath();c.moveTo(-6,0);c.quadraticCurveTo(tail,-10,tail,-5);
+  c.quadraticCurveTo(tail+3,0,tail,5);c.quadraticCurveTo(tail,10,-6,0);c.fill();
+  c.beginPath();c.ellipse(1,0,10,6.5,0,0,2*Math.PI);c.fill();
+  c.fillStyle='#fff4db';c.beginPath();c.arc(6,-1.3,2,0,2*Math.PI);c.fill();
+  c.fillStyle='#37322c';c.beginPath();c.arc(6.5,-1.2,1.2,0,2*Math.PI);c.fill();
+  c.fillStyle='rgba(255,248,228,.5)';c.beginPath();c.ellipse(-2,1.5,3.5,1.6,-.34,0,2*Math.PI);c.fill();
+  c.restore();
+ }
+ function drawBed(c,t,dark){
+  const h=bed.clientHeight,w=bed.clientWidth;
+  if(!w||!h)return;
+  const scale=Math.min(w/850,h/245);
+  if(bed.width!==Math.round(w*dpr)||bed.height!==Math.round(h*dpr)){
+   bed.width=Math.round(w*dpr);bed.height=Math.round(h*dpr);
+  }
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+  c.save();c.translate(0,h);
+  for(let i=0;i<3;i++){
+   c.fillStyle=[dark?'#91afa022':'#748d8026',dark?'#c7af8726':'#b0957133',dark?'#dbc19730':'#d7b88e66'][i];
+   const y=-(74-i*24)*scale;
+   c.beginPath();c.moveTo(0,y);
+   for(let j=0;j<4;j++){
+    const d=(j%2?1:-1)*(i===1?-1:1)*scale*21;
+    c.bezierCurveTo(w*(j+.33)/4,y+d,w*(j+.66)/4,y+d,w*(j+1)/4,y);
+   }
+   c.lineTo(w,0);c.lineTo(0,0);c.fill();
+  }
+  c.restore();
+  shore(c,t,dark,scale,h);
+  for(const dir of [1,-1]){
+   c.save();c.translate(dir===1?0:w,h);c.scale(dir*scale,scale);
+   c.lineCap='round';
+   function twig(len,n,phase){
+    c.save();c.rotate(.13*Math.sin(phase)+.026*Math.sin(t*.5+phase));
+    c.lineWidth=1.6+n*1.6;
+    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(len*.14,-len*.58,0,-len);c.stroke();
+    if(n){
+     c.translate(0,-len);
+     for(const sign of [-1,1]){
+      c.save();c.rotate(sign*.51);twig(len*(sign===dir?.76:.64),n-1,phase*2+sign);c.restore();
+     }
+    }
+    c.restore();
+   }
+   c.strokeStyle=dark?'#d78166':'#bc654c';c.globalAlpha=.68;
+   c.save();c.translate(dir===1?132:98,-17);twig(dir===1?38:45,4,dir);c.restore();
+   c.strokeStyle=dark?'#dfaf86':'#bb8658';
+   c.save();c.translate(dir===1?201:165,-12);twig(24,3,3);c.restore();
+   for(let i=0;i<33;i++){
+    const r=2+7*(1+Math.cos(i*1.8)),x=12+i*10+Math.sin(i*8)*21;
+    c.fillStyle=i%2?'#807365':'#ab947c';c.globalAlpha=.25+.22*Math.cos(i);
+    c.beginPath();c.ellipse(x,-6-(i*17%32),r,r*.52,.22*Math.sin(i),0,Math.PI*2);c.fill();
+   }
+   c.restore();
+   for(let i=0;i<3;i++){
+    const u=t*.22+dir+i*.39;
+    const x=(218-i*39+37*Math.sin(u))*scale;
+    fish(c,dir===1?x:w-x,h-(147+(i===1?26:-i*5)+6*Math.sin(u*3))*scale,scale*(1.12-i*.16),dir,t+i,dark,.74,i===1);
+   }
+  }
+ }
+ let depth=0;
+ function updateDepth(){
+  const range=(document.documentElement.scrollHeight||vh)-vh;
+  depth=range>0?Math.min(1,Math.max(0,(window.scrollY||0)/range)):0;
+ }
+ window.addEventListener('scroll',updateDepth,{passive:true});
  function resize(){
-  dpr=Math.min(2,window.devicePixelRatio||1);
-  vw=window.innerWidth;vh=window.innerHeight;
+  dpr=Math.min(1.35,window.devicePixelRatio||1);
+  vw=window.innerWidth;vh=window.innerHeight;updateDepth();
   bg.width=Math.round(vw*dpr);bg.height=Math.round(vh*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
  }
  resize();
- window.addEventListener('resize',resize,{passive:true});
+ window.addEventListener('resize',()=>{resize();if(motion.matches)kick();},{passive:true});
 
+ // Keep the central reading column clear. Each blade bends more at its tip.
+ function shore(ctx,t,dark,scale,hBed){
+  const ink=dark?'198,209,181':'93,115,94';
+
+  ctx.save();
+  for(const side of [1,-1]){
+   ctx.save();
+   ctx.translate(side===1?0:bed.clientWidth,hBed+3);
+   ctx.scale(side*scale,scale);
+   for(let i=0;i<17;i++){
+    const phase=i*2.399+side;
+    const x=5+i*8+Math.sin(i*5)*9;
+    const h=(255-i*11)*(0.69+0.31*Math.cos(phase))*(side===1?1:.82);
+    const width=4+3*Math.cos(phase*3);
+    const lean=18+30*Math.sin(phase)+13*Math.sin(t*.34+phase*.27);
+    const bend=18*Math.cos(phase)+10*Math.sin(t*.42+phase);
+    ctx.fillStyle='rgba('+ink+','+(i%3===0?.18:.105)+')';
+    ctx.beginPath();ctx.moveTo(x-width,0);
+    ctx.bezierCurveTo(x+bend-width,-h*.35,x+lean-bend-width*2,-h*.69,x+lean,-h);
+    ctx.bezierCurveTo(x+lean-bend+width,-h*.68,x+bend+width*1.6,-h*.32,x+width,0);
+    ctx.fill();
+   }
+   // Rounded fronds on an arcing stem in the foreground.
+   for(let j=0;j<3;j++){
+    ctx.save();ctx.translate(17+j*46,0);
+    ctx.rotate(.24+j*.17+.055*Math.sin(t*.32+j+side));
+    const h=135-j*24;
+    ctx.strokeStyle=ctx.fillStyle='rgba('+ink+',.21)';
+    ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-22,-h*.5,0,-h);ctx.stroke();
+    for(let k=1;k<=11;k++){
+     const u=k/12;
+     ctx.save();ctx.translate(-44*u*(1-u),-h*u);
+     ctx.rotate((k%2?1:-1)*(.95-u*.41));
+     ctx.beginPath();ctx.ellipse(0,-8,4.7-2*u,13-4*u,0,0,Math.PI*2);ctx.fill();
+     ctx.restore();
+    }
+    ctx.restore();
+   }
+   ctx.restore();
+  }
+  ctx.restore();
+ }
+ function shafts(t,dark){
+  ctx.save();
+  ctx.transform(1,0,-.34,1,0,0);
+  for(const [pos,width] of [[.22,.09],[.35,.035],[.47,.07],[.91,.12]]){
+   const x=vw*pos+14*Math.sin(t*.13+pos*9),w=vw*width;
+   const g=ctx.createLinearGradient(x-w,0,x+w,0);
+   g.addColorStop(0,'rgba(255,246,213,0)');
+   g.addColorStop(.47,dark?'rgba(255,246,213,.034)':'rgba(255,255,255,.52)');
+   g.addColorStop(1,'rgba(255,246,213,0)');
+   ctx.fillStyle=g;ctx.fillRect(x-w,0,w*2,vh);
+  }
+  ctx.restore();
+  const fade=ctx.createLinearGradient(0,0,0,vh*.72);
+  fade.addColorStop(0,'#000');fade.addColorStop(1,'transparent');
+  ctx.save();ctx.globalCompositeOperation='destination-in';ctx.fillStyle=fade;
+  ctx.fillRect(0,0,vw,vh);ctx.restore();
+ }
+ let previous=0;
  function draw(ms){
   if(!visible)return;
+  if(!motion.matches&&previous&&ms-previous<30){raf=requestAnimationFrame(draw);return;}
+  const elapsed=previous?Math.min(55,ms-previous):0;
+  previous=ms;
   const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
   const reduced=motion.matches;
   const t=reduced?0:ms/1000;
   ctx.clearRect(0,0,vw,vh);
+  ctx.save();ctx.globalAlpha=1-depth*.9;shafts(t,dark);ctx.restore();
+  const water=ctx.createLinearGradient(0,0,0,vh);
+  const tone=dark?'4,17,19':'62,99,92';
+  water.addColorStop(0,'rgba('+tone+','+depth*(dark?.33:.095)+')');
+  water.addColorStop(1,'rgba('+tone+','+depth*(dark?.54:.19)+')');
+  ctx.fillStyle=water;ctx.fillRect(0,0,vw,vh);
+  if(vw>760)for(const dir of [-1,1]){
+   for(let i=0;i<3;i++){
+    const x=vw*(.056+.024*i+.021*Math.sin(t*.16+i*.4));
+    const y=vh*((dir===1?.68:.37)+i*.031-depth*.15)+7*Math.sin(t*.52+i);
+    fish(ctx,dir===1?x:vw-x,y,.61+i*.11,-dir,t+i,dark,.09+depth*.25,i===2);
+   }
+  }
+  if(reef&&(reduced||depth>.68||bed.getBoundingClientRect?.().top<vh))drawBed(reef,t,dark);
 
   // Sparse, delicate neutral-glass rising bubbles (no blue tint — pure monochrome elegance)
   for(const b of bubbles){
    if(!reduced){
-    b.y-=b.speed*16.67;
+    b.y-=b.speed*elapsed;
     if(b.y<-0.06){b.y=1.06;b.x=(b.x+0.31)%1;}
    }
-   const x=(b.x+Math.sin(t*0.55+b.phase)*b.drift)*vw;
+   const x=(b.x+Math.sin(t*0.11+b.phase)*b.drift)*vw;
    const y=b.y*vh;
    ctx.save();
    ctx.globalAlpha=b.alpha*(dark?0.62:0.78);
@@ -773,6 +907,7 @@
   if(!reduced)raf=requestAnimationFrame(draw);
  }
  const kick=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);};
+ window.addEventListener('scroll',()=>{if(motion.matches)kick();},{passive:true});
  document.addEventListener('visibilitychange',()=>{visible=!document.hidden;if(visible)kick();});
  motion.addEventListener('change',kick);
  document.querySelectorAll('.icon-btn').forEach(b=>b.addEventListener('click',kick));

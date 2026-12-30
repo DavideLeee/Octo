@@ -335,6 +335,17 @@ function translateUI(){
       const rendered=t(source);saved[key]={source,rendered};if(rendered!==raw)el.setAttribute(key,rendered);
     }originalAttrs.set(el,saved);
   }
+  // Anchor each project to the document clock across list refreshes and sorting.
+  for(const avatar of document.querySelectorAll("#list .projectAvatar")){
+    const id=avatar.closest("button")?.dataset.id||"";
+    let seed=0;
+    for(const c of id)seed=(seed*31+c.charCodeAt(0))>>>0;
+    avatar.style.setProperty("--period", (3600+seed%1300)+"ms");
+    avatar.style.animationDelay=-(seed%7900)+"ms";
+  }
+  for(const anim of $("#list").getAnimations?.({subtree:true})||[]){
+    if(anim.animationName==="octoBubbleEdge")anim.startTime=0;
+  }
 }
 let translationQueued=false;
 new MutationObserver(()=>{if(translationQueued)return;translationQueued=true;queueMicrotask(()=>{translationQueued=false;translateUI();});}).observe(document.body,{subtree:true,childList:true,characterData:true});
@@ -754,7 +765,7 @@ function home() {
   railView="projects";homeNodes=null;newRoles=null;
   deep=false;sources=[];p=null;delete page.dataset.project;attach={};folder=runtimePrefs.defaultFolder||"";tab="chat";
   sidebar();
-  page.innerHTML='<div class="newHome"><div class="oceanAmbience" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="newShell"><h1 class="newSlogan">One Creator.<span>Thousandfold Output.</span></h1><div class="entry newEntry"><div class="newName"><label for="titleNew">'+esc("项目名称")+'</label><input id="titleNew" maxlength="60" placeholder="'+esc("给项目起个名字")+'" aria-label="'+esc("项目名称")+'"></div><div class="newConfig"><button class="newConfigRow" data-do="newAgents"><span class="newRowIcon">'+gear+'</span><span class="newRowLabel">'+esc("Agent 配置")+'</span><span id="newAgentSummary" class="newRowValue"></span><span class="newChevron">›</span></button><div id="location"></div></div><div class="newSubmit"><button data-do="create" class="primary" title="⌘ Enter">'+esc("创建项目")+arrow+'</button></div></div></div></div><div hidden id="newCompat">'+picker()+'<textarea id="goal" maxlength="4000"></textarea><div id="attachments"></div><input type="file" id="files" accept=".txt,.md,.csv" multiple><select id="mode"><option value="auto">auto</option><option value="step">step</option></select><input id="query"><input id="keywords"><input id="limit" value="60"><input id="days" value="0"><input id="macApp"><input type="checkbox" id="adaptive"><input type="checkbox" id="suggest"><input type="checkbox" id="autoCalculator"></div>';
+  page.innerHTML='<div class="newHome"><div class="oceanAmbience" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><svg class="kelp" viewBox="0 0 160 220" preserveAspectRatio="xMinYMax meet"><path d="M0 220Q45 202 122 220ZM8 220C70 163 -30 86 37 1C-4 99 78 150 24 220ZM26 220C66 163 17 86 95 44C42 100 86 146 37 220ZM19 220Q37 160 0 118Q10 160 3 220ZM50 220C90 210 64 147 130 112C81 159 113 199 66 220ZM76 220Q105 182 154 179Q122 190 104 220ZM45 220Q85 176 79 109Q97 174 45 220Z"/></svg><svg class="kelp" viewBox="0 0 160 220" preserveAspectRatio="xMinYMax meet"><path d="M0 220Q45 202 122 220ZM8 220C70 163 -30 86 37 1C-4 99 78 150 24 220ZM26 220C66 163 17 86 95 44C42 100 86 146 37 220ZM19 220Q37 160 0 118Q10 160 3 220ZM50 220C90 210 64 147 130 112C81 159 113 199 66 220ZM76 220Q105 182 154 179Q122 190 104 220ZM45 220Q85 176 79 109Q97 174 45 220Z"/></svg></div><div class="newShell"><h1 class="newSlogan">One Creator.<span>Thousandfold Output.</span></h1><div class="entry newEntry"><div class="newName"><label for="titleNew">'+esc("项目名称")+'</label><input id="titleNew" maxlength="60" placeholder="'+esc("给项目起个名字")+'" aria-label="'+esc("项目名称")+'"></div><div class="newConfig"><button class="newConfigRow" data-do="newAgents"><span class="newRowIcon">'+gear+'</span><span class="newRowLabel">'+esc("Agent 配置")+'</span><span id="newAgentSummary" class="newRowValue"></span><span class="newChevron">›</span></button><div id="location"></div></div><div class="newSubmit"><button data-do="create" class="primary" title="⌘ Enter">'+esc("创建项目")+arrow+'</button></div></div></div></div><div hidden id="newCompat">'+picker()+'<textarea id="goal" maxlength="4000"></textarea><div id="attachments"></div><input type="file" id="files" accept=".txt,.md,.csv" multiple><select id="mode"><option value="auto">auto</option><option value="step">step</option></select><input id="query"><input id="keywords"><input id="limit" value="60"><input id="days" value="0"><input id="macApp"><input type="checkbox" id="adaptive"><input type="checkbox" id="suggest"><input type="checkbox" id="autoCalculator"></div>';
   const available=agents.find(a=>a.id===runtimePrefs.defaultAgent&&a.ready)||agents.find(a=>a.id==="codex"&&a.ready)||agents.find(a=>a.ready);
   if(available)$("#agent").value=available.id;$("#mode").value=runtimePrefs.mode;$("#limit").value=runtimePrefs.callLimit;$("#days").value=runtimePrefs.days;
   $("#agent").onchange=agentView;
