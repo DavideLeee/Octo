@@ -70,9 +70,9 @@ read -r -d '' NOTES <<'EOF' || true
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Fixed Core `nodeId` Delegation Crash & Added Auto-Correction**: `taskNode()` now accepts valid deliverable `milestone` and `decision` workflow nodes when Core explicitly delegates work to them (e.g. independent adversarial review or final consolidation/handoff) while still enforcing `maxRuns` and prerequisite checks. Core validation now runs atomically before mutating project state and automatically retries once with explicit `validationFeedback` and `actionableNodes` instead of crashing the project.
-- **Truthful Done Progress & Headings**: Actionable deliverable milestones are now included in task progress counts. Progress caps at `95%` until the project is truly `done` with all milestones reached, and non-finished projects show `已暂停 · 需要处理` / `阶段成果` instead of misleadingly displaying `已完成` / `100%`.
-- **One-Click Call Budget Extension**: The budget pill turns into a clickable `+` button (`+30` calls) when within 10 calls of the project limit, so stalled projects near their cap can be extended and resumed in one click.
+- **Clean, Discoverable Output Folders**: All helper delivery and dispatcher scratch directories now live under a single hidden `.octo-work/` folder instead of scattering `交付-*` / `调度-*` folders across the project root.
+- **Canonical `成果/` (Results) Folder**: Every Core-accepted primary deliverable is automatically staged into a top-level `成果/` folder with a human-readable `成果/README.md` manifest listing the current conclusion and each accepted result with its relative path, so the key output is the first thing you see.
+- **Smarter Workspace Instructions for Core**: Final consolidation/handoff tasks now write formal numbered deliverables and the handoff document directly into `成果/`, while raw downloads and intermediate drafts stay inside `.octo-work/`.
 
 #### Downloads
 - **macOS (Apple Silicon)**: `Octo-$VERSION-macos-arm64.dmg` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

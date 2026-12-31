@@ -1,5 +1,5 @@
-import { mkdirSync, readdirSync, realpathSync, existsSync, writeFileSync } from "node:fs";
-import { join, basename } from "node:path";
+import { mkdirSync, readdirSync, realpathSync, existsSync, writeFileSync, copyFileSync, readFileSync } from "node:fs";
+import { join, basename, relative } from "node:path";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { trackedAgent } from "./invocations.mjs";
@@ -61,9 +61,45 @@ function filesUnder(root, prefix="", depth=0) {
 function folder(p, name) {
   const root=p.workspace.folder;
   if(realpathSync(root)!==root) throw Error("项目目录已改变");
-  const dir=join(root,name+"-"+randomUUID().slice(0,8));
+  const workRoot=join(root,".octo-work");
+  mkdirSync(workRoot,{mode:0o700,recursive:true});
+  const dir=join(workRoot,name+"-"+randomUUID().slice(0,8));
   mkdirSync(dir,{mode:0o700});
   return dir;
+}
+// Stage Core-accepted primary deliverables into a single discoverable 成果/ folder
+// with a human-readable README manifest. Scratch dirs stay hidden in .octo-work/.
+function stageResults(p, artifacts){
+  const root=p.workspace?.folder;
+  if(!root||!Array.isArray(artifacts)||!artifacts.length)return;
+  const outDir=join(root,"成果"),statePath=join(outDir,".octo-manifest.json");
+  try{
+    mkdirSync(outDir,{mode:0o700,recursive:true});
+    let manifest={staged:[]};
+    try{const raw=JSON.parse(readFileSync(statePath,"utf8"));if(Array.isArray(raw?.staged))manifest=raw;}catch{}
+    const bySrc=new Map((manifest.staged||[]).map(s=>[s.src,s]));
+    for(const a of artifacts){
+      if(!a?.primary||!a.path||!existsSync(a.path))continue;
+      if(bySrc.has(a.path))continue;
+      const base=basename(a.path);
+      let dest=join(outDir,base),n=2;
+      while(existsSync(dest)){dest=join(outDir,base.replace(/(\.[^.]+)$/,"-"+(n++)+"$1"));}
+      try{
+        copyFileSync(a.path,dest);
+        bySrc.set(a.path,{src:a.path,name:basename(dest),title:String(a.title||base).replace(/[*`\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,120),purpose:String(a.purpose||"").replace(/[*`\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,300),rel:relative(root,dest)});
+      }catch{}
+    }
+    manifest.staged=[...bySrc.values()];
+    writeFileSync(statePath,JSON.stringify(manifest),{mode:0o600});
+    const rows=manifest.staged.map((s,i)=>(i+1)+". **"+s.title+"** — `"+s.name+"`\n   "+(s.purpose?""+s.purpose+"\n   "+"":"")+s.rel).join("\n\n");
+    const conclusion=String(p.coreSummary?.text||p.doneOverview?.conclusion||"").trim();
+    const md="# "+p.title+" · 成果总览\n\n"+
+      (conclusion?"## 当前结论\n\n"+conclusion+"\n\n":"")+
+      "## 重点成果（已验收）\n\n"+
+      (rows||"（暂无，推进后会自动汇集到这里。）")+
+      "\n\n> 由 Octo 自动维护：这里只汇集 Core 验收通过的重点成果；各帮手的原始交付与中间稿都在隐藏的 `.octo-work/` 目录里，正式成果以本目录为准。\n";
+    writeFileSync(join(outDir,"README.md"),md,{mode:0o600});
+  }catch{}
 }
 function ensureUsage(p) {
   p.usage ??= { core: 0, dispatcher: 0, sub: 0, chat: 0, retries: 0, elapsedMs: 0 };
@@ -382,6 +418,7 @@ export async function superStep(e,p,s,signal) {
         if(snap){p.snapshots=[...(p.snapshots||[]).slice(-11),{id:snap.id,time:snap.time,title:snap.title,fileCount:snap.fileCount}];}
       }catch{}
       (p.accepted??=[]).push({id:randomUUID(),time:now(),task:p.assignment.request,nodeIds,summary:pending.summary,files:pending.files,reason,artifacts,coreSummary:clip(o.doneSummary,4000)||reason});
+      stageResults(p, artifacts);
       for(const nodeId of nodeIds)progress(p,nodeId,{state:"accepted",reason,files:pending.files.length});
       updateDecisionGates(p,nodeIds,"passed",reason);
       const lastAttempt = p.assignment.attempts?.at(-1);

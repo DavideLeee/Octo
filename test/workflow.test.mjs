@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,rmSync,mkdirSync,symlinkSync,realpathSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,rmSync,mkdirSync,symlinkSync,realpathSync,readdirSync,readFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -262,4 +262,40 @@ test('v0.9.50: taskNode allows deliverable milestone/decision nodes and superSte
  assert.equal(p.assignment.nodeId,'adv_review');
  assert.equal(p.coreSummary.text,'已派反方审阅');
  assert.equal(step.insert[0].kind,'dispatch');
+});
+
+test('v0.9.51: accepted primary deliverables stage into 成果/ and scratch stays hidden in .octo-work/',async t=>{
+ const root=dir(t),roles={core:{agent:'codex',model:''},dispatcher:{agent:'codex',model:''},helpers:[{agent:'codex',model:''}],retries:2,preference:'质量'};
+ const flow={nodes:[node('research','研究员',1)],edges:[]};
+ let phase=0;
+ const e={save(){},runAgent:async args=>{
+  if(args.prompt.includes('你是 Octo 唯一项目负责人')){
+   phase++;
+   return {text:JSON.stringify(phase===1
+    ?{decision:'task',reason:'派研究',nodeId:'research',task:'写研究报告',workflow:flow}
+    :{decision:'accept',reason:'核验报告',artifacts:[{file:'final-report.md',title:'最终报告',purpose:'核心结论',evidence:'已核对',primary:true}],doneOverview:{conclusion:'研究完成'}})};
+  }
+  if(args.prompt.includes('你只负责选择临时帮手'))return {text:'{"index":0,"reason":"合适","brief":"写报告"}'};
+  writeFileSync(join(args.cwd,'final-report.md'),'# 最终报告\n结论');return {text:'{"summary":"已交付报告"}'};
+ }};
+ const p={id:'stage',goal:'研究',instructions:[],events:[],steps:[{title:'Core',kind:'core'}],cursor:0,roles,workspace:{folder:root},calls:0,limit:30,state:'running'};
+ const signal=new AbortController().signal;
+ let step=p.steps[0];
+ step=(await superStep(e,p,step,signal)).insert[0]; // core → dispatch
+ step=(await superStep(e,p,step,signal)).insert[0]; // dispatch → sub
+ step=(await superStep(e,p,step,signal)).insert[0]; // sub → core(accept)
+ await superStep(e,p,step,signal);                  // core accept → stageResults
+ // scratch dirs live under hidden .octo-work/, not scattered at root
+ assert.ok(existsSync(join(root,'.octo-work')));
+ const topLevel=readdirSync(root).filter(x=>!x.startsWith('.'));
+ assert.ok(!topLevel.some(x=>x.startsWith('交付-')||x.startsWith('调度-')));
+ // 成果/ holds the staged primary deliverable + a README manifest
+ const outDir=join(root,'成果');
+ assert.ok(existsSync(join(outDir,'final-report.md')));
+ assert.ok(existsSync(join(outDir,'README.md')));
+ const md=readFileSync(join(outDir,'README.md'),'utf8');
+ assert.match(md,/最终报告/);
+ assert.match(md,/final-report.md/);
+ assert.match(md,/研究完成/);
+ assert.match(md,/成果总览/);
 });
