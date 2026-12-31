@@ -70,9 +70,9 @@ read -r -d '' NOTES <<'EOF' || true
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Skills Marketplace (New Left-Rail Entry)**: Dedicated Skills tab combining 12 curated workflows (Research, Quant & Data, Web & Design, Engineering, Writing), read-only auto-discovery of local `SKILL.md` files (Claude Code, Codex, Agents/Orca, Antigravity), custom skill creation, and local/GitHub import with safety preview.
-- **Project Skill Mounting**: Launch a new project directly from any skill card or toggle mounted skills inside Project Details. Global enabled skills are shared with Core as compact metadata (zero context bloat), while mounted skills inject full instructions for Core and Sub Agents.
-- **YAML Block Scalar Parsing**: Properly unfolds multi-line `>-` / `|` descriptions from local `SKILL.md` frontmatter.
+- **Cleaner Mobile Remote View**: Removed the redundant middle project sidebar on the Mobile Remote tab so every project's sync switch sits in one centered, full-width control panel (and fixed clicking a project accidentally jumping back to Projects).
+- **No More Stale Account Service Flash**: Mobile Remote now awaits account service status before rendering so `https://auth.octodesk.cn/mobile` appears immediately instead of briefly showing "unconfigured".
+- **Light Mode Contrast Fix**: Fixed project titles and row dividers in the Mobile Remote toggle list under light theme.
 
 #### Downloads
 - **macOS (Apple Silicon)**: `Octo-$VERSION-macos-arm64.dmg` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

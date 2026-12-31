@@ -2,7 +2,7 @@
 
 **One Creator. Thousandfold Output.**
 
-Current version: **0.9.44**. Checked items are implemented and covered by automated tests. Anything that still needs real-world verification (live models, physical devices, production credentials) stays unchecked until it has actually been tested. Nothing is marked verified just because the code exists.
+Current version: **0.9.45**. Checked items are implemented and covered by automated tests. Anything that still needs real-world verification (live models, physical devices, production credentials) stays unchecked until it has actually been tested. Nothing is marked verified just because the code exists.
 
 ## Release checklist (every change)
 

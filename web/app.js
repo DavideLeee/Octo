@@ -417,7 +417,7 @@ function applyPrefs(){
 }
 async function savePrefs(patch){const r=await api({action:"preferencesUI",patch});prefs=r.preferences;applyPrefs();}
 api({action:"preferencesUI"}).then(r=>{prefs=r.preferences;applyPrefs();}).catch(()=>{});
-api({action:"accountStatus"}).then(r=>{accountState=r;renderAccount();}).catch(()=>{});
+api({action:"accountStatus"}).then(r=>{accountState=r;renderAccount();if(railView==="mobileAccess")mobilePageView();}).catch(()=>{});
 async function openAccountBrowser(url){
   if(desk){if(!await desk.postMessage({action:"openAuth",url}))throw Error("无法打开浏览器");}
   else {window.open(url,"_blank","noopener,noreferrer");}
@@ -507,6 +507,7 @@ const settingsLabels={general:"通用",appearance:"外观",agents:"Agent",execut
 const settingsEnglish={general:"General",appearance:"Appearance",agents:"Agents",execution:"Execution"};
 const settingsName=k=>prefs.language==="en"?settingsEnglish[k]:settingsLabels[k];
 function settingsSidebar(){
+  document.body.classList.remove("noAside");
   if(!settingsLabels[settingsTab])settingsTab="general";
   if(selectMode){selectMode=false;selectedIds.clear();lastSelectedId=null;}
   if($("#batchBar"))$("#batchBar").hidden=true;
@@ -722,6 +723,7 @@ function renderSkillsPage(){
   });
 }
 function sidebar() {
+  document.body.classList.toggle("noAside",railView==="mobileAccess");
   if(railView==="preferences"){settingsSidebar();return;}
   if(railView!=="projects"&&selectMode){selectMode=false;selectedIds.clear();lastSelectedId=null;}
   $(".listHead").hidden=false;
@@ -742,12 +744,7 @@ function sidebar() {
   if(isMobile){
     renderBatchBar([]);
     $("#list").dataset.listKind="mobile";
-    const rows=localProjects.filter(x=>x.title.toLowerCase().includes(needle));
-    $("#list").innerHTML=rows.map(x=>{
-      const cloud=relayState.projects.find(r=>r.localId===x.id);
-      const statusText=cloud?"已开启手机远程":accountState.account?"仅本机 · 未开启远程":"需先登录账户";
-      return '<button data-do="openMobileProject" data-id="'+esc(x.id)+'" title="'+esc(x.title)+'" class="'+(p?.id===x.id?"active":"")+'">'+avatarMarkup(avatarFor(x),x.id)+'<div class="listText"><b>'+esc(x.title)+'</b><small>'+esc(statusText)+'</small></div><span class="listFlags"><i class="dot '+(cloud?"done":x.state)+'" title="'+esc(statusText)+'"></i></span></button>';
-    }).join("")||'<p class="muted">'+(needle?"未找到相关项目":"新建项目后可在这里开启手机远程")+'</p>';
+    $("#list").innerHTML="";
     return;
   }
   const byId=new Map(list.map(x=>[x.id,x]));
@@ -1728,7 +1725,11 @@ async function mobilePageView(){
     }catch{}
   }
 }
-async function mobileAccess(){await navigate("mobileAccess");if(accountState.account){api({action:"collabSync"}).then(r=>{cacheRelay(r);sidebar();if(railView==="mobileAccess")mobilePageView();}).catch(()=>{});}}
+async function mobileAccess(){
+  if(!accountState.origin){try{accountState=await api({action:"accountStatus"});renderAccount();}catch{}}
+  await navigate("mobileAccess");
+  if(accountState.account){api({action:"collabSync"}).then(r=>{cacheRelay(r);sidebar();if(railView==="mobileAccess")mobilePageView();}).catch(()=>{});}
+}
 const actions = {
   mobileAccess,
   syncMobile:async()=>{cacheRelay(await api({action:"collabSync"}));sidebar();if(railView==="mobileAccess")await mobilePageView();},
