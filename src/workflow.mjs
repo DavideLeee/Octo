@@ -51,15 +51,26 @@ export function checkedArtifacts(raw,files){
 }
 export function taskNode(p,id){
  if(!p.workflow)return null;
- const node=p.workflow.nodes.find(n=>n.id===id&&n.kind==='task');
- if(!node)throw Error('请为实际交办指定流程图中的任务节点（nodeId）');
+ const node=p.workflow.nodes.find(n=>n.id===id);
+ if(!node)throw Object.assign(Error('请为实际交办指定流程图中的有效节点（nodeId）'),{octoError:'core_validation'});
  const history=(p.workflowProgress||[]).filter(x=>x.nodeId===id);
  const done=history.slice(history.findLastIndex(x=>x.state==='recheck')+1).filter(x=>x.state==='accepted').length;
- if(done>=node.maxRuns)throw Error('流程节点「'+node.title+'」已达 '+node.maxRuns+' 轮上限，请由 Core 评估并结束或明确重规划');
+ const maxRuns=Math.max(1,node.maxRuns||1);
+ if(done>=maxRuns)throw Object.assign(Error('流程节点「'+node.title+'」已达 '+maxRuns+' 轮上限，请由 Core 评估并结束或明确重规划'),{octoError:'core_validation'});
  // A task directly dependent on an earlier task must have that delivery accepted.
  const prerequisites=p.workflow.edges.filter(e=>e.to===id&&e.kind==='next').map(e=>p.workflow.nodes.find(n=>n.id===e.from)).filter(n=>n?.kind==='task');
- for(const n of prerequisites)if(!currentAccepted(p,n.id))throw Error('前置任务「'+n.title+'」尚未验收');
+ for(const n of prerequisites)if(!currentAccepted(p,n.id))throw Object.assign(Error('前置任务「'+n.title+'」尚未验收'),{octoError:'core_validation'});
  return node;
+}
+export function actionableNodes(p){
+ if(!p.workflow?.nodes?.length)return [];
+ return p.workflow.nodes.map(n=>{
+  const history=(p.workflowProgress||[]).filter(x=>x.nodeId===n.id);
+  const doneRuns=history.slice(history.findLastIndex(x=>x.state==='recheck')+1).filter(x=>x.state==='accepted').length;
+  const maxRuns=Math.max(1,n.maxRuns||1);
+  const blockedBy=p.workflow.edges.filter(e=>e.to===n.id&&e.kind==='next').map(e=>p.workflow.nodes.find(x=>x.id===e.from)).filter(x=>x?.kind==='task'&&!currentAccepted(p,x.id)).map(x=>x.title);
+  return {id:n.id,title:n.title,kind:n.kind,role:n.role,doneRuns,maxRuns,remainingRuns:Math.max(0,maxRuns-doneRuns),blockedBy};
+ });
 }
 export function progress(p,nodeId,data){
  if(!nodeId)return;

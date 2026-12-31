@@ -17,11 +17,16 @@ export function detailedDone(p){
 // Count distinct current tasks, never attempts, reviews or files.
 export function projectGlance(p){
  const history=p.workflowProgress||[], latest=new Map(history.map(x=>[x.nodeId,x]));
- const tasks=(p.workflow?.nodes||[]).filter(n=>n.kind==='task');
- const done=tasks.filter(n=>latest.get(n.id)?.state==='accepted').length;
+ const nodes=p.workflow?.nodes||[];
+ const isActionableMilestone=n=>n.kind==='milestone'&&(Boolean(n.purpose)||Boolean(n.criteria)||(n.maxRuns||1)>1||(n.role&&n.role!=='Core'));
+ const tasks=nodes.filter(n=>n.kind==='task'||isActionableMilestone(n));
+ const isNodeDone=n=>{const st=latest.get(n.id)?.state;return st==='accepted'||(n.kind==='milestone'&&st==='reached');};
+ const done=tasks.filter(isNodeDone).length;
+ const unreachedMilestones=nodes.filter(n=>n.kind==='milestone'&&!isNodeDone(n)).length;
  const stale=p.deliverables?.hasStale||p.deliverables?.overview?.stale||p.coreSummary?.stale;
- const finished=p.state==='done'&&!stale&&!p.deliverables?.pending;
- const ratio=tasks.length?Math.round(done*100/tasks.length):null;
+ const finished=p.state==='done'&&!stale&&!p.deliverables?.pending&&unreachedMilestones===0;
+ let ratio=tasks.length?Math.round(done*100/tasks.length):null;
+ if(ratio!==null&&ratio>=100&&!finished)ratio=95;
  return {history,latest,tasks,done,stale,finished,ratio};
 }
 export function digestText(x,n=92){
@@ -110,7 +115,7 @@ export function doneMarkup(p,{en=false,zone='Asia/Shanghai',actionHtml=''}={}){
  }
  const cards=events.reverse().sort((a,b)=>(b.time||0)-(a.time||0)).map((x,i)=>
   renderDigestCard(x,{zone,en,foldKey:x.key||('done-'+i),L}));
- const title=g.finished?L('项目已完成','Project complete'):g.stale?L('成果待复核','Review needed'):v.pending?L('等待验收','Awaiting review'):L('已完成','Done');
+ const title=g.finished?L('项目已完成','Project complete'):p.state==='error'?L('已暂停 · 需要处理','Paused · Needs attention'):g.stale?L('成果待复核','Review needed'):v.pending?L('等待验收','Awaiting review'):L('阶段成果','Progress & deliverables');
  const summary=g.stale?L('要求已更新，之前的结果需要重新核对。','Requirements changed. Earlier results need review.'):o?.conclusion||p.coreSummary?.text;
  const files=(v.primary||[]).filter(f=>f.verified&&f.exists!==false).slice(0,2);
  const zoneName=zone==='Asia/Shanghai'?L('北京时间','Beijing time'):zone;
@@ -143,7 +148,7 @@ export function planGlance(p,{en=false,zone='Asia/Shanghai'}={}){
  }
  const active=['running','assigned','delivered','rejected','failed'];
  const fallbackTime=p.corePlanSummary?.time||p.updated||0;
- const work=g.tasks.filter(n=>g.latest.get(n.id)?.state!=='accepted').map((n,i)=>{
+ const work=g.tasks.filter(n=>!['accepted','reached'].includes(g.latest.get(n.id)?.state)).map((n,i)=>{
   const x=g.latest.get(n.id),state=x?.state;
   const branch=edges.find(e=>e.kind==='branch'&&e.to===n.id);
   const loop=edges.find(e=>e.kind==='loop'&&e.to===n.id);

@@ -1154,8 +1154,8 @@ export class Engine {
         p.steps.push(...pending, plan());
       }
     } else if (a.action === "increase") {
-      p.limit += 10;
-      event(p, "模型调用额度增加 10 次。");
+      p.limit += 30;
+      event(p, "模型调用额度增加 30 次。");
     } else if (a.action === "board" && p.board) {
       const b = structuredClone(p.board);
       if (a.index !== undefined) b.rows[a.index].cents = money(a.value);

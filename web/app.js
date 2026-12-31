@@ -1441,7 +1441,7 @@ function project() {
   const hostDevice=p.collaboration?.devices?.find(d=>d.id===p.collaboration.host);
   const queueHint=p.state==="queued"&&p.queuePosition?"排队中 · 第 "+p.queuePosition+" 位":"";
   const news=p.remote?(hostDevice?.online?(p.lastEvent||"主机在线"):"主机离线，消息将等待主机上线"):p.hostFrozen?"主机已冻结，等待交接":queueHint||p.events.filter(e=>e.type!=="chat"&&e.type!=="user").at(-1)?.text||"等待启动";
-  const budgetPill=Number.isFinite(p.calls)&&Number.isFinite(p.limit)?'<small class="budgetPill" title="模型调用预算">'+(p.calls+" / "+p.limit)+'</small>':"";
+  const budgetPill=Number.isFinite(p.calls)&&Number.isFinite(p.limit)?(!p.remote&&p.calls>=p.limit-10?'<button type="button" class="flat budgetPill budgetLow" data-do="increase" title="调用额度将满，点击增加 30 次">'+(p.calls+" / "+p.limit)+" +</button>":'<small class="budgetPill" title="模型调用预算">'+(p.calls+" / "+p.limit)+'</small>'):"";
   const report=p.board?board(p.board):"";
   const nav=[["results","Done"],["chat","Chat"],["plan","Plan"]].map(([k,v])=>'<button data-do="tab" data-id="'+k+'" class="pageTab '+(tab===k?"selected":"")+'"><i></i>'+v+'</button>').join("");
   const controls=p.hostFrozen?"":p.state==="draft"?btn("start","启动","primary"):["running","queued"].includes(p.state)?btn("pause","暂停","flat"):p.state==="pausing"?'<small>正在停止…</small>':next&&p.state!=="ended"?btn("resume",p.state==="waiting"?"确认下一步":"继续","primary"):"";

@@ -70,12 +70,9 @@ read -r -d '' NOTES <<'EOF' || true
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **WeChat → Safari/Chrome Login Handoff Fix**: Eliminated the `This browser is not linked to the sign-in.` error when switching from WeChat's in-app browser to Safari/Chrome during mobile login (including mid-OAuth browser switches), while keeping desktop pairing strictly browser-bound. Added a clear WeChat banner guiding users to open in their default browser for one-tap Google Sign-In.
-- **Redesigned Octo Mobile UI (`auth.octodesk.cn/mobile`)**:
-  - Balanced iOS-grade navigation header (crisp SVG back chevron, centered title + micro status, top-right `···` Project Details button).
-  - Full mobile **Project Details** sheet matching desktop Octo: live edit & sync of project title, description, run mode (`连续推进` / `分步确认`), and Chat Agent report style (`简短/适中/详细`, `大白话/中等/专业`), plus Agent configuration summary, host status, members, collapsible command receipts, and `终止项目` / `退出共享项目`.
-  - Floating rounded capsule composer with auto-growing input and zero rectangular green focus outline, light Markdown chat formatting, local timestamps, Morandi avatars, and unified `#1f1f1f` / `#fafafa` theme tokens.
-- **Plan/Done Crash Fix**: Exported and bundled `formatExecutor`, `HARNESS_NAMES`, and `formatModelName` into the mobile script, eliminating the `Can't find variable: formatExecutor` error.
+- **Fixed Core `nodeId` Delegation Crash & Added Auto-Correction**: `taskNode()` now accepts valid deliverable `milestone` and `decision` workflow nodes when Core explicitly delegates work to them (e.g. independent adversarial review or final consolidation/handoff) while still enforcing `maxRuns` and prerequisite checks. Core validation now runs atomically before mutating project state and automatically retries once with explicit `validationFeedback` and `actionableNodes` instead of crashing the project.
+- **Truthful Done Progress & Headings**: Actionable deliverable milestones are now included in task progress counts. Progress caps at `95%` until the project is truly `done` with all milestones reached, and non-finished projects show `已暂停 · 需要处理` / `阶段成果` instead of misleadingly displaying `已完成` / `100%`.
+- **One-Click Call Budget Extension**: The budget pill turns into a clickable `+` button (`+30` calls) when within 10 calls of the project limit, so stalled projects near their cap can be extended and resumed in one click.
 
 #### Downloads
 - **macOS (Apple Silicon)**: `Octo-$VERSION-macos-arm64.dmg` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

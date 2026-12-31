@@ -3769,3 +3769,16 @@ body.noAside aside { display: none; }
   .phSpin, .phCaret, .phPulse { animation: none; }
   .phoneSlide { transition: none; }
 }
+.budgetPill.budgetLow {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #d4a36a;
+  border: 1px solid rgba(212, 163, 106, .35);
+  min-height: 22px;
+  line-height: 1.2;
+}
+.budgetPill.budgetLow:hover {
+  background: rgba(212, 163, 106, .12);
+  color: #e3ba88;
+}

@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { trackedAgent } from "./invocations.mjs";
 import { catalog, classifyError, effortArgs } from "./agents.mjs";
 import {structuredPlanInstructions} from "./core-plan.mjs";
-import {normalizeWorkflow,normalizeOverview,checkedArtifacts,taskNode,progress} from "./workflow.mjs";
+import {normalizeWorkflow,normalizeOverview,checkedArtifacts,taskNode,actionableNodes,progress} from "./workflow.mjs";
 import {findHtmlEntry,previewImagePaths,compactPreview,pickHtmlDir} from "./web-preview.mjs";
 import {captureSnapshot} from "./snapshots.mjs";
 import {enabledSkillsForPrompt} from "./skills.mjs";
@@ -273,21 +273,63 @@ export async function superStep(e,p,s,signal) {
     if (reqPreview) delete p.requestedPreview;
     const coreImages = previewImagePaths(p.delivery?.webPreview || p.webPreview, 3);
     const skillsCtx = e?.dir ? enabledSkillsForPrompt(e.dir, p.skillIds || []) : { available: [], mounted: [] };
-    let coreRow;
-    const o=await callJson(e,p,"core",r.core,`你是 Octo 唯一项目负责人。只判断、计划、验收；大量工作交给调度。检查交付依据，可在项目目录只读核对文件。返回一个 JSON，不要调用其他 Agent。格式 {"decision":"task|accept|reject|done|wait","plan":["简明阶段"],"criteria":["可检验的验收标准"],"memory":"继续推进需要的关键决定和不确定性（最多2800字）","confirmedRequirements":["归纳全部仍然有效的明确用户要求"],"doneSummary":"用自然语言总结已验收的实际成果、证据、待复核或未完成事项","planSummary":"用自然语言说明接下来计划、依赖与当前重点","reason":"理由","task":"交付要求、材料、验收标准"}。首次必须提出 task 或 wait；有 pending 时只可 accept 或 reject 或 wait。没有未验收成果才能 done；无实际验收证据不可宣称完成。reject 必须具体说明缺陷。accept 后下一轮再决定。不能伪造验证结果。每次决定都更新 doneSummary 和 planSummary，验收通过时纳入本次交付，拒绝或待复核时不得算作完成。plan 仅列未来具体阶段，不写过去的步骤。handoff 是用户主动通过 /start 或 /restart 交接的对话，用户明确要求优先；Chat 的方案只作背景，不擅自将试探性讨论变成要求。整理为 confirmedRequirements，保留之前仍有效的要求，写入 memory。若 projectSkills 或 availableSkills 存在，请在规划、派单和验收时充分遵循已挂载技能（projectSkills）并按需提醒帮手参考适用技能。`+structuredPlanInstructions,{...snapshot(p),...(skillsCtx.available.length?{availableSkills:skillsCtx.available}:{}),...(skillsCtx.mounted.length?{projectSkills:skillsCtx.mounted}:{})},signal,p.workspace.folder,true,row=>coreRow=row,coreImages);
+    const pending=p.delivery;
+    let o,coreRow,candidateWf=p.workflow,nextWfChanged=false,wfNotice=null,validatedItems=null,validatedNode=null;
+    let validationFeedback=null,firstValidationError=null;
+    const corePrompt=`你是 Octo 唯一项目负责人。只判断、计划、验收；大量工作交给调度。检查交付依据，可在项目目录只读核对文件。返回一个 JSON，不要调用其他 Agent。格式 {"decision":"task|accept|reject|done|wait","plan":["简明阶段"],"criteria":["可检验的验收标准"],"memory":"继续推进需要的关键决定和不确定性（最多2800字）","confirmedRequirements":["归纳全部仍然有效的明确用户要求"],"doneSummary":"用自然语言总结已验收的实际成果、证据、待复核或未完成事项","planSummary":"用自然语言说明接下来计划、依赖与当前重点","reason":"理由","task":"交付要求、材料、验收标准"}。首次必须提出 task 或 wait；有 pending 时只可 accept 或 reject 或 wait。没有未验收成果才能 done；无实际验收证据不可宣称完成。reject 必须具体说明缺陷。accept 后下一轮再决定。不能伪造验证结果。每次决定都更新 doneSummary 和 planSummary，验收通过时纳入本次交付，拒绝或待复核时不得算作完成。plan 仅列未来具体阶段，不写过去的步骤。handoff 是用户主动通过 /start 或 /restart 交接的对话，用户明确要求优先；Chat 的方案只作背景，不擅自将试探性讨论变成要求。整理为 confirmedRequirements，保留之前仍有效的要求，写入 memory。若 projectSkills 或 availableSkills 存在，请在规划、派单和验收时充分遵循已挂载技能（projectSkills）并按需提醒帮手参考适用技能。`+structuredPlanInstructions;
+    const basePayload={...snapshot(p),...(skillsCtx.available.length?{availableSkills:skillsCtx.available}:{}),...(skillsCtx.mounted.length?{projectSkills:skillsCtx.mounted}:{})};
+    for(let coreTry=0;coreTry<2;coreTry++){
+      const payload=validationFeedback?{...basePayload,validationFeedback}:basePayload;
+      coreRow=undefined;
+      o=await callJson(e,p,"core",r.core,corePrompt,payload,signal,p.workspace.folder,true,row=>coreRow=row,coreImages);
+      candidateWf=p.workflow;nextWfChanged=false;wfNotice=null;validatedItems=null;validatedNode=null;
+      try{
+        if(!["task","accept","reject","done","wait"].includes(o.decision)||!clip(o.reason)) throw Object.assign(Error("Core 决定缺少理由"),{octoError:"core_validation"});
+        if(pending && !["accept","reject","wait"].includes(o.decision)) throw Object.assign(Error("请先验收当前交付"),{octoError:"core_validation"});
+        if(!pending && ["accept","reject"].includes(o.decision)) throw Object.assign(Error("没有待验收成果"),{octoError:"core_validation"});
+        if(o.decision==="done" && !(p.accepted||[]).some(x=>!x.recheck)) throw Object.assign(Error("未验收任何交付，不能结束"),{octoError:"core_validation"});
+        if(o.decision==="accept"&&pending?.failed) throw Object.assign(Error("并行交付仍有失败分支，不能验收整批，请返工或等待"),{octoError:"core_validation"});
+        if(o.workflow!==undefined){
+          try{candidateWf=normalizeWorkflow(o.workflow);nextWfChanged=true;}catch(error){wfNotice="Core 的新流程图校验未通过："+error.message+"。保留上次有效流程。";}
+        }
+        if(o.decision==="task"){
+          if(!clip(o.task,4000)&&!Array.isArray(o.tasks)) throw Object.assign(Error("未说明具体任务"),{octoError:"core_validation"});
+          if(Array.isArray(o.tasks)){
+            if(!candidateWf||o.tasks.length<2||o.tasks.length>4) throw Object.assign(Error("并行批次需要有效流程图与 2–4 项独立任务"),{octoError:"core_validation"});
+            const pView={...p,workflow:candidateWf};
+            validatedItems=o.tasks.map(x=>{
+              const node=taskNode(pView,x?.nodeId);
+              if(!clip(x?.task,4000)) throw Object.assign(Error("并行任务缺少交付要求"),{octoError:"core_validation"});
+              return {nodeId:node.id,role:node.role,request:clip(x.task,4000)};
+            });
+            if(new Set(validatedItems.map(x=>x.nodeId)).size!==validatedItems.length) throw Object.assign(Error("并行任务不能重复节点"),{octoError:"core_validation"});
+            const links=candidateWf.edges.filter(x=>x.kind!=="loop"),reach=(a,b,seen=new Set())=>a===b||!seen.has(a)&&(seen.add(a),links.filter(x=>x.from===a).some(x=>reach(x.to,b,seen)));
+            for(const a of validatedItems)for(const b of validatedItems)if(a!==b&&reach(a.nodeId,b.nodeId)) throw Object.assign(Error("有先后依赖的任务不能并行"),{octoError:"core_validation"});
+          } else if(candidateWf){
+            validatedNode=taskNode({...p,workflow:candidateWf},o.nodeId);
+          }
+        }
+        break;
+      }catch(err){
+        invalidOutcome(coreRow,err.message);
+        if(!firstValidationError)firstValidationError=err;
+        if(coreTry===0&&p.calls<p.limit&&err?.octoError==="core_validation"){
+          validationFeedback={
+            error:err.message,
+            instruction:"上一次返回未能通过流程校验，请修正后重新返回合法 JSON：若节点已达轮次上限请改选其他未完成节点、更新 workflow，或返回 done/wait；若缺少或填错 nodeId 请从 actionableNodes 选择有效 id。",
+            actionableNodes:actionableNodes({...p,workflow:candidateWf}),
+          };
+          audit(p,"Core 决策校验未通过，正在自动修正："+err.message);
+          continue;
+        }
+        throw firstValidationError||err;
+      }
+    }
     if (o.preview && typeof o.preview === "object") {
       p.requestedPreview = { entry: clip(o.preview.entry, 200), hash: clip(o.preview.hash, 120) };
     }
-    const pending=p.delivery;
-    if (!["task","accept","reject","done","wait"].includes(o.decision)||!clip(o.reason)) throw invalidOutcome(coreRow,"Core 决定缺少理由");
-    if (pending && !["accept","reject","wait"].includes(o.decision)) throw invalidOutcome(coreRow,"请先验收当前交付");
-    if (!pending && ["accept","reject"].includes(o.decision)) throw invalidOutcome(coreRow,"没有待验收成果");
-    if (o.decision==="done" && !(p.accepted||[]).some(x=>!x.recheck)) throw invalidOutcome(coreRow,"未验收任何交付，不能结束");
-    if(o.decision==="accept"&&pending?.failed)throw invalidOutcome(coreRow,"并行交付仍有失败分支，不能验收整批，请返工或等待");
-    if(o.workflow!==undefined){
-      try{p.workflow=normalizeWorkflow(o.workflow);delete p.workflowNotice;}catch(error){p.workflowNotice="Core 的新流程图校验未通过："+error.message+"。保留上次有效流程。";}
-    }
-    if(o.decision==="task"&&!clip(o.task,4000)&&!Array.isArray(o.tasks))throw Error("未说明具体任务");
+    if(nextWfChanged){p.workflow=candidateWf;delete p.workflowNotice;}
+    else if(wfNotice){p.workflowNotice=wfNotice;}
     const overview=normalizeOverview(o.doneOverview);
     if(overview)p.doneOverview={...overview,time:now(),decision:o.decision};else if(p.doneOverview)p.doneOverview.stale=true;
     if(Array.isArray(o.plan)) p.superPlan=o.plan.slice(0,20).map(x=>clip(x,200)).filter(Boolean);
@@ -319,17 +361,13 @@ export async function superStep(e,p,s,signal) {
     }
     if(o.decision==="task") {
       if(Array.isArray(o.tasks)){
-        if(!p.workflow||o.tasks.length<2||o.tasks.length>4)throw Error("并行批次需要有效流程图与 2–4 项独立任务");
-        const items=o.tasks.map(x=>{const node=taskNode(p,x?.nodeId);if(!clip(x?.task,4000))throw Error("并行任务缺少交付要求");return {nodeId:node.id,role:node.role,request:clip(x.task,4000)};});
-        if(new Set(items.map(x=>x.nodeId)).size!==items.length)throw Error("并行任务不能重复节点");
-        const links=p.workflow.edges.filter(x=>x.kind!=="loop"),reach=(a,b,seen=new Set())=>a===b||!seen.has(a)&&(seen.add(a),links.filter(x=>x.from===a).some(x=>reach(x.to,b,seen)));
-        for(const a of items)for(const b of items)if(a!==b&&reach(a.nodeId,b.nodeId))throw Error("有先后依赖的任务不能并行");
+        const items=validatedItems;
         p.assignment={request:items.map(x=>x.role+"："+x.request).join("\n"),tasks:items,attempts:[],completedBranches:{}};
         recordDecision();
         for(const x of items)progress(p,x.nodeId,{state:"assigned",role:x.role});
         return {result:reason,insert:[{title:"Dispatcher · 并行调度 "+items.length+" 项独立任务",kind:"batch"}]};
       }
-      const node=p.workflow?taskNode(p,o.nodeId):null;
+      const node=validatedNode;
       p.assignment={request:clip(o.task,4000),nodeId:node?.id,role:node?.role,attempts:[]};
       recordDecision();
       progress(p,node?.id,{state:"assigned",role:node?.role});

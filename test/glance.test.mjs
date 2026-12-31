@@ -45,3 +45,39 @@ test('Plan respects dependencies, review, conditional branches, limits and compl
  p.state='done';assert.doesNotMatch(planGlance(p),/打包网站/);
  p.state='paused';p.corePlanSummary={text:'过期的承诺',stale:true};assert.doesNotMatch(planGlance(p),/过期的承诺|打包网站/);
 });
+test('unreached deliverable milestone and non-done error state never show 100% or 已完成',()=>{
+ const p={
+  state:'error',
+  workflow:{
+   nodes:[
+    {id:'t1',kind:'task',title:'数据核查',role:'研究员'},
+    {id:'t2',kind:'task',title:'框架评审',role:'评价工程师'},
+    {id:'m1',kind:'milestone',title:'汇总交付00-09成果+《给Codex的交接.md》',role:'独立审查员/编辑',purpose:'汇总所有成果并写交接',maxRuns:2},
+   ],
+   edges:[{from:'t1',to:'t2',kind:'next'},{from:'t2',to:'m1',kind:'next'}],
+  },
+  workflowProgress:[
+   {nodeId:'t1',state:'accepted',time},
+   {nodeId:'t2',state:'accepted',time},
+  ],
+  accepted:[{id:'a1',nodeIds:['t1','t2'],task:'完成前两步',reason:'已核验',time}],
+ };
+ const g=projectGlance(p);
+ assert.equal(g.done,2);
+ assert.equal(g.tasks.length,3);
+ assert.equal(g.ratio,67);
+ assert.equal(g.finished,false);
+ const html=doneMarkup(p);
+ assert.doesNotMatch(html,/100%/);
+ assert.match(html,/已暂停 · 需要处理/);
+ assert.match(planGlance(p),/汇总交付00-09成果/);
+ // Even when all actionable nodes are accepted, non-done project caps ratio at 95%
+ p.workflowProgress.push({nodeId:'m1',state:'reached',time});
+ assert.equal(projectGlance(p).ratio,95);
+ assert.equal(projectGlance(p).finished,false);
+ // Once project state is actually done, it reaches 100% and 项目已完成
+ p.state='done';
+ assert.equal(projectGlance(p).ratio,100);
+ assert.equal(projectGlance(p).finished,true);
+ assert.match(doneMarkup(p),/项目已完成/);
+});

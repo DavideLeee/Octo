@@ -225,3 +225,41 @@ test('v0.9.36: roles() supports multiple distinct models under the same Sub Agen
  assert.equal(cfg.helpers.length,3);
  assert.deepEqual(cfg.helpers.filter(h=>h.agent==='codex').map(h=>h.model),['gpt-6.3-astra','gpt-6.2-astra']);
 });
+
+test('v0.9.50: taskNode allows deliverable milestone/decision nodes and superStep auto-corrects invalid nodeId once',async t=>{
+ const root=dir(t),roles={core:{agent:'codex',model:''},dispatcher:{agent:'codex',model:''},helpers:[{agent:'codex',model:''}],retries:2,preference:'质量'};
+ const wf=normalizeWorkflow({
+  nodes:[
+   {id:'research',kind:'task',title:'调研',role:'研究员',purpose:'输出调研稿',criteria:'文件存在',maxRuns:1},
+   {id:'adv_review',kind:'decision',title:'独立反方审阅',role:'独立审查员',purpose:'核查反例',criteria:'审阅报告',maxRuns:1},
+   {id:'final_pkg',kind:'milestone',title:'汇总交付与交接',role:'编辑',purpose:'汇总00-09',criteria:'交接文档',maxRuns:2},
+  ],
+  edges:[
+   {from:'research',to:'adv_review',kind:'next'},
+   {from:'adv_review',to:'final_pkg',kind:'next'},
+  ]
+ });
+ // Milestone and decision nodes are accepted once prerequisite task is accepted
+ const progressDone=[{nodeId:'research',state:'accepted',time:Date.now()}];
+ assert.equal(taskNode({workflow:wf,workflowProgress:progressDone},'adv_review').id,'adv_review');
+ assert.equal(taskNode({workflow:wf,workflowProgress:progressDone},'final_pkg').id,'final_pkg');
+ // Prerequisite task still enforced
+ assert.throws(()=>taskNode({workflow:wf,workflowProgress:[]},'adv_review'),/前置任务/);
+ // Core returning bad nodeId auto-retries ONCE with validationFeedback + actionableNodes without crashing or mutating state
+ let coreCall=0,sawFeedback=false;
+ const e={save(){},runAgent:async args=>{
+  coreCall++;
+  if(coreCall===1){
+   return {text:JSON.stringify({decision:'task',reason:'派反方审阅',nodeId:'missing-node',task:'执行独立反方审阅',doneSummary:'不应写入'})};
+  }
+  if(args.prompt.includes('validationFeedback')&&args.prompt.includes('actionableNodes')&&args.prompt.includes('adv_review'))sawFeedback=true;
+  return {text:JSON.stringify({decision:'task',reason:'修正节点后派审阅',nodeId:'adv_review',task:'执行独立反方审阅',doneSummary:'已派反方审阅'})};
+ }};
+ const p={goal:'调研',instructions:[],events:[],steps:[{title:'Core',kind:'core'}],cursor:0,roles,workspace:{folder:root},workflow:wf,workflowProgress:progressDone,calls:0,limit:30,state:'running'};
+ const step=await superStep(e,p,p.steps[0],new AbortController().signal);
+ assert.equal(coreCall,2);
+ assert.equal(sawFeedback,true);
+ assert.equal(p.assignment.nodeId,'adv_review');
+ assert.equal(p.coreSummary.text,'已派反方审阅');
+ assert.equal(step.insert[0].kind,'dispatch');
+});
