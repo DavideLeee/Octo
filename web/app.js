@@ -1558,6 +1558,7 @@ async function navigate(view){
   if(view===railView)return;
   while(busy)await new Promise(resolve=>setTimeout(resolve,20));
   if(modal.open){if(drawerDirty?.()){askDiscardDrawer();return;}modal.close();}
+  if(view!=="mobileAccess"&&typeof stopMobileAnim==="function")stopMobileAnim();
   if(view==="projects"){
     railView=view;$("#search").value="";delete page.dataset.project;
     if(returnProjectId){
@@ -1663,42 +1664,198 @@ async function cloudAction(action,data={}){
  if(r.project){relayState.projects=relayState.projects.filter(x=>x.id!==r.project.id);relayState.projects.unshift(r.project);p.collaboration=r.project;}
  await updateCloud();return r;
 }
+let mobileAnimStop=null,mobileSceneIdx=0;
+function stopMobileAnim(){if(mobileAnimStop){try{mobileAnimStop();}catch{}mobileAnimStop=null;}}
+function startMobileAmbient(canvas){
+  if(!canvas||!canvas.getContext)return ()=>{};
+  const ctx=canvas.getContext("2d");if(!ctx)return ()=>{};
+  const reduce=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const glyphs=["·","○","◇","↗","✓","01","10","∶","—","+","::"];
+  let w=0,h=0,dpr=1,cols=[],raf=0,timer=0,alive=true,lastDraw=0;
+  const resize=()=>{
+    const rect=canvas.getBoundingClientRect();
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    w=Math.max(320,Math.floor(rect.width));
+    h=Math.max(320,Math.floor(rect.height));
+    canvas.width=Math.floor(w*dpr);
+    canvas.height=Math.floor(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const step=52;
+    const count=Math.ceil(w/step);
+    cols=Array.from({length:count},(_,i)=>{
+      const seed=(i*9301+49297)%233280;
+      const r1=seed/233280;
+      const r2=((seed*17+13)%233280)/233280;
+      return {
+        x:i*step+step/2,
+        yOffset:r1*h,
+        speed:10+r2*14,
+        phase:r1*Math.PI*2,
+        chars:Array.from({length:Math.max(4,Math.ceil(h/72))},(__,j)=>glyphs[(i*7+j*11)%glyphs.length]),
+      };
+    });
+  };
+  const draw=(t)=>{
+    if(!alive)return;
+    const isLight=document.documentElement.dataset.theme==="light";
+    ctx.clearRect(0,0,w,h);
+    // Subtle precision dot matrix
+    const dotStep=26;
+    ctx.fillStyle=isLight?"rgba(60, 68, 64, 0.095)":"rgba(218, 224, 220, 0.08)";
+    for(let x=dotStep/2;x<w;x+=dotStep){
+      for(let y=dotStep/2;y<h;y+=dotStep){
+        ctx.fillRect(x,y,1.25,1.25);
+      }
+    }
+    // Sparse drifting minimalist telemetry glyphs (stronger toward edges, calm behind text)
+    ctx.font="500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    const sec=t/1000;
+    const cx=w*0.42,cy=h*0.48,maxR=Math.hypot(w*0.58,h*0.55)||1;
+    for(const col of cols){
+      const spacing=70;
+      const totalH=col.chars.length*spacing;
+      const drift=(col.yOffset+sec*col.speed)%totalH;
+      for(let j=0;j<col.chars.length;j++){
+        const y=((j*spacing+drift)%totalH)-24;
+        const dist=Math.hypot(col.x-cx,y-cy)/maxR;
+        const edgeMask=Math.max(0.24,Math.min(1,dist*1.2));
+        const wave=0.58+0.42*Math.sin(sec*0.95+col.phase+j*0.85);
+        const alpha=edgeMask*wave*(isLight?0.24:0.32);
+        const isSage=(j+Math.floor(col.phase))%3===0;
+        ctx.fillStyle=isLight
+          ?(isSage?`rgba(84,116,100,${alpha})`:`rgba(90,98,108,${alpha*0.75})`)
+          :(isSage?`rgba(157,183,168,${alpha})`:`rgba(205,212,218,${alpha*0.7})`);
+        ctx.fillText(col.chars[j],col.x,y);
+      }
+    }
+  };
+  resize();
+  draw(0);
+  const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(()=>{resize();draw(performance.now());}):null;
+  ro?.observe(canvas);
+  if(!reduce){
+    const loop=(ts)=>{
+      if(!alive)return;
+      if(ts-lastDraw>=33){lastDraw=ts;draw(ts);}
+      raf=requestAnimationFrame(loop);
+    };
+    raf=requestAnimationFrame(loop);
+  }
+  return ()=>{
+    alive=false;
+    if(raf)cancelAnimationFrame(raf);
+    if(timer)clearInterval(timer);
+    ro?.disconnect();
+  };
+}
+function phoneMockMarkup(){
+  return '<div class="phoneMock" aria-label="Octo 手机端效果预览">'+
+    '<div class="phoneNotch" aria-hidden="true"><span></span></div>'+
+    '<div class="phoneScreen">'+
+      '<div class="phoneStatusBar" aria-hidden="true"><span>9:41</span><span class="phoneSignal"><i></i><i></i><i></i></span></div>'+
+      '<div class="phoneViewport">'+
+        // Scene 0: Project Overview
+        '<section class="phoneSlide isActive" data-phone-slide="0">'+
+          '<div class="phTop"><span class="phBrand">'+mark+'<b>Octo</b></span><span class="phLive"><i></i>公网已连接</span></div>'+
+          '<div class="phProjList">'+
+            '<div class="phProjCard isRunning"><span class="phDot teal"></span><div><b>量化因子研究</b><small>运行中 · 回测第 2 轮</small></div><i class="phSpin"></i></div>'+
+            '<div class="phProjCard"><span class="phDot blue"></span><div><b>霍格沃茨官网</b><small>已完成 · 2 项交付</small></div><i class="phCheck">✓</i></div>'+
+            '<div class="phProjCard"><span class="phDot amber"></span><div><b>毕业论文综述</b><small>等待你的确认</small></div><i class="phWait">!</i></div>'+
+          '</div>'+
+          '<div class="phFootPill">电脑负责干活 · 手机随时查看</div>'+
+        '</section>'+
+        // Scene 1: Chat Control
+        '<section class="phoneSlide" data-phone-slide="1">'+
+          '<div class="phTop"><span class="phBack">‹ 霍格沃茨官网</span><span class="phTabPill">Chat</span></div>'+
+          '<div class="phChat">'+
+            '<div class="phMsg mine">把首页配色再柔和一点，核心结论精简成 3 条</div>'+
+            '<div class="phMsg ai"><span class="phReceipt">已通知 Core 调整方向</span><p>收到，已转达给 Core。本步收尾后会按莫兰迪色系重新排版并精简摘要。</p></div>'+
+          '</div>'+
+          '<div class="phComposer"><span>继续发消息或指令<i class="phCaret"></i></span><b>↑</b></div>'+
+        '</section>'+
+        // Scene 2: Done & Plan
+        '<section class="phoneSlide" data-phone-slide="2">'+
+          '<div class="phTop"><span class="phBack">‹ 量化因子研究</span><span class="phTabPill">Done · Plan</span></div>'+
+          '<div class="phDoneCard"><div class="phDoneHead"><b>阶段进展</b><span>86%</span></div><div class="phBar"><i style="width:86%"></i></div><p>已完成样本外回测与报告，无未来数据泄漏。</p><span class="phFile">research-report.md · 已验收</span></div>'+
+          '<div class="phFlow">'+
+            '<div class="phNode isDone">防泄漏审查</div>'+
+            '<span class="phFlowLine"><i class="phPulse"></i></span>'+
+            '<div class="phNode isNow">稳健性检验</div>'+
+            '<span class="phFlowLine"></span>'+
+            '<div class="phNode">交付报告</div>'+
+          '</div>'+
+        '</section>'+
+      '</div>'+
+    '</div>'+
+  '</div>'+
+  '<div class="phoneSceneDots" role="tablist" aria-label="手机端场景预览">'+
+    '<button type="button" role="tab" data-phone-tab="0" class="active" aria-selected="true">项目</button>'+
+    '<button type="button" role="tab" data-phone-tab="1" aria-selected="false">对话</button>'+
+    '<button type="button" role="tab" data-phone-tab="2" aria-selected="false">成果</button>'+
+  '</div>';
+}
 async function mobilePageView(){
+  stopMobileAnim();
   const configured=!!accountState.origin,url=configured?accountState.origin+"/mobile":"",local=url.startsWith("http:");
   const signedIn=!!accountState.account;
   const localRows=localProjects.map(x=>{
     const cloud=relayState.projects.find(r=>r.localId===x.id);
     return {id:x.id,title:x.title,state:x.state,cloud};
   });
+  const syncedCount=localRows.filter(x=>x.cloud).length;
   const invitedRows=relayState.projects.filter(x=>!x.isHost||!x.localId);
-  page.innerHTML='<header class="utilityHeader"><b>'+esc(t("手机远程控制"))+'</b><div class="row">'+(signedIn?btn("syncMobile","刷新状态","flat"):btn("signInAccount","登录 Octo 账户","primary"))+'</div></header>'+
-    '<div class="utilityPage mobilePageView">'+
-    '<div class="utilityProfile"><span class="agentAvatar">'+icon("M6 5V3h12v18H6V5M10 18h4")+'</span><div><h2>'+esc(t("手机远程工作台"))+'</h2><p class="muted">'+(signedIn?'已登录：<span data-user-text>'+esc(accountState.account.email)+'</span> · 公网远程就绪':'当前未登录 Octo 账户；登录后即可通过公网随时远程查看和指挥电脑上的项目。')+'</p></div></div>'+
-    (configured?
-      '<section class="utilitySection mobileConnectGrid">'+
-        (!local?'<div id="mobileQr" class="mobileQR" hidden></div>':'')+
-        '<div class="mobileConnectInfo">'+
-          '<label for="mobileUrl">手机工作台地址</label>'+
-          '<div class="groupInvite"><input id="mobileUrl" readonly data-user-text value="'+esc(url)+'">'+btn("copyMobile","复制链接")+btn("openMobile","打开手机工作台","primary")+'</div>'+
-          '<div class="mobileFacts">'+
-            '<div class="mobileFact"><b>不限同一 Wi-Fi · 支持公网远程</b><small>通过 <code>auth.octodesk.cn</code> 加密中继连接，手机在 4G/5G 或异地网络都能控制本机项目，实际运算与文件仍保留在你的电脑上。</small></div>'+
-            '<div class="mobileFact"><b>无需下载安装包 · 可添加到手机桌面</b><small>用手机浏览器打开上方链接并登录同一账号即可使用；iPhone Safari 点「分享 → 添加到主屏幕」，Android Chrome/Edge 点「安装应用」即可作为独立 App 使用。</small></div>'+
-          '</div>'+
-          (local?'<p class="warn">当前是本机测试地址，手机无法直接访问。正式使用请配置公开 HTTPS 账户服务。</p>':'')+
+  page.innerHTML='<div class="mobileStudio mobilePageView">'+
+    '<canvas id="mobileAmbientCanvas" class="mobileAmbientCanvas" aria-hidden="true"></canvas>'+
+    '<div class="mobileAmbientVignette" aria-hidden="true"></div>'+
+    '<div class="mobileStage">'+
+      '<div class="mobileLeft">'+
+        '<div class="mobileHero">'+
+          '<span class="mobileEyebrow">OCTO MOBILE</span>'+
+          '<h1 class="mobileHeroTitle">'+(signedIn?'用手机随时指挥项目':'三步连上你的手机')+'</h1>'+
+          '<p class="mobileHeroSub">'+(signedIn?'已登录 <span data-user-text>'+esc(accountState.account.email)+'</span> · 外出 4G/5G 也能实时查看与指挥':'电脑留在家里干活，手机在任何网络都能看进度、发指令')+'</p>'+
         '</div>'+
-      '</section>':
-      '<section class="utilitySection"><p class="muted">尚未配置账户服务地址。</p>'+btn("accountConfigDialog","配置账户服务","primary")+'</section>')+
-    '<section class="utilitySection"><h3>本机项目的手机远程开关</h3>'+
-      (signedIn?'<p class="muted">已开启的项目会安全同步到你自己的 Octo 账号，打开手机即可查看 Done / Chat / Plan 并发送消息或指令；未受邀请的其他人完全无法访问。</p><label class="settingRow switchRow"><div class="mobileProjTitle"><b>自动同步我的项目到手机</b><small>默认开启：本机已有及新建项目自动同步到手机，可随时在下方单独关闭某个项目</small></div><input class="switch" type="checkbox" role="switch" id="mobileAutoSync" '+(relayState.autoSync!==false?'checked ':'')+'aria-label="自动同步我的项目到手机"></label><div class="row" style="margin:8px 0 12px">'+btn("enableAllMobile","全部开启","")+btn("disableAllMobile","全部关闭","flat")+'</div>':'<p class="muted">请先点击右上角「登录 Octo 账户」，再选择需要开启手机远程的项目。</p>')+
-      (localRows.length?'<div class="mobileProjectList">'+localRows.map(x=>'<label class="settingRow switchRow"><div class="mobileProjTitle"><b data-user-text>'+esc(x.title)+'</b><small>'+esc(label[x.state]||x.state)+(x.cloud?' · 已同步到手机端':' · 仅本机')+'</small></div><input class="switch" type="checkbox" role="switch" data-mobile-toggle="'+esc(x.id)+'" '+(x.cloud?'checked ':'')+(!signedIn?'disabled ':'')+'aria-label="'+esc(x.title)+'"></label>').join("")+'</div>':'<p class="muted">还没有本地项目。</p>')+
-    '</section>'+
-    (invitedRows.length?'<section class="utilitySection"><h3>协作共享项目（手机端同步可见）</h3>'+invitedRows.map(x=>'<div class="utilityRow"><span data-user-text>'+esc(x.title)+'</span><small>'+esc(x.accepted?'已加入':'收到邀请')+'</small></div>').join("")+'</section>':'')+
-    '</div>';
+        '<div class="mobileSteps">'+
+          // Step 1
+          '<section class="mobileStepCard'+(signedIn?' isDone':'')+'">'+
+            '<div class="mobileStepHead"><span class="mobileStepNum">'+(signedIn?'✓':'1')+'</span><b>在电脑登录 Octo 账号</b>'+(signedIn?'<button type="button" class="flat mobileStepLink" data-do="syncMobile">刷新</button>':'')+'</div>'+
+            (signedIn?'<p class="mobileStepHint" data-user-text>已连接 · '+esc(accountState.account.email)+'</p>':
+              '<div class="mobileStepAction"><span class="mobileStepHint">登录后即可安全同步你的项目</span>'+btn("signInAccount","登录 Octo 账号","primary")+'</div>')+
+          '</section>'+
+          // Step 2
+          '<section class="mobileStepCard">'+
+            '<div class="mobileStepHead"><span class="mobileStepNum">2</span><b>用手机打开并登录同一账号</b></div>'+
+            (configured?
+              '<div class="mobileStep2Row">'+
+                (!local?'<div id="mobileQr" class="mobileQR" hidden></div>':'')+
+                '<div class="mobileStep2Body">'+
+                  '<div class="mobileUrlRow"><input id="mobileUrl" readonly data-user-text value="'+esc(url)+'" aria-label="手机网址"></div>'+
+                  '<div class="mobileStep2Btns">'+btn("copyMobile","复制网址")+btn("openMobile","浏览器打开","primary")+'</div>'+
+                  '<p class="mobileStepHint">'+(local?'当前为本机测试地址，正式使用需 HTTPS 网址。':'扫码或用手机浏览器打开；点「添加到主屏幕」可当 App 用。')+'</p>'+
+                '</div>'+
+              '</div>':
+              '<div class="mobileStepAction"><span class="mobileStepHint">尚未配置账户服务地址</span>'+btn("accountConfigDialog","配置账户服务","primary")+'</div>')+
+          '</section>'+
+          // Step 3
+          '<section class="mobileStepCard">'+
+            '<div class="mobileStepHead"><span class="mobileStepNum">3</span><b>选择要同步到手机的项目</b><span class="mobileCountPill">'+syncedCount+' / '+localRows.length+'</span>'+(signedIn?'<div class="mobileBulkLinks">'+btn("enableAllMobile","全开","flat")+btn("disableAllMobile","全关","flat")+'</div>':'')+'</div>'+
+            (signedIn?'<label class="mobileAutoRow"><span>新项目自动同步</span><input class="switch" type="checkbox" role="switch" id="mobileAutoSync" '+(relayState.autoSync!==false?'checked ':'')+'aria-label="自动同步我的项目到手机"></label>':'')+
+            (localRows.length?'<div class="mobileProjectList">'+localRows.map(x=>'<label class="mobileProjRow"><span class="mobileProjDot" style="background:'+(avatarColors[avatarFor(x).color]||avatarColors.teal)+'"></span><b data-user-text>'+esc(x.title)+'</b><small>'+(x.cloud?'已同步':'未同步')+'</small><input class="switch" type="checkbox" role="switch" data-mobile-toggle="'+esc(x.id)+'" '+(x.cloud?'checked ':'')+(!signedIn?'disabled ':'')+'aria-label="'+esc(x.title)+'"></label>').join("")+'</div>':'<p class="mobileStepHint">还没有项目，新建后会自动出现在这里。</p>')+
+            (invitedRows.length?'<p class="mobileStepHint" style="margin-top:8px">另含 '+invitedRows.length+' 个共享项目</p>':'')+
+          '</section>'+
+        '</div>'+
+      '</div>'+
+      '<div class="mobileRight">'+phoneMockMarkup()+'</div>'+
+    '</div>'+
+  '</div>';
+
+  // Wire toggles
   const autoBox=$("#mobileAutoSync");
   if(autoBox){
     autoBox.onchange=async()=>{
       const on=autoBox.checked;autoBox.disabled=true;
-      try{cacheRelay(await api({action:"collabAutoSync",enabled:on}));sidebar();await mobilePageView();toast(on?"已开启自动同步到手机":"已暂停自动同步（仍可手动开启单个项目）");}
+      try{cacheRelay(await api({action:"collabAutoSync",enabled:on}));sidebar();await mobilePageView();toast(on?"已开启新项目自动同步":"已暂停自动同步");}
       catch(e){autoBox.checked=!on;fail(e);}
       finally{if(autoBox.isConnected)autoBox.disabled=false;}
     };
@@ -1708,19 +1865,44 @@ async function mobilePageView(){
       const localId=el.dataset.mobileToggle,on=el.checked;
       el.disabled=true;
       try{
-        if(on){await api({action:"collabEnable",local:localId});toast("已开启手机远程控制");}
-        else{const cloud=relayState.projects.find(r=>r.localId===localId);if(cloud)await api({action:"collabDisable",project:cloud.id,local:localId});toast("已关闭手机远程控制");}
+        if(on){await api({action:"collabEnable",local:localId});toast("已同步到手机");}
+        else{const cloud=relayState.projects.find(r=>r.localId===localId);if(cloud)await api({action:"collabDisable",project:cloud.id,local:localId});toast("已取消同步");}
         cacheRelay(await api({action:"collabCached"}));sidebar();await mobilePageView();
       }catch(e){el.checked=!on;fail(e);}
       finally{if(el.isConnected)el.disabled=!accountState.account;}
     };
   });
+
+  // Wire animated phone preview scenes
+  const slides=[...page.querySelectorAll("[data-phone-slide]")];
+  const tabs=[...page.querySelectorAll("[data-phone-tab]")];
+  const setScene=idx=>{
+    mobileSceneIdx=((idx%slides.length)+slides.length)%slides.length;
+    slides.forEach((el,i)=>el.classList.toggle("isActive",i===mobileSceneIdx));
+    tabs.forEach((el,i)=>{el.classList.toggle("active",i===mobileSceneIdx);el.setAttribute("aria-selected",String(i===mobileSceneIdx));});
+  };
+  setScene(mobileSceneIdx);
+  tabs.forEach(btnEl=>btnEl.onclick=()=>{setScene(Number(btnEl.dataset.phoneTab));restartCycle();});
+  let cycleTimer=0;
+  const restartCycle=()=>{
+    if(cycleTimer)clearInterval(cycleTimer);
+    if(!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
+      cycleTimer=setInterval(()=>setScene(mobileSceneIdx+1),4200);
+    }
+  };
+  restartCycle();
+
+  // Start original digital-ocean ambient canvas
+  const stopCanvas=startMobileAmbient($("#mobileAmbientCanvas"));
+  mobileAnimStop=()=>{stopCanvas();if(cycleTimer)clearInterval(cycleTimer);};
+
+  // Load native macOS QR code when available
   if(configured&&!local&&desk){
     const box=$("#mobileQr");
     try{
       const data=await desk.postMessage({action:"mobileQR",url});
       if(box?.isConnected&&typeof data==="string"&&/^[A-Za-z0-9+/=]+$/.test(data)){
-        const img=document.createElement("img");img.src="data:image/png;base64,"+data;img.alt="手机工作台二维码";box.append(img);box.hidden=false;
+        const img=document.createElement("img");img.src="data:image/png;base64,"+data;img.alt="手机扫码打开";box.append(img);box.hidden=false;
       }
     }catch{}
   }

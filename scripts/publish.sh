@@ -70,8 +70,9 @@ read -r -d '' NOTES <<'EOF' || true
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Textured Obsidian Launch Screen**: Replaced the raw loading text flash with a refined dark editorial splash featuring a warm-obsidian radial gradient, procedural film-grain texture, ambient Morandi aura, symmetric `One Creator.` · [Octopus Emblem] · *`Thousandfold Output.`* serif lockup, and hairline progress shimmer that dissolves smoothly into the workspace.
-- **Seamless macOS Window Backing**: Matched the native macOS window background to deep obsidian so there is zero grey flash on startup.
+- **Redesigned Mobile Remote Studio**: Clear 1-2-3 setup guide (Sign in on Mac/PC → Scan QR or open URL with same account → Toggle projects to sync) with concise copy and zero redundant paragraphs.
+- **Interactive Animated Phone Preview**: Live titanium phone mockup cycling across 3 Octo Mobile scenes (Project Overview, Chat Control with Core receipt pill, and Done/Plan progress with pulsing workflow connector).
+- **Original Digital-Ocean Ambient Canvas**: Subtle drifting micro-dot matrix and minimalist telemetry glyphs in restrained Morandi sage and silver (supports both dark and light themes and respects `prefers-reduced-motion`).
 
 #### Downloads
 - **macOS (Apple Silicon)**: `Octo-$VERSION-macos-arm64.dmg` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.
