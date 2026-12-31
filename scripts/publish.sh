@@ -70,9 +70,9 @@ read -r -d '' NOTES <<'EOF' || true
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Redesigned Mobile Remote Studio**: Clear 1-2-3 setup guide (Sign in on Mac/PC → Scan QR or open URL with same account → Toggle projects to sync) with concise copy and zero redundant paragraphs.
-- **Interactive Animated Phone Preview**: Live titanium phone mockup cycling across 3 Octo Mobile scenes (Project Overview, Chat Control with Core receipt pill, and Done/Plan progress with pulsing workflow connector).
-- **Original Digital-Ocean Ambient Canvas**: Subtle drifting micro-dot matrix and minimalist telemetry glyphs in restrained Morandi sage and silver (supports both dark and light themes and respects `prefers-reduced-motion`).
+- **Unified Graphite Background on Mobile Remote**: Matches Octo's exact `#1f1f1f` dark and `#fafafa` light workspace canvas so switching to the Mobile Remote tab has zero color seam or jump.
+- **Discrete Stepped Code-Execution Matrix**: Replaced the smooth floating ambient glyphs with a crisp integer-snapped monospace grid that advances in staggered discrete ticks, with bright typing heads, fading vertical trails, occasional in-place mutations, and subtle Morandi sage accents (full `prefers-reduced-motion` support and theme-switch reactivity).
+- **Refined Mobile Studio Surfaces**: Neutral graphite cards, phone bezel, screen, and crisp hero typography legibility across both dark and light themes.
 
 #### Downloads
 - **macOS (Apple Silicon)**: `Octo-$VERSION-macos-arm64.dmg` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

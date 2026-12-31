@@ -1670,8 +1670,33 @@ function startMobileAmbient(canvas){
   if(!canvas||!canvas.getContext)return ()=>{};
   const ctx=canvas.getContext("2d");if(!ctx)return ()=>{};
   const reduce=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-  const glyphs=["·","○","◇","↗","✓","01","10","∶","—","+","::"];
-  let w=0,h=0,dpr=1,cols=[],raf=0,timer=0,alive=true,lastDraw=0;
+  const alphabet="0123456789abcdef{}[]()<>+-=/:;_|#$*%&~^";
+  const cellW=20,cellH=19;
+  const randInt=n=>Math.floor(Math.random()*n);
+  const randChar=()=>alphabet[randInt(alphabet.length)];
+  let w=0,h=0,dpr=1,colCount=0,rowCount=0,grid=[],streams=[],raf=0,alive=true,lastCheck=0,lastTheme="";
+  const makeStream=(c,now,initial)=>{
+    const trail=8+randInt(11);
+    const stepMs=90+randInt(125);
+    const activeStart=initial&&Math.random()<0.66;
+    const head=activeStart?randInt(Math.max(1,rowCount+trail))-Math.floor(trail/2):-1;
+    const pauseTicks=activeStart?0:(2+randInt(9));
+    return {
+      c,
+      head,
+      trail,
+      stepMs,
+      nextTick:now+randInt(stepMs),
+      pauseTicks,
+      accent:Math.random()<0.22,
+    };
+  };
+  const initGrid=(now)=>{
+    colCount=Math.max(1,Math.ceil(w/cellW));
+    rowCount=Math.max(1,Math.ceil(h/cellH));
+    grid=Array.from({length:colCount},()=>Array.from({length:rowCount},randChar));
+    streams=Array.from({length:colCount},(_,c)=>makeStream(c,now,true));
+  };
   const resize=()=>{
     const rect=canvas.getBoundingClientRect();
     dpr=Math.min(window.devicePixelRatio||1,2);
@@ -1680,65 +1705,102 @@ function startMobileAmbient(canvas){
     canvas.width=Math.floor(w*dpr);
     canvas.height=Math.floor(h*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    const step=52;
-    const count=Math.ceil(w/step);
-    cols=Array.from({length:count},(_,i)=>{
-      const seed=(i*9301+49297)%233280;
-      const r1=seed/233280;
-      const r2=((seed*17+13)%233280)/233280;
-      return {
-        x:i*step+step/2,
-        yOffset:r1*h,
-        speed:10+r2*14,
-        phase:r1*Math.PI*2,
-        chars:Array.from({length:Math.max(4,Math.ceil(h/72))},(__,j)=>glyphs[(i*7+j*11)%glyphs.length]),
-      };
-    });
+    initGrid(performance.now());
   };
-  const draw=(t)=>{
-    if(!alive)return;
-    const isLight=document.documentElement.dataset.theme==="light";
-    ctx.clearRect(0,0,w,h);
-    // Subtle precision dot matrix
-    const dotStep=26;
-    ctx.fillStyle=isLight?"rgba(60, 68, 64, 0.095)":"rgba(218, 224, 220, 0.08)";
-    for(let x=dotStep/2;x<w;x+=dotStep){
-      for(let y=dotStep/2;y<h;y+=dotStep){
-        ctx.fillRect(x,y,1.25,1.25);
+  const step=(now)=>{
+    let dirty=false;
+    for(const s of streams){
+      if(now<s.nextTick)continue;
+      dirty=true;
+      // Clamp nextTick so returning from a background tab never fast-forwards in a burst
+      s.nextTick=now-s.nextTick>s.stepMs*2?now+s.stepMs:s.nextTick+s.stepMs;
+      if(s.pauseTicks>0){
+        s.pauseTicks-=1;
+        if(s.pauseTicks===0){
+          s.head=0;
+          s.trail=7+randInt(11);
+          s.stepMs=95+randInt(126);
+          s.accent=Math.random()<0.22;
+          if(rowCount>0)grid[s.c][0]=randChar();
+        }
+        continue;
+      }
+      s.head+=1;
+      if(s.head>=0&&s.head<rowCount){
+        grid[s.c][s.head]=randChar();
+      }
+      // Occasional in-place glyph tick inside the active trail for live terminal feel
+      if(Math.random()<0.08&&s.trail>1){
+        const r=s.head-1-randInt(s.trail);
+        if(r>=0&&r<rowCount)grid[s.c][r]=randChar();
+      }
+      if(s.head-s.trail>rowCount){
+        s.pauseTicks=2+randInt(9);
       }
     }
-    // Sparse drifting minimalist telemetry glyphs (stronger toward edges, calm behind text)
-    ctx.font="500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+    return dirty;
+  };
+  const draw=()=>{
+    if(!alive)return;
+    const isLight=document.documentElement.dataset.theme==="light";
+    lastTheme=isLight?"light":"dark";
+    ctx.clearRect(0,0,w,h);
+    ctx.font="500 12.5px ui-monospace, SFMono-Regular, Menlo, Monaco, monospace";
     ctx.textAlign="center";
     ctx.textBaseline="middle";
-    const sec=t/1000;
-    const cx=w*0.42,cy=h*0.48,maxR=Math.hypot(w*0.58,h*0.55)||1;
-    for(const col of cols){
-      const spacing=70;
-      const totalH=col.chars.length*spacing;
-      const drift=(col.yOffset+sec*col.speed)%totalH;
-      for(let j=0;j<col.chars.length;j++){
-        const y=((j*spacing+drift)%totalH)-24;
-        const dist=Math.hypot(col.x-cx,y-cy)/maxR;
-        const edgeMask=Math.max(0.24,Math.min(1,dist*1.2));
-        const wave=0.58+0.42*Math.sin(sec*0.95+col.phase+j*0.85);
-        const alpha=edgeMask*wave*(isLight?0.24:0.32);
-        const isSage=(j+Math.floor(col.phase))%3===0;
-        ctx.fillStyle=isLight
-          ?(isSage?`rgba(84,116,100,${alpha})`:`rgba(90,98,108,${alpha*0.75})`)
-          :(isSage?`rgba(157,183,168,${alpha})`:`rgba(205,212,218,${alpha*0.7})`);
-        ctx.fillText(col.chars[j],col.x,y);
+    // Subtle sparse static code remnants for depth without cluttering the canvas
+    ctx.fillStyle=isLight?"rgba(60, 64, 68, 0.045)":"rgba(218, 224, 220, 0.055)";
+    for(let c=0;c<colCount;c++){
+      const x=c*cellW+cellW/2;
+      const col=grid[c];
+      for(let r=0;r<rowCount;r++){
+        if(((c*13+r*7)&7)===0){
+          ctx.fillText(col[r],x,r*cellH+cellH/2);
+        }
+      }
+    }
+    // Discrete cell-snapped stepped streams
+    for(const s of streams){
+      if(s.pauseTicks>0)continue;
+      const x=s.c*cellW+cellW/2;
+      const col=grid[s.c];
+      const top=Math.max(0,s.head-s.trail);
+      const bottom=Math.min(rowCount-1,s.head);
+      for(let r=top;r<=bottom;r++){
+        const d=s.head-r;
+        const y=r*cellH+cellH/2;
+        if(d===0){
+          ctx.fillStyle=isLight
+            ?(s.accent?"rgba(58, 96, 78, 0.42)":"rgba(42, 46, 50, 0.36)")
+            :(s.accent?"rgba(170, 204, 190, 0.62)":"rgba(238, 240, 238, 0.56)");
+        }else if(d===1){
+          ctx.fillStyle=isLight
+            ?(s.accent?"rgba(64, 100, 82, 0.28)":"rgba(48, 52, 56, 0.24)")
+            :(s.accent?"rgba(160, 192, 178, 0.42)":"rgba(218, 222, 220, 0.38)");
+        }else{
+          const fade=Math.pow(1-d/(s.trail+1),1.4);
+          const alpha=fade*(isLight?0.19:0.30);
+          ctx.fillStyle=isLight
+            ?(s.accent?`rgba(64, 100, 82, ${alpha})`:`rgba(56, 62, 66, ${alpha})`)
+            :(s.accent?`rgba(157, 183, 168, ${alpha})`:`rgba(206, 212, 210, ${alpha})`);
+        }
+        ctx.fillText(col[r],x,y);
       }
     }
   };
   resize();
-  draw(0);
-  const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(()=>{resize();draw(performance.now());}):null;
+  draw();
+  const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(()=>{resize();draw();}):null;
   ro?.observe(canvas);
   if(!reduce){
     const loop=(ts)=>{
       if(!alive)return;
-      if(ts-lastDraw>=33){lastDraw=ts;draw(ts);}
+      const curTheme=document.documentElement.dataset.theme==="light"?"light":"dark";
+      const themeChanged=curTheme!==lastTheme;
+      if(themeChanged||ts-lastCheck>=45){
+        lastCheck=ts;
+        if(step(ts)||themeChanged)draw();
+      }
       raf=requestAnimationFrame(loop);
     };
     raf=requestAnimationFrame(loop);
@@ -1746,7 +1808,6 @@ function startMobileAmbient(canvas){
   return ()=>{
     alive=false;
     if(raf)cancelAnimationFrame(raf);
-    if(timer)clearInterval(timer);
     ro?.disconnect();
   };
 }
