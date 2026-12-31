@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { trackedAgent } from "./invocations.mjs";
 import { catalog, classifyError, effortArgs } from "./agents.mjs";
 import {structuredPlanInstructions} from "./core-plan.mjs";
-import {normalizeWorkflow,normalizeOverview,checkedArtifacts,taskNode,actionableNodes,progress} from "./workflow.mjs";
+import {normalizeWorkflow,normalizeOverview,checkedArtifacts,taskNode,actionableNodes,mergeWorkflow,progress} from "./workflow.mjs";
 import {findHtmlEntry,previewImagePaths,compactPreview,pickHtmlDir} from "./web-preview.mjs";
 import {captureSnapshot} from "./snapshots.mjs";
 import {enabledSkillsForPrompt} from "./skills.mjs";
@@ -131,6 +131,7 @@ function markFinalMilestones(p, reason) {
 export function snapshot(p) {
   return {
     goal:p.goal,
+    chatStyle:p.chatStyle||{length:1,tone:1},
     requirements:p.instructions,
     pendingSteer:p.pendingUpdate||p.queued||[],
     confirmedRequirements:p.coreRequirements||[],
@@ -326,7 +327,11 @@ export async function superStep(e,p,s,signal) {
         if(o.decision==="done" && !(p.accepted||[]).some(x=>!x.recheck)) throw Object.assign(Error("未验收任何交付，不能结束"),{octoError:"core_validation"});
         if(o.decision==="accept"&&pending?.failed) throw Object.assign(Error("并行交付仍有失败分支，不能验收整批，请返工或等待"),{octoError:"core_validation"});
         if(o.workflow!==undefined){
-          try{candidateWf=normalizeWorkflow(o.workflow);nextWfChanged=true;}catch(error){wfNotice="Core 的新流程图校验未通过："+error.message+"。保留上次有效流程。";}
+          try{
+            const parsed=normalizeWorkflow(o.workflow);
+            candidateWf=p.workflow?mergeWorkflow(p.workflow,parsed):parsed;
+            nextWfChanged=true;
+          }catch(error){wfNotice="Core 的新流程图校验未通过："+error.message+"。保留上次有效流程。";}
         }
         if(o.decision==="task"){
           if(!clip(o.task,4000)&&!Array.isArray(o.tasks)) throw Object.assign(Error("未说明具体任务"),{octoError:"core_validation"});

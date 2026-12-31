@@ -37,6 +37,8 @@ export function fallbackFlow(project){
 }
 export function workflowMarkup(project){
  const en=project?.lang==='en',L=(zh,e)=>en?e:zh,agents=project?.agents||[];
+ const plain=Number(project.chatStyle?.tone)===1;
+ const plainTerm=s=>!plain?s:String(s||'').replace(/裁决关口|审核决策|决策关口/g,'检查确认').replace(/里程碑/g,'收尾').replace(/反方审阅/g,'挑毛病检查').replace(/审阅/g,'检查');
  const flow=project.workflow?.nodes?.length?project.workflow:fallbackFlow(project);
  if(!flow)return '<div class="flowEmpty">'+(project.state==='done'?L('项目已完成，没有待执行的计划。','Project complete. Nothing left to run.'):L('等待 Core 制定详细工作路线。启动项目后，流程图会直接显示在这里。','Waiting for Core to draft the route. Start the project and the flowchart will appear here.'))+'</div>';
  const scale=Math.min(1.55,Math.max(.75,Number(project.graphScale)||1)),layout=workflowLayout(flow,scale),{positions,width,height,contentWidth}=layout,history=project.workflowProgress||[];
@@ -75,13 +77,14 @@ export function workflowMarkup(project){
  const soleHelper=configured?.helpers?.length===1?configured.helpers[0]:null;
  const nodes=[...positions.values()].map(({x,y,w,h,n})=>{
   const {last,accepted,reworks}=state(n.id),status=last?.state||'planned';
-  const kindTag=n.kind==='task'?'Dispatcher → '+n.role:n.kind==='decision'?L('Core 审核决策','Core review'):L('里程碑 · ','Milestone · ')+n.role;
+  const rolePlain=plainTerm(n.role);
+  const kindTag=n.kind==='task'?(plain?'分工派人 → ':'Dispatcher → ')+rolePlain:n.kind==='decision'?(plain?'负责人检查确认':L('Core 审核决策','Core review')):(plain?'收尾 · ':L('里程碑 · ','Milestone · '))+rolePlain;
   const round=n.maxRuns>1?' · '+accepted+'/'+n.maxRuns+rounds(n.maxRuns):'';
   const reworkBadge=reworks?'<span class="flowRework">'+L('返工 ','Rework ')+reworks+'</span>':'';
   let execText='';
   let execTitle='';
   if(n.kind==='decision'){
-   execText=configured?.core?.agent?('Core · '+formatExecutor(configured.core.agent,configured.core.model,agents,en)):L('Core 负责人审核','Core review');
+   execText=configured?.core?.agent?('Core · '+formatExecutor(configured.core.agent,configured.core.model,agents,en)):(plain?'负责人检查确认':L('Core 负责人审核','Core review'));
    execTitle=execText;
   }else if(last?.agent){
    execText=formatExecutor(last.agent,last.model,agents,en);
@@ -91,13 +94,13 @@ export function workflowMarkup(project){
    execTitle=execText;
   }
   const execHtml=execText?'<div class="flowExecutor'+(last?.agent?' isObserved':'')+'" title="'+flowEsc(execTitle)+'">'+flowEsc(execText)+'</div>':'';
-  return '<div class="flowCard kind-'+flowEsc(n.kind)+' '+flowEsc(status)+'" data-flow-node="'+flowEsc(n.id)+'" role="button" tabindex="0" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px"><small>'+flowEsc(kindTag)+'</small><strong title="'+flowEsc(n.title)+'">'+flowEsc(n.title)+'</strong>'+execHtml+'<div class="flowCardBottom"><i></i><span>'+flowEsc(stateLabels[status]||stateLabels.planned)+round+'</span>'+reworkBadge+'</div></div>';
+  return '<div class="flowCard kind-'+flowEsc(n.kind)+' '+flowEsc(status)+'" data-flow-node="'+flowEsc(n.id)+'" role="button" tabindex="0" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px"><small>'+flowEsc(kindTag)+'</small><strong title="'+flowEsc(plainTerm(n.title))+'">'+flowEsc(plainTerm(n.title))+'</strong>'+execHtml+'<div class="flowCardBottom"><i></i><span>'+flowEsc(stateLabels[status]||stateLabels.planned)+round+'</span>'+reworkBadge+'</div></div>';
  }).join('');
  const details=flow.nodes.map(n=>{
   const {rows,last,accepted,reworks}=state(n.id),out=flow.edges.filter(e=>e.from===n.id);
   const status=last?.state||'planned';
   const timeline=rows.slice(-8).map(r=>'<li><span>'+flowEsc(stateLabels[r.state]||r.state)+'</span>'+(r.agent?' · '+flowEsc(formatExecutor(r.agent,r.model,agents,en)):'')+(r.reason?' · '+flowEsc(r.reason):'')+'</li>').join('');
-  return '<details class="flowDetail" data-flow-detail="'+flowEsc(n.id)+'"><summary><b>'+flowEsc(n.title)+'</b><small>'+flowEsc(n.role)+(last?.agent?' · '+flowEsc(formatExecutor(last.agent,last.model,agents,en)):'')+' · '+flowEsc(stateLabels[status]||stateLabels.planned)+(n.maxRuns>1?' · '+accepted+'/'+n.maxRuns+' '+rounds(n.maxRuns).trim():'')+(reworks?L(' · 返工 '+reworks+' 次',' · reworked '+reworks+'×'):'')+'</small></summary>'+(n.purpose?'<p><b>'+L('工作与交付：','Work & deliverable: ')+'</b>'+flowEsc(n.purpose)+'</p>':'')+(n.criteria?'<p><b>'+L('验收条件：','Acceptance criteria: ')+'</b>'+flowEsc(n.criteria)+'</p>':'')+(last?.agent?'<p><b>'+L('实际执行帮手：','Assigned helper: ')+'</b>'+flowEsc(formatExecutor(last.agent,last.model,agents,en)+(last.model?(last.modelReported?L('（已报告）',' (reported)'):L('（配置/请求）',' (configured)')):L('（未报告具体模型）',' (model not reported)')))+'</p>':'')+(last?.reason?'<p><b>'+L('最近状态说明：','Latest note: ')+'</b>'+flowEsc(last.reason)+'</p>':'')+(timeline?'<div class="flowTimeline"><b>'+L('执行与返工轨迹','Run & rework history')+'</b><ul>'+timeline+'</ul></div>':'')+out.map(e=>'<p class="flowTransition">'+flowEsc(e.kind==='loop'?L('↶ 循环（最多 '+e.maxRounds+' 轮）','↶ Loop (up to '+e.maxRounds+' rounds)'):e.kind==='branch'?L('↳ 分支','↳ Branch'):'→')+' '+flowEsc(flow.nodes.find(x=>x.id===e.to)?.title||e.to)+(e.label?' · '+flowEsc(e.label):'')+'</p>').join('')+'</details>';
+  return '<details class="flowDetail" data-flow-detail="'+flowEsc(n.id)+'"><summary><b>'+flowEsc(plainTerm(n.title))+'</b><small>'+flowEsc(plainTerm(n.role))+(last?.agent?' · '+flowEsc(formatExecutor(last.agent,last.model,agents,en)):'')+' · '+flowEsc(stateLabels[status]||stateLabels.planned)+(n.maxRuns>1?' · '+accepted+'/'+n.maxRuns+' '+rounds(n.maxRuns).trim():'')+(reworks?L(' · 返工 '+reworks+' 次',' · reworked '+reworks+'×'):'')+'</small></summary>'+(n.purpose?'<p><b>'+L('工作与交付：','Work & deliverable: ')+'</b>'+flowEsc(n.purpose)+'</p>':'')+(n.criteria?'<p><b>'+L('验收条件：','Acceptance criteria: ')+'</b>'+flowEsc(n.criteria)+'</p>':'')+(last?.agent?'<p><b>'+L('实际执行帮手：','Assigned helper: ')+'</b>'+flowEsc(formatExecutor(last.agent,last.model,agents,en)+(last.model?(last.modelReported?L('（已报告）',' (reported)'):L('（配置/请求）',' (configured)')):L('（未报告具体模型）',' (model not reported)')))+'</p>':'')+(last?.reason?'<p><b>'+L('最近状态说明：','Latest note: ')+'</b>'+flowEsc(last.reason)+'</p>':'')+(timeline?'<div class="flowTimeline"><b>'+L('执行与返工轨迹','Run & rework history')+'</b><ul>'+timeline+'</ul></div>':'')+out.map(e=>'<p class="flowTransition">'+flowEsc(e.kind==='loop'?L('↶ 循环（最多 '+e.maxRounds+' 轮）','↶ Loop (up to '+e.maxRounds+' rounds)'):e.kind==='branch'?L('↳ 分支','↳ Branch'):'→')+' '+flowEsc(plainTerm(flow.nodes.find(x=>x.id===e.to)?.title||e.to))+(e.label?' · '+flowEsc(plainTerm(e.label)):'')+'</p>').join('')+'</details>';
  }).join('');
  const legend='<div class="flowLegend"><span><i class="legLine next"></i>'+L('依赖','Depends on')+'</span><span><i class="legLine branch"></i>'+L('条件分支','Conditional')+'</span><span><i class="legLine loop"></i>'+L('限轮迭代','Bounded loop')+'</span><span class="muted">'+L('点击节点查看详情','Click a node for details')+'</span></div>';
  return (project.state==='done'?'<p class="muted">'+L('项目已经完成，以下为保留的执行路线及实际记录。','Project complete. The route and actual records are kept below.')+'</p>':'')+(project.workflowNotice?'<p class="donePending">'+flowEsc(project.workflowNotice)+'</p>':"") + (flow.legacy?'<p class="muted">'+L('旧版阶段记录，尚未生成结构化路线；下次 Core 规划时可升级。','Legacy stage record. Core will upgrade it to a structured route next time it plans.')+'</p>':'')+

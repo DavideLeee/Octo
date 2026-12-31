@@ -860,8 +860,8 @@ export function api(dir, options = {}) {
         if(typeof raw.description==="string")safePatch.description=raw.description.slice(0,160);
         if(raw.mode==="auto"||raw.mode==="step")safePatch.mode=raw.mode;
         if(raw.chatStyle&&typeof raw.chatStyle==="object"){
-          const len=Number(raw.chatStyle.length),dep=Number(raw.chatStyle.depth);
-          if([1,2,3].includes(len)&&[1,2,3].includes(dep))safePatch.chatStyle={length:len,depth:dep};
+          const len=Number(raw.chatStyle.length),tone=Number(raw.chatStyle.tone);
+          if([1,2,3].includes(len)&&[1,2,3].includes(tone))safePatch.chatStyle={length:len,tone};
         }
         if(Object.keys(safePatch).length)dispatch({action:"projectSettings",id,rev:p.rev,...safePatch},c);
         return;

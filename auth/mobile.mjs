@@ -339,7 +339,7 @@ function initDetailDraft(p){
     description:String(s.description||''),
     mode:s.mode==='step'?'step':'auto',
     length:[1,2,3].includes(Number(s.chatStyle?.length))?Number(s.chatStyle.length):1,
-    depth:[1,2,3].includes(Number(s.chatStyle?.depth))?Number(s.chatStyle.depth):1,
+    tone:[1,2,3].includes(Number(s.chatStyle?.tone))?Number(s.chatStyle.tone):1,
   };
   detailBase=JSON.stringify(detailDraft);
 }
@@ -463,7 +463,7 @@ function render(){
             ['简短','适中','详细'].map((lbl,i)=>'<button type="button" data-detail-set="length" data-val="'+(i+1)+'" class="'+(dd.length===i+1?'active':'')+'">'+lbl+'</button>').join('')+
           '</div></div>'+
           '<div class="groupRow stack"><span class="groupRowLabel">专业程度</span><div class="pillSeg cols3">'+
-            ['大白话','中等','专业'].map((lbl,i)=>'<button type="button" data-detail-set="depth" data-val="'+(i+1)+'" class="'+(dd.depth===i+1?'active':'')+'">'+lbl+'</button>').join('')+
+            ['大白话','中等','专业'].map((lbl,i)=>'<button type="button" data-detail-set="tone" data-val="'+(i+1)+'" class="'+(dd.tone===i+1?'active':'')+'">'+lbl+'</button>').join('')+
           '</div></div>'+
         '</div><p class="groupNote">修改后点右上角「保存」同步到电脑端；调整风格后会自动重写 Done 与 Plan。</p></div>'+
         '<div><span class="groupLabel">Agent 配置（电脑端）</span><div class="groupCard">'+
@@ -504,7 +504,7 @@ function render(){
     const project={remote:true,state:s.state,deliverables:s.deliverables,workflow:s.workflow,workflowProgress:s.workflowProgress,superPlan:s.plan,coreSummary:s.done?{text:s.done}:null,corePlanSummary:s.future?{text:s.future}:null};
     const content=tab==='done'
       ?doneMarkup(project)
-      :'<section class="digest"><h2>执行路线图</h2>'+(s.future?'<div class="digestLead"><p>'+esc(s.future)+'</p></div>':'')+workflowMarkup({workflow:s.workflow,workflowProgress:s.workflowProgress,superPlan:s.plan,state:s.state,graphScale:(pref().font||100)/100})+'</section><details data-fold="next"><summary>接下来待办</summary>'+planGlance(project)+'</details>'+(s.criteria?.length?'<details data-fold="criteria"><summary>验收标准 <small>'+s.criteria.length+'</small></summary><ol style="margin:8px 0 0;padding-left:20px;line-height:1.65">'+s.criteria.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ol></details>':'');
+      :'<section class="digest"><h2>执行路线图</h2>'+(s.future?'<div class="digestLead"><p>'+esc(s.future)+'</p></div>':'')+workflowMarkup({workflow:s.workflow,workflowProgress:s.workflowProgress,superPlan:s.plan,state:s.state,chatStyle:s.chatStyle,graphScale:(pref().font||100)/100})+'</section><details data-fold="next"><summary>接下来待办</summary>'+planGlance(project)+'</details>'+(s.criteria?.length?'<details data-fold="criteria"><summary>验收标准 <small>'+s.criteria.length+'</small></summary><ol style="margin:8px 0 0;padding-left:20px;line-height:1.65">'+s.criteria.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ol></details>':'');
     shell.innerHTML=header+'<article class="body">'+content+'</article>';
     return;
   }
@@ -639,7 +639,7 @@ document.addEventListener('click',async e=>{
     case 'saveDetails':{
       if(!detailDraft||!detailDirty())return;
       const p=projects.find(x=>x.id===current);
-      const patch={title:detailDraft.title.trim()||p?.title||'未命名项目',description:detailDraft.description,mode:detailDraft.mode,chatStyle:{length:detailDraft.length,depth:detailDraft.depth}};
+      const patch={title:detailDraft.title.trim()||p?.title||'未命名项目',description:detailDraft.description,mode:detailDraft.mode,chatStyle:{length:detailDraft.length,tone:detailDraft.tone}};
       await submit('settings',JSON.stringify(patch),'已保存并同步到电脑端');
       if(p?.snapshot){p.title=patch.title;p.snapshot.title=patch.title;p.snapshot.description=patch.description;p.snapshot.mode=patch.mode;p.snapshot.chatStyle=patch.chatStyle;}
       detailBase=JSON.stringify(detailDraft);updateSaveBtn();

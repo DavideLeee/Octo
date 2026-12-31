@@ -4,7 +4,7 @@ import {mkdtempSync,writeFileSync,rmSync,mkdirSync,symlinkSync,realpathSync,read
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {setTimeout as delay} from 'node:timers/promises';
-import {normalizeWorkflow,taskNode,checkedArtifacts,invalidateWorkflow} from '../src/workflow.mjs';
+import {normalizeWorkflow,taskNode,checkedArtifacts,invalidateWorkflow,mergeWorkflow} from '../src/workflow.mjs';
 import {deliverableView} from '../src/deliverables.mjs';
 import {workflowMarkup,workflowLayout} from '../web/workflow-view.js';
 import {doneMarkup} from '../web/deliverable-view.js';
@@ -322,4 +322,20 @@ test('v0.9.52: helper returning a non-string summary is rejected cleanly without
  assert.match(subRes.result,/帮手未交付/);
  assert.doesNotMatch(JSON.stringify(subRes),/\[object Object\]/);
  assert.equal(p.workflowProgress.at(-1).state,'failed');
+});
+
+test('v0.9.53: mergeWorkflow keeps completed stages and plain mode rewrites flowchart text',()=>{
+ const wf1=normalizeWorkflow({nodes:[node('a','研究员',1),node('b','评价工程师',1)],edges:[{from:'a',to:'b',kind:'next'}]});
+ const next=normalizeWorkflow({nodes:[node('c','编辑',1)],edges:[]});
+ const merged=mergeWorkflow(wf1,next);
+ assert.equal(merged.nodes.length,3);
+ assert.deepEqual(merged.nodes.map(n=>n.id).sort(),['a','b','c']);
+ assert.equal(merged.edges.length,1);
+ // plain-language flowchart when tone=1
+ const plainFlow={nodes:[{id:'d',kind:'decision',title:'裁决关口',role:'Core',purpose:'',criteria:''}],edges:[]};
+ const plainHtml=workflowMarkup({workflow:plainFlow,workflowProgress:[],chatStyle:{length:1,tone:1}});
+ assert.match(plainHtml,/检查确认/);
+ assert.doesNotMatch(plainHtml,/裁决关口/);
+ const proHtml=workflowMarkup({workflow:plainFlow,workflowProgress:[],chatStyle:{length:1,tone:3}});
+ assert.match(proHtml,/裁决关口/);
 });

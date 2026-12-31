@@ -70,7 +70,9 @@ read -r -d '' NOTES <<'EOF' || true
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Fixed `[object Object]` in Done Activity**: When a helper accidentally returned a non-string `summary` (a nested JSON object instead of text), Octo now rejects that delivery cleanly and dispatches a retry, instead of silently printing `[object Object]` into the Done view and activity log.
+- **Preserved Execution Roadmap**: When Core re-plans, Octo now merges the new plan into the existing flowchart instead of replacing it, so completed stages and their branches stay visible and the full execution route remains reviewable after the project finishes.
+- **Plain-Language Flowchart**: Workflow node titles, roles, and annotations follow the "专业程度" slider — at 大白话 (tone 1) they read as everyday Chinese (`检查确认`, `收尾整理`, `分工派人`) instead of `裁决关口` / `审核决策` / `Dispatcher`, and at 专业 (tone 3) they keep precise terminology.
+- **Fixed Mobile Report-Style Slider Field**: The mobile "专业程度" control now correctly syncs the `tone` field (matching desktop), instead of writing a stray unused field.
 
 #### Downloads
 - **macOS (Apple Silicon)**: `Octo-$VERSION-macos-arm64.dmg` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

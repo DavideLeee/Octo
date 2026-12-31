@@ -72,6 +72,20 @@ export function actionableNodes(p){
   return {id:n.id,title:n.title,kind:n.kind,role:n.role,doneRuns,maxRuns,remainingRuns:Math.max(0,maxRuns-doneRuns),blockedBy};
  });
 }
+// Keep the full execution route when Core re-plans: completed stages stay visible,
+// and new nodes/edges are appended instead of replacing the whole flowchart.
+export function mergeWorkflow(oldWf,nextWf){
+ if(!oldWf?.nodes?.length)return nextWf;
+ if(!nextWf?.nodes?.length)return oldWf;
+ const byId=new Map(oldWf.nodes.map(n=>[n.id,n]));
+ const nodes=[...oldWf.nodes];
+ for(const n of nextWf.nodes)if(!byId.has(n.id))nodes.push(n);
+ const seen=new Set(oldWf.edges.map(e=>e.from+'|'+e.to));
+ const edges=[...oldWf.edges];
+ for(const e of nextWf.edges){const k=e.from+'|'+e.to;if(!seen.has(k)){edges.push(e);seen.add(k);}}
+ try{return normalizeWorkflow({nodes,edges,summary:nextWf.summary||oldWf.summary});}
+ catch{return nextWf;}
+}
 export function progress(p,nodeId,data){
  if(!nodeId)return;
  (p.workflowProgress??=[]).push({nodeId,time:Date.now(),...data});
