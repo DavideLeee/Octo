@@ -293,7 +293,7 @@ test("server previewFile blocks symlink/traversal and linkPath/unlinkRef manage 
   }
 });
 
-test("mobile PWA worker and script bundle include offline cache and serialized helpers", () => {
+test("mobile PWA worker and script bundle include offline cache and serialized helpers", async () => {
   assert.ok(mobileWorker.includes("octo-mobile-v2"));
   assert.ok(mobileWorker.includes("'/mobile'"));
   assert.ok(mobileScript.includes("octo-mobile-cache-v1"));
@@ -302,4 +302,62 @@ test("mobile PWA worker and script bundle include offline cache and serialized h
   assert.ok(mobileScript.includes("renderDigestCard"));
   assert.ok(mobileScript.includes("执行路线图"));
   assert.ok(mobileScript.includes("notifyPref"));
+  assert.ok(mobileScript.includes("formatExecutor"));
+  assert.ok(mobileScript.includes("HARNESS_NAMES"));
+  assert.ok(mobileScript.includes("formatModelName"));
+  // Execute serialized workflowMarkup + doneMarkup in isolation to guarantee zero ReferenceError
+  const vm = await import("node:vm");
+  const helperEnd = mobileScript.indexOf("\nconst $=s=>document.querySelector(s)");
+  assert.ok(helperEnd > 100);
+  const helpersOnly = mobileScript.slice(0, helperEnd) + `
+    globalThis.__wf = workflowMarkup({
+      workflow:{nodes:[{id:'n1',title:'调研',role:'研究帮手',kind:'task'}],edges:[]},
+      workflowProgress:[{nodeId:'n1',state:'running',agent:'codex',model:'gpt-5',modelReported:true}],
+      state:'running',
+    });
+    globalThis.__dn = doneMarkup({
+      remote:true,state:'done',
+      coreSummary:{text:'一切顺利'},
+      deliverables:{primary:[],remaining:[],groups:[]},
+    });
+  `;
+  const ctx = {};
+  vm.runInNewContext(helpersOnly, ctx);
+  assert.match(ctx.__wf, /Codex · gpt-5/);
+  assert.match(ctx.__dn, /一切顺利/);
+});
+
+test("relay validates and accepts mobile settings command for project details", async (t) => {
+  const { createAuthService } = await import("../auth/service.mjs");
+  const s = createAuthService({ origin: "http://127.0.0.1:8787", secret: "settings-test-secret-1234567890123456", relayEnabled: true });
+  t.after(() => s.close());
+  const { DatabaseSync } = await import("node:sqlite");
+  // Exercise via desktop flow + relay HTTP endpoints
+  const sent = [];
+  const s2 = createAuthService({ origin: "http://127.0.0.1:8787", secret: "settings-test-secret-1234567890123456", relayEnabled: true, sendEmail: async m => sent.push(m) });
+  t.after(() => s2.close());
+  const postJson = (p, body, token) => s2.handle(new Request("http://127.0.0.1:8787" + p, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }, body: JSON.stringify(body) }));
+  const st = await (await postJson("/v1/desktop/start", {})).json();
+  const lr = await s2.handle(new Request(st.url));
+  const cookie = lr.headers.get("set-cookie").split(";")[0];
+  const csrf = (await lr.text()).match(/name="csrf" value="([^"]+)"/)[1];
+  const id = new URL(st.url).searchParams.get("session");
+  await s2.handle(new Request("http://127.0.0.1:8787/login/email", { method: "POST", headers: { origin: "http://127.0.0.1:8787", cookie, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ id, csrf, email: "m@example.test" }) }));
+  await s2.handle(new Request("http://127.0.0.1:8787/login/verify", { method: "POST", headers: { origin: "http://127.0.0.1:8787", cookie, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ id, csrf, code: sent[0].code }) }));
+  const { token } = await (await postJson("/v1/desktop/poll", { id: st.id, poll: st.poll })).json();
+  const dev = { device: "desk-device-1", secret: "d".repeat(40), name: "Mac" };
+  assert.equal((await postJson("/v1/relay/register", { ...dev, kind: "desktop" }, token)).status, 200);
+  const created = await postJson("/v1/relay/create", { ...dev, project: "proj-settings-1", snapshot: { title: "Demo", description: "Old desc", goal: "g", state: "paused", chat: [], plan: [], chatStyle: { length: 1, depth: 1 }, agentsSummary: { core: { agent: "codex", model: "gpt-5" }, subs: [] } } }, token);
+  assert.equal(created.status, 200);
+  const createdJson = await created.json();
+  assert.equal(createdJson.project.snapshot.description, "Old desc");
+  assert.equal(createdJson.project.snapshot.agentsSummary.core.agent, "codex");
+  // Malformed JSON rejected with 400
+  const bad = await postJson("/v1/relay/command", { ...dev, project: "proj-settings-1", command: "cmd-bad-json-1", action: "settings", text: "{bad" }, token);
+  assert.equal(bad.status, 400);
+  // Valid JSON accepted
+  const ok = await postJson("/v1/relay/command", { ...dev, project: "proj-settings-1", command: "cmd-ok-json-1", action: "settings", text: JSON.stringify({ title: "New Title", description: "New desc", mode: "step", chatStyle: { length: 2, depth: 3 } }) }, token);
+  assert.equal(ok.status, 200);
+  const polled = await (await postJson("/v1/relay/poll", { ...dev, project: "proj-settings-1" }, token)).json();
+  assert.equal(polled.commands[0].action, "settings");
 });

@@ -21,7 +21,10 @@ export function validateOrigin(value){
  return u.origin;
 }
 const brandMark='<svg class="mark" viewBox="0 0 64 64" width="36" height="36" fill="none" aria-hidden="true"><path d="M12 34V25C12 0 52 0 52 25V34Q52 42 59 41Q58 57 43 46Q43 50 48 54Q37 63 32 49Q27 63 16 54Q21 50 21 46Q6 57 5 41Q12 42 12 34Z" fill="currentColor"/><g class="eyes"><ellipse cx="25" cy="31" rx="3.1" ry="4.4"/><ellipse cx="39" cy="31" rx="3.1" ry="4.4"/></g></svg>';
-const css=`*{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f6f2;color:#292725;font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",system-ui,sans-serif;padding:24px}main{width:min(100%,420px);padding:34px 30px;background:#fffdfa;border:1px solid #dedbd5;border-radius:18px}.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;color:#292725}.brand span{font-weight:600;letter-spacing:-.02em;font-size:17px}.mark .eyes{fill:#fffdfa}h1{font:400 30px/1.2 Georgia,"Songti SC",serif;margin:0 0 12px;letter-spacing:-.03em}h2{font-size:16px;font-weight:600;margin:22px 0 8px}p{color:#6d6963;line-height:1.6;margin:0 0 12px}a{color:#3c5e4e;text-decoration:none;border-bottom:1px solid currentColor}label{display:block;margin:14px 0 6px;font-size:13px;color:#55514b}input:not([type=hidden]),button{width:100%;height:44px;border:1px solid #dcd9d3;border-radius:9px;background:transparent;color:inherit;padding:10px 12px;font:inherit}button{cursor:pointer;background:#2f2d2a;color:#faf9f6;border:0;margin-top:12px;font-weight:550}button.secondary{background:transparent;color:inherit;border:1px solid #d4d0c8}button:disabled{opacity:.48;cursor:not-allowed}small{color:#7a756e}code{display:inline-block;font-size:20px;letter-spacing:3px;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:7px;background:#f1efe9;color:#292725}hr{border:0;border-top:1px solid #e5e2dc;margin:22px 0}.error{color:#a63434}.note{font-size:13px;color:#7a756e}.links{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px;font-size:13px}@media(prefers-color-scheme:dark){body{background:#1b1a18;color:#ece9e4}main{background:#252422;border-color:#3d3b37}.brand{color:#ece9e4}.mark .eyes{fill:#252422}p,small,.note,label{color:#a7a39b}a{color:#9db7a8}code{background:#312f2c;color:#f3f0ea}input:not([type=hidden]),button.secondary{border-color:#4e4b46}button{background:#e6e2da;color:#22201d}button.secondary{color:#ece9e4}hr{border-color:#3d3b37}.error{color:#f49d9d}}`;
+const css=`*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{color-scheme:light dark;-webkit-font-smoothing:antialiased}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#fafafa;color:#1f1f1f;font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",system-ui,sans-serif;padding:20px}main{width:min(100%,410px);padding:32px 26px;background:#ffffff;border:1px solid #e4e5e8;border-radius:22px;box-shadow:0 8px 30px rgba(0,0,0,.04)}.brand{display:flex;align-items:center;gap:10px;margin-bottom:20px;color:#1f1f1f}.brand span{font-weight:620;letter-spacing:-.02em;font-size:17px}.mark .eyes{fill:#ffffff}.wxTip{margin:0 0 18px;padding:12px 14px;border-radius:14px;border:1px solid rgba(77,110,94,.28);background:rgba(77,110,94,.08);font-size:13px;line-height:1.55;color:#2f4a3d}.wxTip b{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;margin-bottom:4px;color:#22382e}.wxTipArrow{font-size:15px;opacity:.85}.infoTip{margin:0 0 14px;padding:10px 12px;border-radius:11px;border:1px solid rgba(77,110,94,.25);background:rgba(77,110,94,.07);font-size:13px;line-height:1.5;color:#355344}h1{font:620 26px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;margin:0 0 10px;letter-spacing:-.03em}h2{font-size:15.5px;font-weight:600;margin:22px 0 8px}p{color:#6e7178;line-height:1.6;margin:0 0 12px}a{color:#4d6e5e;text-decoration:none;border-bottom:1px solid currentColor}label{display:block;margin:14px 0 6px;font-size:13px;color:#4f5359}input:not([type=hidden]),button{width:100%;height:46px;border:1px solid #d9dbe0;border-radius:12px;background:transparent;color:inherit;padding:10px 14px;font:inherit;outline:none}input:not([type=hidden]):focus{border-color:#4d6e5e}button{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;background:#1f1f1f;color:#fafafa;border:0;margin-top:12px;font-weight:580}button.secondary{background:#f7f7f8;color:#1f1f1f;border:1px solid #dcdde2}button:disabled{opacity:.48;cursor:not-allowed}small{color:#787c84}code{display:inline-block;font-size:20px;letter-spacing:3px;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:8px;background:#f0f1f3;color:#1f1f1f}hr{border:0;border-top:1px solid #e4e5e8;margin:20px 0}.error{color:#c64343}.note{font-size:13px;color:#787c84}.links{display:flex;flex-wrap:wrap;gap:16px;margin-top:20px;font-size:13px}@media(prefers-color-scheme:dark){body{background:#1f1f1f;color:#ececec}main{background:#272727;border-color:#3a3a3a;box-shadow:0 12px 36px rgba(0,0,0,.35)}.brand{color:#ececec}.mark .eyes{fill:#272727}.wxTip{border-color:rgba(143,179,162,.35);background:rgba(143,179,162,.10);color:#d7e5de}.wxTip b{color:#edf5f1}.infoTip{border-color:rgba(143,179,162,.30);background:rgba(143,179,162,.09);color:#cde0d6}p,small,.note,label{color:#989898}a{color:#8fb3a2}code{background:#333333;color:#f0f0f0}input:not([type=hidden]){border-color:#444444;background:#202020}input:not([type=hidden]):focus{border-color:#8fb3a2}button{background:#ececec;color:#1f1f1f}button.secondary{background:#2f2f2f;color:#ececec;border-color:#444444}hr{border-color:#3a3a3a}.error{color:#f28b8b}}`;
+const googleMark='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+const wxBanner='<div class="wxTip"><b><span>建议在默认浏览器打开（Safari / Chrome）</span><span class="wxTipArrow">↗</span></b>微信内置浏览器无法读取手机已保存的 Google 账号。请点右上角「···」→「在默认浏览器打开」，即可一键登录 Google 并添加到主屏幕。</div>';
+const isWeChat=req=>/MicroMessenger/i.test(req.headers.get('user-agent')||'');
 export function createAuthService(opts={}){
  const origin=validateOrigin(opts.origin||'http://127.0.0.1:8787');
  const secret=String(opts.secret||'');
@@ -61,12 +64,14 @@ export function createAuthService(opts={}){
  const cookieHeader=(token,maxAge)=>'octo_mobile='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge+(origin.startsWith('https:')?'; Secure':'');
  const mobileSession=req=>{const token=mobileCookie(req);const s=token&&get('SELECT * FROM mobile_sessions WHERE token=? AND expires>?',hash(token),now());return s?{...s,raw:token}:null;};
  const redirect=(where,headers={})=>new Response(null,{status:303,headers:{Location:where,...headers}});
+ const browserCookie=key=>'octo_browser='+key+'; Path=/; HttpOnly; SameSite=Lax; Max-Age=600'+(origin.startsWith('https:')?'; Secure':'');
+ const newMobileFlow=()=>{const id=rnd(),key=rnd();db.exec('BEGIN IMMEDIATE');try{run('INSERT INTO flows(id,poll,pair,expires,browser) VALUES(?,?,?,?,?)',id,hash(rnd()),String(randomInt(100000,1000000)),now()+10*60000,hash(key));run('INSERT INTO mobile_flows VALUES(?)',id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}return {id,key,cookie:browserCookie(key)};};
  const finishPage=(f)=>{if(!mobileFlow(f.id))return completePage();const token=rnd();db.exec('BEGIN IMMEDIATE');try{run('UPDATE flows SET consumed=1 WHERE id=?',f.id);run('INSERT INTO mobile_sessions VALUES(?,?,?,?)',hash(token),f.account,rnd(),now()+30*86400000);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}return redirect('/mobile',{'Set-Cookie':cookieHeader(token,30*86400)});};
  const completePage=()=>doc('<h1>Signed in.</h1><p>登录已完成，可以关闭此页面并返回 Octo 桌面客户端。</p><p class="note">You can close this tab and return to Octo.</p>');
- const page=(f,key,error='')=>doc('<h1>Sign in to Octo</h1>'+(opts.dev?'<p class="error">Development mode · codes are written to the local test outbox; no email is sent.</p>':'')+(mobileFlow(f.id)?'<p>使用与 Mac 端相同的 Octo 账号登录手机远程工作台。</p>':'<p>请确认桌面端 Octo 显示的 6 位配对码一致：<code>'+escape(f.pair)+'</code></p>')+(error?'<p class="error">'+escape(error)+'</p>':'')+
+ const page=(f,key,error='',opts2={})=>doc((mobileFlow(f.id)&&opts2.wechat?wxBanner:'')+'<h1>Sign in to Octo</h1>'+(opts.dev?'<p class="error">Development mode · codes are written to the local test outbox; no email is sent.</p>':'')+(mobileFlow(f.id)&&opts2.switched?'<p class="infoTip">已切换到当前浏览器，请再点一次「Continue with Google」即可一键登录。</p>':'')+(mobileFlow(f.id)?'<p>使用与 Mac / PC 端相同的 Octo 账号登录手机远程工作台。</p>':'<p>请确认桌面端 Octo 显示的 6 位配对码一致：<code>'+escape(f.pair)+'</code></p>')+(error?'<p class="error">'+escape(error)+'</p>':'')+
    (f.email&&f.otp_exp>now()?'<form method="post" action="/login/verify">'+hidden(f,key)+'<p>验证码已发送至 <b>'+escape(f.email)+'</b>（5 分钟内有效）。</p><label for="code">8 位邮箱验证码 · Email code</label><input id="code" name="code" required maxlength="8" inputmode="numeric" autocomplete="one-time-code" placeholder="输入 8 位数字验证码"><button>验证并登录 · Verify and sign in</button></form><hr>':'')+
    (emailEnabled?'<form method="post" action="/login/email">'+hidden(f,key)+'<label for="email">'+(f.email&&f.otp_exp>now()?'更换邮箱或重新发送 · Email address':'邮箱验证码注册 / 登录 · Email address')+'</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" value="'+escape(f.email||'')+'"><button>获取验证码 · Continue with email</button></form>':'<p class="note">邮箱验证码服务暂未配置，请先使用 Google 账号登录。</p>')+
-   (googleEnabled?'<form method="post" action="/login/google">'+hidden(f,key)+'<button class="secondary">Continue with Google</button></form>':'<button class="secondary" disabled>Google · Not configured</button>')+
+   (googleEnabled?'<form method="post" action="/login/google">'+hidden(f,key)+'<button class="secondary">'+googleMark+'<span>Continue with Google</span></button></form>':'<button class="secondary" disabled>Google · Not configured</button>')+
    '<div class="links"><a href="https://octodesk.cn">octodesk.cn</a><a href="/privacy">隐私政策 · Privacy</a></div>');
  // Unify verified identities sharing the exact same verified email so Google & Email OTP share one account and invites resolve cleanly.
  const account=(provider,identity,email,name)=>{
@@ -121,7 +126,7 @@ export function createAuthService(opts={}){
    }else if(method==='GET'&&path==='/privacy'){
     result=doc('<h1>Octo privacy information</h1><p>Octo is a local-first project application. Signing in is optional for local projects.</p><h2>Account data</h2><p>When you sign in, the account service stores your verified email address, display name, provider and an account identifier. Verified Google and email sign-ins using the same verified email address link to the same Octo account. For Google sign-in, Octo requests only OpenID, email and basic profile information, and verifies the resulting identity. Octo does not request access to your Google Drive, Gmail, contacts or calendar.</p><h2>Shared projects</h2><p>When you enable cross-network collaboration, project titles, goals, chat history, plan and progress summaries, file names and descriptions, participant accounts, device names, and project commands are synchronized through the Octo account service. Local documents, file contents, model API keys, and local Agent sessions are not uploaded automatically by this collaboration service. Project chat may contain information you or an Agent choose to include, so do not share confidential material unless you have permission.</p><h2>Storage and access</h2><p>Connections use HTTPS. The relay is not end-to-end encrypted. Accepted project members can read shared project information, and the service operator can access server-side data. The account service stores session-token hashes and retains shared records on its server. Local Agents and model providers have their own data practices. Octo does not sell account data or use Google identity data for advertising.</p><h2>Control</h2><p>Sign out to revoke the current session. Project owners can remove members and disable sharing, and members can leave a project at any time; disabling sharing revokes access but does not automatically delete historical cloud records. To request account or cloud-data deletion, contact the project operator through the <a href="https://github.com/DavideLeee/Octo">Octo repository</a>. Do not post private account information or project contents in public issues.</p><div class="links"><a href="https://octodesk.cn">octodesk.cn</a><a href="/">Back to Octo</a></div>');
    }else if(method==='GET'&&path==='/mobile'){
-    result=new Response(mobilePage(!!mobileSession(req)),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
+    result=new Response(mobilePage(!!mobileSession(req),{wechat:isWeChat(req)}),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
    }else if(method==='GET'&&path==='/mobile/app.js'){
     result=new Response(mobileScript,{headers:{'Content-Type':'text/javascript; charset=utf-8'}});
    }else if(method==='GET'&&path==='/mobile/sw.js'){
@@ -161,12 +166,26 @@ export function createAuthService(opts={}){
    }else if(method==='GET'&&path==='/v1/me'){const s=authSession(req);result=json({account:publicAccount(s.account),expires:s.expires});}
    else if(method==='POST'&&path==='/v1/logout'){const s=authSession(req);run('DELETE FROM sessions WHERE token=?',s.token);result=json({signedOut:true});}
    else if(method==='GET'&&path==='/login'){
-    const f=flow(url.searchParams.get('session'));let key=cookie(req),headers={};
-    if(f.browser)browser(req,f);else {
-      key=rnd();run('UPDATE flows SET browser=? WHERE id=?',hash(key),f.id);
-      headers={'Set-Cookie':'octo_browser='+key+'; Path=/; HttpOnly; SameSite=Lax; Max-Age=600'+(origin.startsWith('https:')?'; Secure':'')};
+    const sessionId=url.searchParams.get('session');
+    if(!sessionId){result=redirect('/mobile');}
+    else{
+      const raw=get('SELECT * FROM flows WHERE id=?',String(sessionId));
+      const isMob=!!(raw&&mobileFlow(raw.id));
+      const curKey=cookie(req);
+      const mismatch=isMob&&(raw.expires<=now()||raw.consumed||!!(raw.browser&&(!curKey||!equal(hash(curKey),raw.browser))));
+      if(mismatch){
+        cleanup();limit('start:'+ip,60,600000);
+        const fresh=newMobileFlow();
+        result=redirect('/login?session='+fresh.id,{'Set-Cookie':fresh.cookie});
+      }else{
+        const f=flow(sessionId);let key=curKey,headers={};
+        if(f.browser)browser(req,f);else {
+          key=rnd();run('UPDATE flows SET browser=? WHERE id=?',hash(key),f.id);
+          headers={'Set-Cookie':browserCookie(key)};
+        }
+        result=f.account?finishPage(f):page(f,key,'',{wechat:isWeChat(req),switched:url.searchParams.get('switched')==='1'});for(const [k,v] of Object.entries(headers))result.headers.set(k,v);
+      }
     }
-    result=f.account?finishPage(f):page(f,key);for(const [k,v] of Object.entries(headers))result.headers.set(k,v);
    }else if(method==='POST'&&['/login/email','/login/verify','/login/google'].includes(path)){
     const data=await parse(req),f=flow(data.id),key=browser(req,f,data.csrf);
     if(f.account)throw bad('Already signed in',409);
@@ -179,11 +198,11 @@ export function createAuthService(opts={}){
      const code=String(randomInt(10000000,100000000));
      run('UPDATE flows SET email=?,otp=?,otp_exp=?,attempts=0,sent=? WHERE id=?',email,otpHash(f.id,email,code),now()+5*60000,now(),f.id);
      try{await opts.sendEmail({email,code});}catch{run('UPDATE flows SET otp=NULL,otp_exp=0 WHERE id=?',f.id);throw bad('Email could not be sent. Please try again later.',502);}
-     result=page(flow(f.id),key);
+     result=page(flow(f.id),key,'',{wechat:isWeChat(req)});
     }else if(path==='/login/verify'){
      if(!f.otp||f.otp_exp<=now()||f.attempts>=5)throw bad('Code expired. Request a new code.',410);
      run('UPDATE flows SET attempts=attempts+1 WHERE id=?',f.id);
-     if(!equal(otpHash(f.id,f.email,String(data.code||'').trim()),f.otp))result=page(flow(f.id),key,'Incorrect code. Try again.');
+     if(!equal(otpHash(f.id,f.email,String(data.code||'').trim()),f.otp))result=page(flow(f.id),key,'Incorrect code. Try again.',{wechat:isWeChat(req)});
      else {finish(f.id,account('email','email:'+f.email,f.email,cleanName('',f.email)));result=finishPage(flow(f.id));}
     }else{
      if(!googleEnabled)throw bad('Google sign-in is not configured',503);
@@ -194,12 +213,24 @@ export function createAuthService(opts={}){
    }else if(method==='GET'&&path==='/oauth/google/callback'){
     if(!googleEnabled)throw bad('Google sign-in is not configured',503);
     const state=url.searchParams.get('state'),f=state&&get('SELECT * FROM flows WHERE state=?',hash(state));if(!f)throw bad('Invalid Google authorization state',403);
+    const isMob=mobileFlow(f.id);
+    if(isMob){
+      const curKey=cookie(req);
+      if(!curKey||!equal(hash(curKey),f.browser)){
+        run('UPDATE flows SET state=NULL,verifier=NULL,nonce=NULL WHERE id=?',f.id);
+        cleanup();limit('start:'+ip,60,600000);
+        const fresh=newMobileFlow();
+        result=redirect('/login?session='+fresh.id+'&switched=1',{'Set-Cookie':fresh.cookie});
+      }
+    }
+    if(!result){
     flow(f.id);browser(req,f);run('UPDATE flows SET state=NULL,verifier=NULL,nonce=NULL WHERE id=?',f.id);
     if(url.searchParams.has('error')||!url.searchParams.get('code'))throw bad('Google authorization was cancelled',400);
     const r=await fetcher('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:url.searchParams.get('code'),client_id:opts.googleClientId,client_secret:opts.googleClientSecret,redirect_uri:callback,grant_type:'authorization_code',code_verifier:f.verifier}),signal:AbortSignal.timeout(8000),redirect:'error'});
     if(!r.ok)throw bad('Google token exchange failed',502);
     const c=await verifyGoogle((await r.json()).id_token,f.nonce);
     finish(f.id,account('google','google:'+c.sub,c.email.toLowerCase(),cleanName(c.name,c.email)));result=finishPage(flow(f.id));
+    }
    }else result=web?doc('<h1>Octo</h1><p>Start sign-in from your desktop app.</p>',404):json({error:'Not found'},404);
   }catch(e){const message=e.status?e.message:'Account service temporarily unavailable';result=web?doc('<h1>Sign-in unavailable</h1><p class="error">'+escape(message)+'</p><p>Return to Octo and try again.</p>',e.status||500):json({error:message},e.status||500);}
   result.headers.set('Cache-Control','no-store');result.headers.set('Referrer-Policy','same-origin');result.headers.set('X-Content-Type-Options','nosniff');if(origin.startsWith('https:'))result.headers.set('Strict-Transport-Security','max-age=31536000');

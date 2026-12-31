@@ -852,6 +852,20 @@ export function api(dir, options = {}) {
       }
       const p=engine.items.get(id);if(!p)throw Error("找不到本机项目");
       if(c.action==="chat"){dispatch({action:"chat",id,rev:p.rev,text:c.text,ask:true},c);return;}
+      if(c.action==="settings"){
+        let raw;try{raw=JSON.parse(String(c.text||""));}catch{throw Error("无效的项目设置数据");}
+        if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("无效的项目设置数据");
+        const safePatch={};
+        if(typeof raw.title==="string"){const t=raw.title.trim().slice(0,60);if(t)safePatch.title=t;}
+        if(typeof raw.description==="string")safePatch.description=raw.description.slice(0,160);
+        if(raw.mode==="auto"||raw.mode==="step")safePatch.mode=raw.mode;
+        if(raw.chatStyle&&typeof raw.chatStyle==="object"){
+          const len=Number(raw.chatStyle.length),dep=Number(raw.chatStyle.depth);
+          if([1,2,3].includes(len)&&[1,2,3].includes(dep))safePatch.chatStyle={length:len,depth:dep};
+        }
+        if(Object.keys(safePatch).length)dispatch({action:"projectSettings",id,rev:p.rev,...safePatch},c);
+        return;
+      }
       const allowed=["start","pause","restart","steer","end","resume"];if(!allowed.includes(c.action))throw Error("不支持的远程指令");
       if(c.action==="start"&&p.state==="draft"&&c.text?.trim())engine.message(p,"成员 "+c.name,c.text,false,null,null,c.account);
       dispatch({action:c.action,id,rev:p.rev,text:c.text},c);

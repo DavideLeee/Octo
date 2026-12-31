@@ -6,7 +6,7 @@ const err=(message,status=400)=>Object.assign(Error(message),{status});
 const check=(v,m,s)=>{if(!v)throw err(m,s);};
 const txt=(v,n=4000)=>String(v??'').slice(0,n);
 const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{10,100}$/.test(v);
-const commands=new Set(['chat','start','pause','restart','steer','end','resume']);
+const commands=new Set(['chat','start','pause','restart','steer','end','resume','settings']);
 export function relayRoutes(db,{now=Date.now,enabled=false}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS relay_devices(id TEXT PRIMARY KEY,account TEXT NOT NULL,secret TEXT NOT NULL,name TEXT NOT NULL,seen INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS relay_projects(id TEXT PRIMARY KEY,owner TEXT NOT NULL,host TEXT NOT NULL,title TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,snapshot TEXT NOT NULL,version INTEGER NOT NULL DEFAULT 0,updated INTEGER NOT NULL,target TEXT);
@@ -36,7 +36,10 @@ export function relayRoutes(db,{now=Date.now,enabled=false}={}){
   // Server independently whitelists fields; no raw engine object, paths/configuration or credentials.
   let workflow=null;try{if(v.workflow)workflow=normalizeWorkflow(v.workflow);}catch{}
   const workflowProgress=Array.isArray(v.workflowProgress)?v.workflowProgress.slice(-100).map(x=>({nodeId:txt(x?.nodeId,48),state:txt(x?.state,24),time:Number(x?.time)||0,role:txt(x?.role,60),agent:txt(x?.agent,40),model:txt(x?.model,150),modelReported:!!x?.modelReported,reason:txt(x?.reason,400)})):[];
-  return {workflow,workflowProgress,deliverables:sharedDeliverables(v.deliverables),title:txt(v.title,60),goal:txt(v.goal),state:['draft','running','queued','pausing','paused','waiting','done','error','ended'].includes(v.state)?v.state:'paused',
+  const roleBrief=r=>r?.agent?{agent:txt(r.agent,40),model:txt(r.model||'',120)}:null;
+  const agentsSummary=v.agentsSummary&&typeof v.agentsSummary==='object'?{core:roleBrief(v.agentsSummary.core),dispatcher:roleBrief(v.agentsSummary.dispatcher),chat:roleBrief(v.agentsSummary.chat),subs:Array.isArray(v.agentsSummary.subs)?v.agentsSummary.subs.filter(x=>x?.agent).slice(0,12).map(roleBrief):[]}:null;
+  const chatStyle={length:[1,2,3].includes(Number(v.chatStyle?.length))?Number(v.chatStyle.length):1,depth:[1,2,3].includes(Number(v.chatStyle?.depth))?Number(v.chatStyle.depth):1};
+  return {workflow,workflowProgress,deliverables:sharedDeliverables(v.deliverables),title:txt(v.title,60),description:txt(v.description,160),goal:txt(v.goal),state:['draft','running','queued','pausing','paused','waiting','done','error','ended'].includes(v.state)?v.state:'paused',chatStyle,agentsSummary,
    chat:v.chat.map(message),
    plan:v.plan.map(x=>txt(x,500)),done:txt(v.done,4000),future:txt(v.future,4000),requirements:(Array.isArray(v.requirements)?v.requirements:[]).slice(-30).map(x=>txt(x,500)),criteria:(Array.isArray(v.criteria)?v.criteria:[]).slice(0,20).map(x=>txt(x,300)),calls:Math.max(0,Number(v.calls)||0),limit:Math.max(0,Number(v.limit)||0),deadline:Math.max(0,Number(v.deadline)||0),mode:v.mode==='step'?'step':'auto',lastEvent:txt(v.lastEvent,300),chatting:!!v.chatting,rev:Number(v.rev)||0};
  };
@@ -110,6 +113,7 @@ export function relayRoutes(db,{now=Date.now,enabled=false}={}){
    const old=get('SELECT * FROM relay_commands WHERE id=?',data.command);if(old){check(old.project===p.id&&old.sender===account,'Invalid command ID',403);return {queued:true,id:old.id,status:old.status};}
    check(all("SELECT id FROM relay_commands WHERE project=? AND status IN ('pending','claimed')",p.id).length<100,'Host queue full',429);
    const text=txt(data.text);if(['chat','steer'].includes(data.action))check(text.trim(),'Message required');
+   if(data.action==='settings'){check(text.length<=1000,'Settings payload too large');let parsed;try{parsed=JSON.parse(text);}catch{throw err('Invalid settings JSON');}check(parsed&&typeof parsed==='object'&&!Array.isArray(parsed),'Invalid settings payload');}
    run("INSERT INTO relay_commands VALUES(?,?,?,?,?,'pending',?,NULL,NULL)",data.command,p.id,account,data.action,text,now());return {queued:true,id:data.command,status:'pending'};
   }
   if(path==='/v1/relay/poll'){

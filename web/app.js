@@ -1893,7 +1893,7 @@ async function mobilePageView(){
                 '<div class="mobileStep2Body">'+
                   '<div class="mobileUrlRow"><input id="mobileUrl" readonly data-user-text value="'+esc(url)+'" aria-label="手机网址"></div>'+
                   '<div class="mobileStep2Btns">'+btn("copyMobile","复制网址")+btn("openMobile","浏览器打开","primary")+'</div>'+
-                  '<p class="mobileStepHint">'+(local?'当前为本机测试地址，正式使用需 HTTPS 网址。':'扫码或用手机浏览器打开；点「添加到主屏幕」可当 App 用。')+'</p>'+
+                  '<p class="mobileStepHint">'+(local?'当前为本机测试地址，正式使用需 HTTPS 网址。':'推荐用手机相机扫码直达浏览器；微信扫码请点右上角在浏览器打开。')+'</p>'+
                 '</div>'+
               '</div>':
               '<div class="mobileStepAction"><span class="mobileStepHint">尚未配置账户服务地址</span>'+btn("accountConfigDialog","配置账户服务","primary")+'</div>')+

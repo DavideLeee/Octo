@@ -216,3 +216,62 @@ test('SMTP client delivers OTP email cleanly over mock SMTP server',async t=>{
  assert.match(received.data,/12345678/);
  assert.match(received.data,/\.\.dot-line/);
 });
+
+test('WeChat mobile login handoff recovers cleanly in Safari/Chrome while desktop stays strictly browser-bound',async t=>{
+ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const key={...publicKey.export({format:'jwk'}),kid:'wx-key',alg:'RS256'};
+ let nonce='';
+ const s=createAuthService({origin,secret,googleClientId:'client-test',googleClientSecret:'secret-test',relayEnabled:true,
+  fetch:async(url)=>{
+   if(url.includes('/token')){
+    const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+    const h=enc({alg:'RS256',kid:key.kid}),p=enc({iss:'https://accounts.google.com',aud:'client-test',exp:Math.floor(Date.now()/1000)+600,nonce,sub:'wx-sub',email:'wx@example.test',email_verified:true,name:'WX User'});
+    return Response.json({id_token:h+'.'+p+'.'+sign('RSA-SHA256',Buffer.from(h+'.'+p),privateKey).toString('base64url')});
+   }
+   return Response.json({keys:[key]});
+  }});t.after(()=>s.close());
+ // WeChat UA sees browser-switch banner on /mobile and /login
+ const wxUa='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) MicroMessenger/8.0.50';
+ const wxMobile=await s.handle(new Request(origin+'/mobile',{headers:{'user-agent':wxUa}}));
+ assert.match(await wxMobile.text(),/建议在默认浏览器打开/);
+ const startMob=await s.handle(new Request(origin+'/mobile/start',{method:'POST',headers:{origin,'user-agent':wxUa}}));
+ const loc1=startMob.headers.get('location');
+ const wxLogin=await s.handle(new Request(origin+loc1,{headers:{'user-agent':wxUa}}));
+ assert.equal(wxLogin.status,200);
+ const wxHtml=await wxLogin.text();
+ assert.match(wxHtml,/建议在默认浏览器打开/);
+ const wxCookie=wxLogin.headers.get('set-cookie').split(';')[0];
+ const wxCsrf=wxHtml.match(/name="csrf" value="([^"]+)"/)[1];
+ const id1=new URL(origin+loc1).searchParams.get('session');
+ // Second browser (Safari/Chrome) opens the SAME /login?session=id1 with NO cookie -> 303 fresh mobile session (not 403!)
+ const safariHandoff=await s.handle(new Request(origin+loc1));
+ assert.equal(safariHandoff.status,303);
+ const loc2=safariHandoff.headers.get('location');
+ assert.match(loc2,/^\/login\?session=/);
+ assert.notEqual(loc2,loc1);
+ const safariCookie=safariHandoff.headers.get('set-cookie').split(';')[0];
+ const safariLogin=await s.handle(new Request(origin+loc2,{headers:{cookie:safariCookie}}));
+ assert.equal(safariLogin.status,200);
+ const safariHtml=await safariLogin.text();
+ assert.doesNotMatch(safariHtml,/建议在默认浏览器打开/);
+ const safariCsrf=safariHtml.match(/name="csrf" value="([^"]+)"/)[1];
+ const id2=new URL(origin+loc2).searchParams.get('session');
+ // Complete Google sign-in in Safari cleanly
+ const goSafari=await form(s,'/login/google',{cookie:safariCookie,csrf:safariCsrf},{id:id2});
+ const uSafari=new URL(goSafari.headers.get('location'));nonce=uSafari.searchParams.get('nonce');
+ const cbSafari=await s.handle(new Request(origin+'/oauth/google/callback?code=ok&state='+uSafari.searchParams.get('state'),{headers:{cookie:safariCookie}}));
+ assert.equal(cbSafari.status,303);assert.equal(cbSafari.headers.get('location'),'/mobile');
+ // Mobile OAuth callback landing in a DIFFERENT browser redirects to switched=1 instead of 403
+ const goWx=await form(s,'/login/google',{cookie:wxCookie,csrf:wxCsrf},{id:id1});
+ const uWx=new URL(goWx.headers.get('location'));
+ const cbSwitched=await s.handle(new Request(origin+'/oauth/google/callback?code=ok&state='+uWx.searchParams.get('state')));
+ assert.equal(cbSwitched.status,303);
+ assert.match(cbSwitched.headers.get('location'),/&switched=1$/);
+ const switchedCookie=cbSwitched.headers.get('set-cookie').split(';')[0];
+ const switchedPage=await s.handle(new Request(origin+cbSwitched.headers.get('location'),{headers:{cookie:switchedCookie}}));
+ assert.match(await switchedPage.text(),/已切换到当前浏览器/);
+ // Desktop pairing flow MUST still reject cross-browser access strictly with 403
+ const deskStart=await(await json(s,'/v1/desktop/start',{})).json();
+ await browser(s,deskStart);
+ assert.equal((await s.handle(new Request(deskStart.url))).status,403);
+});

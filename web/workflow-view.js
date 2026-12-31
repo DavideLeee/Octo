@@ -1,14 +1,14 @@
 // Display graph geometry independent of the rendering engine. No model-generated HTML.
 export const flowEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const HARNESS_NAMES={codex:'Codex',workbuddy:'WorkBuddy',gemini:'Gemini',claude:'Claude Code',opencode:'OpenCode',dsh:'DeepSeek Harness'};
-function formatModelName(agentId,modelId,agents,en){
+export const HARNESS_NAMES={codex:'Codex',workbuddy:'WorkBuddy',gemini:'Gemini',claude:'Claude Code',opencode:'OpenCode',dsh:'DeepSeek Harness'};
+export function formatModelName(agentId,modelId,agents,en){
  if(!modelId)return en?'Default model':'默认模型';
  const entry=Array.isArray(agents)?agents.find(a=>a.id===agentId):null;
  const named=entry?.modelNames?.[modelId];
  if(named)return named;
  return String(modelId).replace(/^custom-local:/,'');
 }
-function formatExecutor(agentId,modelId,agents,en){
+export function formatExecutor(agentId,modelId,agents,en){
  if(!agentId)return '';
  const hName=(Array.isArray(agents)?agents.find(a=>a.id===agentId)?.name:null)||HARNESS_NAMES[agentId]||agentId;
  const mName=formatModelName(agentId,modelId,agents,en);
