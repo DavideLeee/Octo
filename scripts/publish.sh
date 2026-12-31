@@ -70,9 +70,7 @@ read -r -d '' NOTES <<'EOF' || true
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Clean, Discoverable Output Folders**: All helper delivery and dispatcher scratch directories now live under a single hidden `.octo-work/` folder instead of scattering `交付-*` / `调度-*` folders across the project root.
-- **Canonical `成果/` (Results) Folder**: Every Core-accepted primary deliverable is automatically staged into a top-level `成果/` folder with a human-readable `成果/README.md` manifest listing the current conclusion and each accepted result with its relative path, so the key output is the first thing you see.
-- **Smarter Workspace Instructions for Core**: Final consolidation/handoff tasks now write formal numbered deliverables and the handoff document directly into `成果/`, while raw downloads and intermediate drafts stay inside `.octo-work/`.
+- **Fixed `[object Object]` in Done Activity**: When a helper accidentally returned a non-string `summary` (a nested JSON object instead of text), Octo now rejects that delivery cleanly and dispatches a retry, instead of silently printing `[object Object]` into the Done view and activity log.
 
 #### Downloads
 - **macOS (Apple Silicon)**: `Octo-$VERSION-macos-arm64.dmg` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

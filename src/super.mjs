@@ -486,7 +486,7 @@ export async function superStep(e,p,s,signal) {
         result.agent=h.agent;result.model=h.model;progress(p,task.nodeId,{state:"running",role:task.role,agent:h.agent,model:h.model});
         const batchSkills = e?.dir ? enabledSkillsForPrompt(e.dir, p.skillIds || []).mounted : [];
         const cwd=folder(p,"交付");let identity;const subImages=previewImagePaths(p.webPreview,2);const report=await callJson(e,p,"sub",h,"你是一次性临时帮手，承担指定业务角色。只写当前独立交付目录；其他项目目录与 linkedReferences 中的外部参考资料均只读，严禁修改原位置文件，不调用其他 Agent。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。返回 JSON {summary:实际成果、证据和不足}。",{task,brief:chosen.brief,feedback:prior?.feedback,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.name?f.path:f),...(p.sources||[]).map(f=>join(p.workspace.root,f.name))],linkedReferences:(p.linkedRefs||[]).map(x=>({name:x.name,path:x.path,kind:x.kind})),...(batchSkills.length?{projectSkills:batchSkills}:{})},signal,cwd,false,row=>identity=row,subImages);
-        result.summary=clip(report.summary,2400);if(!result.summary)throw invalidOutcome(identity,"没有有效交付摘要");
+        result.summary=clip(typeof report.summary==="string"?report.summary:"",2400);if(!result.summary)throw invalidOutcome(identity,"没有有效交付摘要");
         writeFileSync(join(cwd,"Octo-交付摘要-"+randomUUID().slice(0,8)+".md"),result.summary,{flag:"wx",mode:0o600});
         if (findHtmlEntry(cwd)) {
           const prev = await ensureWebPreview(e, p, cwd, join(cwd, "octo-preview"));
@@ -533,11 +533,13 @@ export async function superStep(e,p,s,signal) {
     const cwd=folder(p,"交付");
     const root=p.workspace.folder;
     const prior=a.attempts.at(-1);
-    let report,identity;
+    let report,identity,summary;
     const subImages=previewImagePaths(p.webPreview,2);
     const subSkills = e?.dir ? enabledSkillsForPrompt(e.dir, p.skillIds || []).mounted : [];
     try {
       report=await callJson(e,p,"sub",h,"你是一次性临时帮手。完成任务并将文件写在当前独立交付目录，勿修改其他目录或 linkedReferences 中的外部参考资料。如涉及网页开发，Octo 宿主已在沙箱外使用真实 Chrome/Edge 渲染并提供 webPreview 诊断与截图附件，不要在沙箱内反复尝试启动无头浏览器。请返回 JSON {summary:简洁成果及证据和未解决问题}，不要编造结果。",{request:a.request,role:a.role,brief:h.brief,feedback:prior?.feedback,priorFiles:prior?.files,project:root,webPreview:p.webPreview||null,accepted:(p.accepted||[]).flatMap(x=>x.files),materials:[...(p.attachments||[]).map(f=>f.path),...(p.sources||[]).map(f=>join(p.workspace.root,f.name)),...(p.notes?[join(root,"输入说明.txt")]:[]),...(p.csv?[join(root,"输入数据.csv")]:[])],linkedReferences:(p.linkedRefs||[]).map(x=>({name:x.name,path:x.path,kind:x.kind})),...(subSkills.length?{projectSkills:subSkills}:{})},signal,cwd,false,row=>identity=row,subImages);
+      summary=clip(typeof report.summary==="string"?report.summary:"",2400);
+      if(!summary) throw invalidOutcome(identity,"帮手未返回有效摘要");
     } catch(error) {
       signal.throwIfAborted();
       const kind=errorKind(error);
@@ -545,8 +547,6 @@ export async function superStep(e,p,s,signal) {
       progress(p,a.nodeId,{state:"failed",reason:clip(error.message),agent:h.agent,model:h.model});
       return {result:"帮手未交付 · "+clip(error.message),warning:true,blocked:a.attempts.length>=r.retries,insert:[{title:"Dispatcher · 改变安排",kind:"dispatch"}]};
     }
-    const summary=clip(report.summary,2400);
-    if(!summary) throw invalidOutcome(identity,"帮手未返回有效摘要");
     writeFileSync(join(cwd,"Octo-交付摘要-"+randomUUID().slice(0,8)+".md"),summary,{flag:"wx",mode:0o600});
     const webPreview=findHtmlEntry(cwd)?await ensureWebPreview(e,p,cwd,join(cwd,"octo-preview")):null;
     const paths=filesUnder(cwd).map(x=>join(cwd,x));

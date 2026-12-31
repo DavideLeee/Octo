@@ -299,3 +299,27 @@ test('v0.9.51: accepted primary deliverables stage into 成果/ and scratch stay
  assert.match(md,/研究完成/);
  assert.match(md,/成果总览/);
 });
+
+test('v0.9.52: helper returning a non-string summary is rejected cleanly without [object Object]',async t=>{
+ const root=dir(t),roles={core:{agent:'codex',model:''},dispatcher:{agent:'codex',model:''},helpers:[{agent:'codex',model:''}],retries:1,preference:'质量'};
+ const flow={nodes:[node('research','研究员',1)],edges:[]};
+ let coreCall=0;
+ const e={save(){},runAgent:async args=>{
+  if(args.prompt.includes('你是 Octo 唯一项目负责人')){
+   coreCall++;
+   return {text:JSON.stringify(coreCall===1?{decision:'task',reason:'派研究',nodeId:'research',task:'写报告',workflow:flow}:{decision:'reject',reason:'摘要异常，退回重做'})};
+  }
+  if(args.prompt.includes('你只负责选择临时帮手'))return {text:'{"index":0,"reason":"合适","brief":"写报告"}'};
+  return {text:'{"summary":{"nested":"bad"}}'}; // object summary must be rejected
+ }};
+ const p={id:'obj-summary',goal:'研究',instructions:[],events:[],steps:[{title:'Core',kind:'core'}],cursor:0,roles,workspace:{folder:root},calls:0,limit:30,state:'running'};
+ const signal=new AbortController().signal;
+ let step=p.steps[0];
+ step=(await superStep(e,p,step,signal)).insert[0]; // core → dispatch
+ step=(await superStep(e,p,step,signal)).insert[0]; // dispatch → sub
+ const subRes=await superStep(e,p,step,signal);      // sub → reject object summary
+ assert.equal(subRes.warning,true);
+ assert.match(subRes.result,/帮手未交付/);
+ assert.doesNotMatch(JSON.stringify(subRes),/\[object Object\]/);
+ assert.equal(p.workflowProgress.at(-1).state,'failed');
+});
