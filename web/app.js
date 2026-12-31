@@ -2943,7 +2943,22 @@ document.addEventListener("keydown", (e) => {
       .catch(fail);
   }
 });
-runtimeReady.then(()=>send({ action: "get" })).catch(fail);
+const bootStartedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+let bootDismissed = false;
+function dismissBootSplash() {
+  if (bootDismissed) return;
+  bootDismissed = true;
+  const el = document.getElementById("bootSplash");
+  if (!el) return;
+  const elapsed = (typeof performance !== "undefined" ? performance.now() : Date.now()) - bootStartedAt;
+  const waitMs = Math.max(0, 360 - elapsed);
+  setTimeout(() => {
+    el.classList.add("isReady");
+    setTimeout(() => el.remove(), 480);
+  }, waitMs);
+}
+setTimeout(dismissBootSplash, 6000);
+runtimeReady.then(()=>send({ action: "get" })).catch(fail).finally(dismissBootSplash);
 setInterval(async()=>{if(!accountState.account&&!relayState.projects.length)return;try{
  const old=JSON.stringify(relayState.projects);cacheRelay(await api({action:"collabCached"}));
  if(JSON.stringify(relayState.projects)!==old){

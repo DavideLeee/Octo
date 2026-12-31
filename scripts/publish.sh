@@ -70,9 +70,8 @@ read -r -d '' NOTES <<'EOF' || true
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
-- **Cleaner Mobile Remote View**: Removed the redundant middle project sidebar on the Mobile Remote tab so every project's sync switch sits in one centered, full-width control panel (and fixed clicking a project accidentally jumping back to Projects).
-- **No More Stale Account Service Flash**: Mobile Remote now awaits account service status before rendering so `https://auth.octodesk.cn/mobile` appears immediately instead of briefly showing "unconfigured".
-- **Light Mode Contrast Fix**: Fixed project titles and row dividers in the Mobile Remote toggle list under light theme.
+- **Textured Obsidian Launch Screen**: Replaced the raw loading text flash with a refined dark editorial splash featuring a warm-obsidian radial gradient, procedural film-grain texture, ambient Morandi aura, symmetric `One Creator.` · [Octopus Emblem] · *`Thousandfold Output.`* serif lockup, and hairline progress shimmer that dissolves smoothly into the workspace.
+- **Seamless macOS Window Backing**: Matched the native macOS window background to deep obsidian so there is zero grey flash on startup.
 
 #### Downloads
 - **macOS (Apple Silicon)**: `Octo-$VERSION-macos-arm64.dmg` — open it and drag Octo into Applications. Builds are not notarized yet: on first launch choose **Done**, then **System Settings → Privacy & Security → Open Anyway**.

@@ -153,7 +153,7 @@ class Desk: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate, WKN
         window.isReleasedWhenClosed=false
         window.title="Octo"
         window.appearance=NSAppearance(named:.darkAqua)
-        window.backgroundColor=NSColor(calibratedWhite:0.13,alpha:1)
+        window.backgroundColor=NSColor(calibratedWhite:0.06,alpha:1)
         window.titlebarAppearsTransparent=true
         window.contentView=web
         window.minSize=NSMakeSize(850,580)
