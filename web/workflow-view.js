@@ -38,7 +38,7 @@ export function fallbackFlow(project){
 export function workflowMarkup(project){
  const en=project?.lang==='en',L=(zh,e)=>en?e:zh,agents=project?.agents||[];
  const plain=Number(project.chatStyle?.tone)===1;
- const plainTerm=s=>!plain?s:String(s||'').replace(/裁决关口|审核决策|决策关口/g,'检查确认').replace(/里程碑/g,'收尾').replace(/反方审阅/g,'挑毛病检查').replace(/审阅/g,'检查');
+ const plainTerm=s=>!plain?s:String(s||'').replace(/裁决关口|审核决策|决策关口/g,'检查确认').replace(/里程碑/g,'收尾').replace(/反方审阅/g,'复查').replace(/审阅/g,'检查');
  const flow=project.workflow?.nodes?.length?project.workflow:fallbackFlow(project);
  if(!flow)return '<div class="flowEmpty">'+(project.state==='done'?L('项目已完成，没有待执行的计划。','Project complete. Nothing left to run.'):L('等待 Core 制定详细工作路线。启动项目后，流程图会直接显示在这里。','Waiting for Core to draft the route. Start the project and the flowchart will appear here.'))+'</div>';
  const scale=Math.min(1.55,Math.max(.75,Number(project.graphScale)||1)),layout=workflowLayout(flow,scale),{positions,width,height,contentWidth}=layout,history=project.workflowProgress||[];
@@ -78,19 +78,19 @@ export function workflowMarkup(project){
  const nodes=[...positions.values()].map(({x,y,w,h,n})=>{
   const {last,accepted,reworks}=state(n.id),status=last?.state||'planned';
   const rolePlain=plainTerm(n.role);
-  const kindTag=n.kind==='task'?(plain?'分工派人 → ':'Dispatcher → ')+rolePlain:n.kind==='decision'?(plain?'负责人检查确认':L('Core 审核决策','Core review')):(plain?'收尾 · ':L('里程碑 · ','Milestone · '))+rolePlain;
+  const kindTag=n.kind==='task'?(plain?'派帮手 → ':'Dispatcher → ')+rolePlain:n.kind==='decision'?(plain?'检查确认':L('Core 审核决策','Core review')):(plain?'收尾 · ':L('里程碑 · ','Milestone · '))+rolePlain;
   const round=n.maxRuns>1?' · '+accepted+'/'+n.maxRuns+rounds(n.maxRuns):'';
   const reworkBadge=reworks?'<span class="flowRework">'+L('返工 ','Rework ')+reworks+'</span>':'';
   let execText='';
   let execTitle='';
   if(n.kind==='decision'){
-   execText=configured?.core?.agent?('Core · '+formatExecutor(configured.core.agent,configured.core.model,agents,en)):(plain?'负责人检查确认':L('Core 负责人审核','Core review'));
+   execText=configured?.core?.agent?('Core · '+formatExecutor(configured.core.agent,configured.core.model,agents,en)):(plain?'负责人':L('Core 负责人审核','Core review'));
    execTitle=execText;
   }else if(last?.agent){
    execText=formatExecutor(last.agent,last.model,agents,en);
    execTitle=last.agent+(last.model?' / '+last.model:'');
   }else if(n.kind==='task'){
-   execText=soleHelper?L('候选 · ','Candidate · ')+formatExecutor(soleHelper.agent,soleHelper.model,agents,en):L('待 Dispatcher 分配帮手与模型','Awaiting Dispatcher');
+   execText=soleHelper?L('候选 · ','Candidate · ')+formatExecutor(soleHelper.agent,soleHelper.model,agents,en):(plain?'待派帮手':L('待 Dispatcher 分配帮手与模型','Awaiting Dispatcher'));
    execTitle=execText;
   }
   const execHtml=execText?'<div class="flowExecutor'+(last?.agent?' isObserved':'')+'" title="'+flowEsc(execTitle)+'">'+flowEsc(execText)+'</div>':'';
