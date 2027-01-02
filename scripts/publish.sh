@@ -70,6 +70,8 @@ read -r -d '' NOTES <<'EOF' || true
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
+- **Fixed Windows Startup Hang**: The browser-hosted Windows app could sit on the startup splash forever. Requests to the local backend now time out with a clear message instead of hanging, and a new independent safety net clears the splash and tells you to reopen Octo if the app bundle fails to load or throws. Previously nothing covered this path, so a broken Windows build could pass every automated test.
+- **Octopus Icon on Windows**: The Windows window and taskbar now show the Octo octopus instead of the browser's default globe (the app previously declared no icon and served no favicon).
 - **Automatic Update Notifications**: Octo now checks GitHub in the background (every 6 hours, plus whenever you return to the app) and shows a quiet card in the bottom-right corner when a new release is available. One click downloads, SHA256-verifies and installs it, then restarts automatically.
   - Never a modal — it never interrupts your work.
   - If any project is running, the card warns you and asks before updating.

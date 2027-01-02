@@ -893,7 +893,7 @@ export async function serve(dir) {
   const dispatch = api(dir);
   let origin;
   const token = randomBytes(32).toString("hex");
-  const script = ["/app.js", "/report.js", "/workflow-view.js", "/deliverable-view.js", "/dispatch-view.js"];
+  const script = ["/app.js", "/boot-guard.js", "/report.js", "/workflow-view.js", "/deliverable-view.js", "/dispatch-view.js"];
   const server = createServer(async (req, res) => {
     const respond = (v, code = 200) => {
       res.writeHead(code, { "Content-Type": "application/json" });
@@ -910,18 +910,21 @@ export async function serve(dir) {
       (req.headers.origin && req.headers.origin !== origin)
     )
       return respond({}, 403);
-    if (req.method === "GET" && ["/", "/style.css", ...script].includes(req.url)) {
+    if (req.method === "GET" && ["/", "/style.css", "/octo.svg", "/favicon.ico", ...script].includes(req.url)) {
+      const svg = req.url === "/octo.svg" || req.url === "/favicon.ico";
       res.setHeader(
         "Content-Type",
         (req.url === "/"
           ? "text/html"
-          : script.includes(req.url)
-            ? "text/javascript"
-            : "text/css") + "; charset=utf-8",
+          : svg
+            ? "image/svg+xml"
+            : script.includes(req.url)
+              ? "text/javascript"
+              : "text/css") + "; charset=utf-8",
       );
       return res.end(
         readFileSync(
-          new URL("../web" + (req.url === "/" ? "/index.html" : req.url), import.meta.url),
+          new URL("../web" + (req.url === "/" ? "/index.html" : svg ? "/octo.svg" : req.url), import.meta.url),
         ),
       );
     }

@@ -9,7 +9,7 @@ PKG="$STAGE/Octo-$VERSION-windows"
 mkdir -p "$PKG/src" "$PKG/web" "$PKG/windows"
 cp package.json README.md "$PKG/"
 cp src/*.mjs "$PKG/src/"
-cp web/*.html web/*.js web/*.css "$PKG/web/"
+cp web/*.html web/*.js web/*.css web/*.svg "$PKG/web/"
 cp windows/launch.mjs windows/README.md "$PKG/windows/"
 cp windows/Octo.cmd windows/Octo.vbs "$PKG/"
 mkdir -p dist

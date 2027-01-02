@@ -61,7 +61,7 @@ jobs:
           Copy-Item -Path "package.json","README.md" -Destination "dist\win-stage\"
           Copy-Item -Path "src" -Destination "dist\win-stage\src" -Recurse
           New-Item -ItemType Directory -Force -Path "dist\win-stage\web","dist\win-stage\windows" | Out-Null
-          Copy-Item -Path "web\*.html","web\*.js","web\*.css" -Destination "dist\win-stage\web\"
+          Copy-Item -Path "web\*.html","web\*.js","web\*.css","web\*.svg" -Destination "dist\win-stage\web\"
           Copy-Item -Path "windows\launch.mjs","windows\README.md","windows\Octo.cmd","windows\Octo.vbs" -Destination "dist\win-stage\windows\"
 
       - name: Compile Inno Setup installer

@@ -27,26 +27,44 @@ window.octoStopped = () => {
 };
 async function api(data) {
   if (dead) throw Error("本机服务已退出");
-  const result = native
-    ? await new Promise((resolve, reject) => {
-        const nonce = ++serial;
-        pending.set(nonce, (v) => {
-          clearTimeout(t);
-          resolve(v);
-        });
-        const t = setTimeout(() => {
-          pending.delete(nonce);
-          reject(Error("本机响应超时，请重试"));
-        }, 10000);
-        native.postMessage(JSON.stringify({ nonce, data }));
-      })
-    : await (
-        await fetch("/api", {
-          method: "POST",
-          headers: { "X-Octo": token },
-          body: JSON.stringify(data),
-        })
-      ).json();
+  let result;
+  if (native) {
+    result = await new Promise((resolve, reject) => {
+      const nonce = ++serial;
+      pending.set(nonce, (v) => {
+        clearTimeout(t);
+        resolve(v);
+      });
+      const t = setTimeout(() => {
+        pending.delete(nonce);
+        reject(Error("本机响应超时，请重试"));
+      }, 10000);
+      native.postMessage(JSON.stringify({ nonce, data }));
+    });
+  } else {
+    // Browser-hosted (Windows) mode: never hang forever. If the local backend is
+    // gone or stuck, fail fast with a clear message instead of spinning the splash.
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const res = await fetch("/api", {
+        method: "POST",
+        headers: { "X-Octo": token },
+        body: JSON.stringify(data),
+        signal: ctl.signal,
+      });
+      if (!res.ok) {
+        throw Error(res.status === 403 ? "本机服务拒绝了连接，请重新打开 Octo。" : "本机服务响应异常（" + res.status + "），请重新打开 Octo。");
+      }
+      result = await res.json();
+    } catch (e) {
+      if (e?.name === "AbortError") throw Error("本机服务长时间没有响应，请重新打开 Octo。");
+      if (e instanceof TypeError) throw Error("无法连接本机服务，请重新打开 Octo。");
+      throw e;
+    } finally {
+      clearTimeout(t);
+    }
+  }
   if (result.error) throw Error(result.error);
   return result;
 }
@@ -3299,6 +3317,7 @@ function dismissBootSplash() {
 }
 setTimeout(dismissBootSplash, 6000);
 runtimeReady.then(()=>send({ action: "get" })).catch(fail).finally(dismissBootSplash);
+window.__octoBooted = true;
 scheduleUpdateChecks();
 // Opt-in only: one anonymous daily "opened" ping when the user enabled usage stats.
 runtimeReady.then(()=>{if(runtimePrefs?.usageStats)return api({action:"usagePing"});}).catch(()=>{});
