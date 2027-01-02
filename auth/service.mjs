@@ -40,7 +40,9 @@ export function createAuthService(opts={}){
  CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES accounts(id),expires INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS limits(key TEXT PRIMARY KEY,until INTEGER NOT NULL,count INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS mobile_flows(id TEXT PRIMARY KEY REFERENCES flows(id) ON DELETE CASCADE);
- CREATE TABLE IF NOT EXISTS mobile_sessions(token TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES accounts(id),device TEXT NOT NULL,expires INTEGER NOT NULL);`);
+ CREATE TABLE IF NOT EXISTS mobile_sessions(token TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES accounts(id),device TEXT NOT NULL,expires INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS site_events(day TEXT NOT NULL,type TEXT NOT NULL,path TEXT NOT NULL,platform TEXT NOT NULL,count INTEGER NOT NULL DEFAULT 1,PRIMARY KEY(day,type,path,platform));
+ CREATE TABLE IF NOT EXISTS usage_pings(install TEXT NOT NULL,day TEXT NOT NULL,version TEXT NOT NULL,platform TEXT NOT NULL,PRIMARY KEY(install,day));`);
  const now=opts.now||Date.now,fetcher=opts.fetch||fetch;
  const relay=relayRoutes(db,{now,enabled:!!opts.relayEnabled});
  const emailEnabled=!!opts.sendEmail,googleEnabled=!!(opts.googleClientId&&opts.googleClientSecret);
@@ -117,9 +119,12 @@ export function createAuthService(opts={}){
  async function route(req,ip='local'){
   const url=new URL(req.url),path=url.pathname,rawMethod=req.method,isHead=rawMethod==='HEAD',method=isHead?'GET':rawMethod;
   const web=!path.startsWith('/v1/');
+  // The public website proxies /v1/site/* here, so that one anonymous counter path
+  // is exempt from the strict same-origin guard (it stores no identifiers).
+  const siteEvent=path==='/v1/site/event';
   let result;
   try{
-   if(url.origin!==origin)throw bad('Invalid origin',403);
+   if(!siteEvent&&url.origin!==origin)throw bad('Invalid origin',403);
    if(method==='POST'&&web&&req.headers.get('origin')!==origin)throw bad('Invalid origin',403);
    if(method==='GET'&&path==='/'){
     result=doc('<h1>Octo Account</h1><p>One Creator. Thousandfold Output.</p><p>Octo 是本地优先的 macOS AI 项目工作台。此域名提供账号授权、跨网络协同中继与手机远程工作台服务。</p><div class="links"><a href="https://octodesk.cn">官网 octodesk.cn</a><a href="/mobile">手机远程工作台</a><a href="https://github.com/DavideLeee/Octo/releases">下载 macOS 版</a><a href="/privacy">Privacy information</a></div>');
@@ -165,6 +170,27 @@ export function createAuthService(opts={}){
    }else if(method==='POST'&&path.startsWith('/v1/relay/')){const session=authSession(req);result=json(await relay(path,session.account,await parse(req)));
    }else if(method==='GET'&&path==='/v1/me'){const s=authSession(req);result=json({account:publicAccount(s.account),expires:s.expires});}
    else if(method==='POST'&&path==='/v1/logout'){const s=authSession(req);run('DELETE FROM sessions WHERE token=?',s.token);result=json({signedOut:true});}
+   // Anonymous, cookieless counters only: no IP, no User-Agent, no account, no identifiers are stored.
+   else if(method==='POST'&&path==='/v1/site/event'){
+    limit('site:'+ip,240,600000);
+    const data=await parse(req);
+    const type=data.type==='download'?'download':'view';
+    const p=String(data.path||'/').replace(/[^a-zA-Z0-9/_-]/g,'').slice(0,80)||'/';
+    const platform=['mac','win'].includes(data.platform)?data.platform:'';
+    const day=new Date(now()).toISOString().slice(0,10);
+    run('INSERT INTO site_events(day,type,path,platform,count) VALUES(?,?,?,?,1) ON CONFLICT(day,type,path,platform) DO UPDATE SET count=count+1',day,type,p,platform);
+    result=json({ok:true});
+   }else if(method==='POST'&&path==='/v1/usage/ping'){
+    limit('usage:'+ip,60,600000);
+    const data=await parse(req);
+    const install=String(data.install||'');
+    if(!/^[a-f0-9-]{16,64}$/.test(install))throw bad('Invalid install id');
+    const version=String(data.version||'').slice(0,20);
+    const platform=['darwin','win32','linux'].includes(data.platform)?data.platform:'other';
+    const day=new Date(now()).toISOString().slice(0,10);
+    run('INSERT OR IGNORE INTO usage_pings(install,day,version,platform) VALUES(?,?,?,?)',install,day,version,platform);
+    result=json({ok:true});
+   }
    else if(method==='GET'&&path==='/login'){
     const sessionId=url.searchParams.get('session');
     if(!sessionId){result=redirect('/mobile');}

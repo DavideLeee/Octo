@@ -40,6 +40,27 @@
 
   syncButtons();
 
+  // Anonymous, cookieless page view counter (no IP / UA / identifiers stored server-side)
+  try {
+    const p = location.pathname.replace(/\.html$/, "") || "/";
+    fetch("/v1/site/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "view", path: p }),
+      keepalive: true,
+    }).catch(() => {});
+    const sendDownload = (platform) => () => {
+      fetch("/v1/site/event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "download", path: p, platform }),
+        keepalive: true,
+      }).catch(() => {});
+    };
+    dlMac.forEach((a) => a.addEventListener("click", sendDownload("mac")));
+    dlWin.forEach((a) => a.addEventListener("click", sendDownload("win")));
+  } catch {}
+
   // Check latest GitHub release assets without blocking render
   const dlMac = document.querySelectorAll("[data-download-mac]");
   const dlWin = document.querySelectorAll("[data-download-win]");

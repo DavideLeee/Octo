@@ -165,6 +165,17 @@ export function api(dir, options = {}) {
       allowedAgents=mergedCatalog();
     }
     if(a.action==="desktopPlatform")return {platform:process.platform,desktop:process.env.OCTO_DESKTOP==="1"};
+    if(a.action==="usagePing"){
+      if(!runtime.usageStats)return {ok:false,reason:"disabled"};
+      const installPath=join(dir,".install-id");
+      let install="";
+      try{install=readFileSync(installPath,"utf8").trim();}catch{}
+      if(!/^[a-f0-9-]{16,64}$/.test(install)){
+        install=randomBytes(16).toString("hex");
+        try{writeFileSync(installPath,install,{mode:0o600});}catch{return {ok:false};}
+      }
+      return accounts({action:"usagePing",install,version:versionInfo().current,platform:process.platform});
+    }
     if(a.action==="revealFile"){
       const target=String(a.path||"");
       if(process.platform==="win32"&&/^[A-Za-z]:[\\/]/.test(target)){

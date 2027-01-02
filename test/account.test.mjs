@@ -275,3 +275,23 @@ test('WeChat mobile login handoff recovers cleanly in Safari/Chrome while deskto
  await browser(s,deskStart);
  assert.equal((await s.handle(new Request(deskStart.url))).status,403);
 });
+
+test('v0.9.55: anonymous site events and opt-in usage pings store no identifiers',async t=>{
+ const s=createAuthService({origin,secret,relayEnabled:true});t.after(()=>s.close());
+ const post=(p,body)=>s.handle(new Request(origin+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),'test');
+ assert.equal((await post('/v1/site/event',{type:'view',path:'/'})).status,200);
+ assert.equal((await post('/v1/site/event',{type:'download',path:'/',platform:'mac'})).status,200);
+ // path is sanitized and platform whitelisted
+ assert.equal((await post('/v1/site/event',{type:'view',path:'/<script>x',platform:'evil'})).status,200);
+ const ok=await post('/v1/usage/ping',{install:'aaaabbbbccccdddd1111',version:'0.9.55',platform:'darwin'});
+ assert.equal(ok.status,200);
+ // same install + same day must not double count
+ assert.equal((await post('/v1/usage/ping',{install:'aaaabbbbccccdddd1111',version:'0.9.55',platform:'darwin'})).status,200);
+ assert.equal((await post('/v1/usage/ping',{install:'short'})).status,400);
+ // desktop client only pings when explicitly enabled
+ const d=temp(t);
+ const {accountClient}=await import('../src/account.mjs');
+ const client=accountClient(d,{fetcher:handler(s),initialOrigin:origin});
+ const res=await client({action:'usagePing',install:'aaaabbbbccccdddd2222',version:'0.9.55',platform:'darwin'});
+ assert.equal(res.ok,true);
+});

@@ -76,6 +76,16 @@ export function accountClient(dir,{fetcher=fetch,initialOrigin=process.env.OCTO_
     if(target)try{await request('/v1/logout',{method:'POST',auth:target.token});}catch(e){revoked=e.status===401;}
     clear();return view({revoked});
    }
+   // Opt-in anonymous usage ping: sends only a random install id, version and platform.
+   case 'usagePing':{
+    const install=String(a.install||'');
+    if(!/^[a-f0-9-]{16,64}$/.test(install))throw Error('安装标识无效。');
+    const target=origin||DEFAULT_ACCOUNT_ORIGIN;
+    try{
+     const r=await fetcher(target+'/v1/usage/ping',{method:'POST',redirect:'error',signal:AbortSignal.timeout(7000),headers:{'Content-Type':'application/json'},body:JSON.stringify({install,version:String(a.version||'').slice(0,20),platform:String(a.platform||'')})});
+     return {ok:r.ok};
+    }catch{return {ok:false};}
+   }
    default:throw Error('未知账户操作');
   }
  };
