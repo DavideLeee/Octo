@@ -70,6 +70,11 @@ read -r -d '' NOTES <<'EOF' || true
 One Creator. Thousandfold Output. — Website & docs: https://octodesk.cn · Mobile: https://auth.octodesk.cn/mobile
 
 #### What's new
+- **Automatic Update Notifications**: Octo now checks GitHub in the background (every 6 hours, plus whenever you return to the app) and shows a quiet card in the bottom-right corner when a new release is available. One click downloads, SHA256-verifies and installs it, then restarts automatically.
+  - Never a modal — it never interrupts your work.
+  - If any project is running, the card warns you and asks before updating.
+  - "稍后 / Later" dismisses that version only; a newer release will notify you again.
+  - A new "自动检查新版本" switch under 设置 → 通用 lets you turn the background checks off.
 - **Anonymous Website Analytics**: octodesk.cn now counts page views and download-button clicks through a cookieless, first-party endpoint. No cookies, no IP, no User-Agent and no identifiers are stored.
 - **Opt-in Anonymous Usage Stats**: A new "匿名使用统计" switch under 设置 → 运行与资源 (off by default). When enabled, Octo sends one daily "opened" ping containing only a random install id, version and OS type — never project content, files, email or any personal data.
 

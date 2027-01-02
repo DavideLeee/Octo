@@ -295,3 +295,17 @@ test('v0.9.55: anonymous site events and opt-in usage pings store no identifiers
  const res=await client({action:'usagePing',install:'aaaabbbbccccdddd2222',version:'0.9.55',platform:'darwin'});
  assert.equal(res.ok,true);
 });
+
+test('v0.9.56: autoUpdate and dismissedUpdate preferences persist and validate',async t=>{
+ const d=temp(t),{api}=await import('../src/server.mjs');
+ const run=api(d);
+ const base=await run({action:'preferencesUI'});
+ assert.equal(base.preferences.autoUpdate,true);
+ assert.equal(base.preferences.dismissedUpdate,'');
+ const off=await run({action:'preferencesUI',patch:{autoUpdate:false}});
+ assert.equal(off.preferences.autoUpdate,false);
+ const dis=await run({action:'preferencesUI',patch:{dismissedUpdate:'0.9.56'}});
+ assert.equal(dis.preferences.dismissedUpdate,'0.9.56');
+ assert.throws(()=>run({action:'preferencesUI',patch:{autoUpdate:'yes'}}),/无效的更新设置/);
+ assert.throws(()=>run({action:'preferencesUI',patch:{dismissedUpdate:'x'.repeat(40)}}),/无效的更新设置/);
+});

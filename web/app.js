@@ -518,7 +518,7 @@ async function renderPreferences(){
   sidebar();
   if(!["general","appearance"].includes(settingsTab)){await renderRuntimeSettings();return;}
   page.innerHTML='<header class="utilityHeader"><b>'+esc(t("设置"))+' / '+esc(t(settingsTab==="general"?"通用":"外观"))+'</b>'+btn("projects","×","flat iconbtn")+'</header><div class="utilityPage preferencesPage"><h2>'+esc(t(settingsTab==="general"?"通用":"外观"))+'</h2>'+(settingsTab==="general"?
-  '<section class="prefsGroup"><div class="prefsRow"><div><label for="prefTimezone"><b>'+esc(t("时区"))+'</b></label><p class="muted" id="tzPreview">'+esc(t("当前时间"))+'：'+esc(formatFullTime(Date.now()))+'</p></div><select id="prefTimezone">'+timezoneChoices().map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join("")+'</select></div><label class="prefsRow switchRow"><div><b>'+esc(t("桌面通知"))+'</b><p class="muted">'+esc(t("项目完成、等待确认或需要处理时发送系统通知。"))+'</p></div><input class="switch" type="checkbox" role="switch" id="prefNotify" '+(prefs.notifications!==false?"checked":"")+' aria-label="'+esc(t("桌面通知"))+'"></label></section>'+
+  '<section class="prefsGroup"><div class="prefsRow"><div><label for="prefTimezone"><b>'+esc(t("时区"))+'</b></label><p class="muted" id="tzPreview">'+esc(t("当前时间"))+'：'+esc(formatFullTime(Date.now()))+'</p></div><select id="prefTimezone">'+timezoneChoices().map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join("")+'</select></div><label class="prefsRow switchRow"><div><b>'+esc(t("桌面通知"))+'</b><p class="muted">'+esc(t("项目完成、等待确认或需要处理时发送系统通知。"))+'</p></div><input class="switch" type="checkbox" role="switch" id="prefNotify" '+(prefs.notifications!==false?"checked":"")+' aria-label="'+esc(t("桌面通知"))+'"></label><label class="prefsRow switchRow"><div><b>'+esc(t("自动检查新版本"))+'</b><p class="muted">'+esc(t("后台定期检查 GitHub，有新版时在右下角提示，不会打断你。"))+'</p></div><input class="switch" type="checkbox" role="switch" id="prefAutoUpdate" '+(prefs.autoUpdate!==false?"checked":"")+' aria-label="'+esc(t("自动检查新版本"))+'"></label></section>'+
   '<section class="prefsGroup"><div class="prefsRow"><div class="settingsOcto">'+mark+'<div><b>Octo</b><p id="aboutVersion" class="muted">…</p></div></div><div class="row">'+btn("openWebsite",prefs.language==="en"?"Website":"官方网站","flat")+'<button data-do="checkUpdate">'+esc(t("检查更新"))+'</button></div></div><p id="aboutStatus" class="muted">'+esc(t("检查 GitHub 是否有新版。"))+'</p></section><section class="prefsGroup"><h3>'+esc(t("最近删除"))+'</h3><div id="trashList"></div></section>':
   '<section class="prefsGroup"><div class="prefsRow"><label for="prefLang">'+esc(t("语言"))+'</label><select id="prefLang"><option value="zh">简体中文</option><option value="en">English</option></select></div><div class="prefsRow"><label for="prefFont">'+esc(t("字体大小"))+'</label><select id="prefFont">'+Array.from({length:17},(_,i)=>75+i*5).map(v=>'<option value="'+v+'">'+v+'%'+(v===100?" · "+esc(t("标准")):"")+'</option>').join("")+'</select></div><div class="prefsRow"><span>'+esc(t("主题"))+'</span><div class="themeChoices">'+["dark","light"].map(k=>'<button data-do="setTheme" data-id="'+k+'" aria-pressed="'+String(prefs.theme===k)+'" class="'+(prefs.theme===k?"selected":"")+'"><i class="themeSample '+k+'"></i>'+esc(t(k==="dark"?"深色":"浅色"))+'</button>').join("")+'</div></div></section>')+'</div>';
   if(settingsTab==="appearance"){
@@ -540,6 +540,17 @@ async function renderPreferences(){
           await savePrefs({notifications:on});
           if(on&&!desk&&typeof Notification!=="undefined"&&Notification.permission==="default"){Notification.requestPermission?.().catch(()=>{});}
         }catch(e){notifyToggle.checked=!on;fail(e);}
+      };
+    }
+    const autoUpdateToggle=$("#prefAutoUpdate");
+    if(autoUpdateToggle){
+      autoUpdateToggle.onchange=async()=>{
+        const on=autoUpdateToggle.checked;
+        try{
+          await savePrefs({autoUpdate:on});
+          if(on){lastUpdateProbe=0;void probeUpdate(true);}
+          else renderUpdateBanner();
+        }catch(e){autoUpdateToggle.checked=!on;fail(e);}
       };
     }
     const version=$("#aboutVersion"),trash=$("#trashList"),[v,r]=await Promise.all([api({action:"version"}),api({action:"projectTrash"})]);
@@ -1177,6 +1188,59 @@ async function checkUpdate(){
   }
   catch(err){if(status.isConnected)status.textContent="检查失败："+err.message;}
   finally{button.disabled=false;}
+}
+// ── Background update checks ────────────────────────────────────────────────
+// Long-running installs must still notice new releases, so we check on a timer
+// and again whenever the window comes back to the foreground — never a modal.
+let updateInfo=null,updateBusy=false,updatePhase="",lastUpdateProbe=0;
+const UPDATE_INTERVAL_MS=6*3600*1000,UPDATE_FOCUS_GAP_MS=3600*1000;
+function runningLocalCount(){return (localProjects||[]).filter(x=>!x.remote&&["running","queued","pausing"].includes(x.state)).length;}
+function renderUpdateBanner(){
+  let card=$("#updateCard");
+  if(!updateInfo||updateInfo.status!=="available"||prefs.dismissedUpdate===updateInfo.publicLatest||prefs.autoUpdate===false){
+    if(card)card.remove();
+    return;
+  }
+  if(!card){
+    card=document.createElement("div");
+    card.id="updateCard";card.className="updateCard";card.setAttribute("role","status");
+    document.body.appendChild(card);
+  }
+  const ver=updateInfo.publicLatest,running=runningLocalCount();
+  const en=prefs.language==="en";
+  const canAuto=!!updateInfo.autoUrl;
+  let body;
+  if(updatePhase){
+    body='<p class="updateText">'+esc(updatePhase)+'</p>';
+  }else{
+    body='<p class="updateText">'+esc(en?"A new version is ready: v"+ver:"发现新版本 v"+ver)+'</p>'+
+      (running?'<p class="updateWarn">'+esc(en?running+" project(s) are running. Updating will interrupt them.":"有 "+running+" 个项目正在运行，更新会中断它们。")+'</p>':'')+
+      '<div class="updateActions">'+
+        (canAuto?'<button type="button" class="primary" data-do="applyUpdateNow"'+(updateBusy?' disabled':'')+'>'+esc(en?"Update now":"一键更新")+'</button>':'<button type="button" class="primary" data-do="openReleases">'+esc(en?"Download":"前往下载")+'</button>')+
+        '<button type="button" class="flat" data-do="dismissUpdate"'+(updateBusy?' disabled':'')+'>'+esc(en?"Later":"稍后")+'</button>'+
+      '</div>';
+  }
+  card.innerHTML=body;
+}
+async function probeUpdate(force=false){
+  if(updateBusy||prefs.autoUpdate===false)return;
+  const now=Date.now();
+  if(!force&&now-lastUpdateProbe<UPDATE_FOCUS_GAP_MS)return;
+  lastUpdateProbe=now;
+  try{
+    const r=await api({action:"checkUpdate"});
+    if(r&&r.status==="available"){updateInfo=r;}
+    else if(r&&r.online)updateInfo=null;
+    renderUpdateBanner();
+  }catch{}
+}
+function scheduleUpdateChecks(){
+  // First probe is delayed so it never competes with startup work.
+  setTimeout(()=>{void probeUpdate(true);},25000);
+  setInterval(()=>{if(!document.hidden)void probeUpdate(true);},UPDATE_INTERVAL_MS);
+  // Coming back to the app after a while should surface a release published meanwhile.
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void probeUpdate(false);});
+  window.addEventListener("focus",()=>{void probeUpdate(false);});
 }
 function settings() {
   let selected = choice === "magpie" ? "magpie" : "direct";
@@ -2120,7 +2184,40 @@ const actions = {
     }finally{if(btnEl?.isConnected)btnEl.disabled=false;}
   },
   openApiSetup:async()=>{settingsTab="agents";await navigate("preferences");},
-  refreshAgentsHome:async()=>{probeStates.clear();await send({action:"get",refreshAgents:true});home();toast(agents.some(a=>a.ready)?(prefs.language==="en"?"Local AI tools detected!":"已检测到本机 AI 工具！"):(prefs.language==="en"?"No CLI tools found yet. Try configuring an API key.":"暂未检测到本机命令行，可直接配置 API Key。"));},
+  dismissUpdate:async()=>{
+    if(!updateInfo?.publicLatest)return;
+    try{await savePrefs({dismissedUpdate:updateInfo.publicLatest});}catch{}
+    renderUpdateBanner();
+  },
+  applyUpdateNow:async()=>{
+    if(updateBusy||!updateInfo?.publicLatest)return;
+    const running=runningLocalCount();
+    if(running&&!confirm(prefs.language==="en"
+      ?running+" project(s) are still running. Updating restarts Octo and interrupts them. Continue?"
+      :"还有 "+running+" 个项目正在运行，更新会重启 Octo 并中断它们。确定继续吗？"))return;
+    updateBusy=true;
+    const en=prefs.language==="en";
+    const setPhase=t=>{updatePhase=t;renderUpdateBanner();};
+    try{
+      setPhase(en?"Downloading and verifying SHA256…":"正在下载并校验安装包…");
+      const res=await api({action:"installUpdate"});
+      if(res.needsNativeApply&&desk){
+        setPhase(en?"Verified. Installing and restarting Octo…":"校验通过，正在安装并重启 Octo…");
+        await desk.postMessage({action:"applyUpdate",zipPath:res.filePath});
+        setPhase(en?"Restarting…":"正在重启…");
+      }else if(res.restarting){
+        setPhase(res.message||(en?"Installer started.":"已启动安装向导。"));
+      }else{
+        updatePhase="";
+        updateBusy=false;
+        renderUpdateBanner();
+        toast(en?"Verified update saved to "+res.filePath:"更新包已校验并下载至："+res.filePath);
+      }
+    }catch(e){
+      updatePhase="";updateBusy=false;renderUpdateBanner();
+      toast((en?"Update failed: ":"更新失败：")+e.message);
+    }
+  },  refreshAgentsHome:async()=>{probeStates.clear();await send({action:"get",refreshAgents:true});home();toast(agents.some(a=>a.ready)?(prefs.language==="en"?"Local AI tools detected!":"已检测到本机 AI 工具！"):(prefs.language==="en"?"No CLI tools found yet. Try configuring an API key.":"暂未检测到本机命令行，可直接配置 API Key。"));},
   quickExample:()=>{
     if($("#titleNew"))$("#titleNew").value=prefs.language==="en"?"Personal portfolio demo":"个人展示网站示例";
     if($("#goal"))$("#goal").value=prefs.language==="en"?"Create a clean, responsive portfolio homepage with dark/light toggle.":"制作一个简洁、有设计感的个人作品集主页，支持深浅色切换和移动端自适应。";
@@ -3202,6 +3299,7 @@ function dismissBootSplash() {
 }
 setTimeout(dismissBootSplash, 6000);
 runtimeReady.then(()=>send({ action: "get" })).catch(fail).finally(dismissBootSplash);
+scheduleUpdateChecks();
 // Opt-in only: one anonymous daily "opened" ping when the user enabled usage stats.
 runtimeReady.then(()=>{if(runtimePrefs?.usageStats)return api({action:"usagePing"});}).catch(()=>{});
 setInterval(async()=>{if(!accountState.account&&!relayState.projects.length)return;try{

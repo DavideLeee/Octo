@@ -407,9 +407,9 @@ export function api(dir, options = {}) {
     }
     if(a.action==="preferencesUI"){
       const path=join(dir,".preferences");
-      let prefs={language:"zh",theme:"dark",font:100,name:"",timezone:"auto",notifications:true};
+      let prefs={language:"zh",theme:"dark",font:100,name:"",timezone:"auto",notifications:true,autoUpdate:true,dismissedUpdate:""};
       const validTz=v=>{if(v==="auto")return true;if(typeof v!=="string"||!v||v.length>64)return false;try{new Intl.DateTimeFormat("en-US",{timeZone:v});return true;}catch{return false;}};
-      try{const saved=JSON.parse(readFileSync(path,"utf8"));if(["zh","en"].includes(saved.language))prefs.language=saved.language;if(["dark","light"].includes(saved.theme))prefs.theme=saved.theme;if(Number.isInteger(saved.font)&&saved.font>=75&&saved.font<=155&&saved.font%5===0)prefs.font=saved.font;if(typeof saved.name==="string")prefs.name=saved.name.slice(0,40);if(validTz(saved.timezone))prefs.timezone=saved.timezone;if(typeof saved.notifications==="boolean")prefs.notifications=saved.notifications;}catch{}
+      try{const saved=JSON.parse(readFileSync(path,"utf8"));if(["zh","en"].includes(saved.language))prefs.language=saved.language;if(["dark","light"].includes(saved.theme))prefs.theme=saved.theme;if(Number.isInteger(saved.font)&&saved.font>=75&&saved.font<=155&&saved.font%5===0)prefs.font=saved.font;if(typeof saved.name==="string")prefs.name=saved.name.slice(0,40);if(validTz(saved.timezone))prefs.timezone=saved.timezone;if(typeof saved.notifications==="boolean")prefs.notifications=saved.notifications;if(typeof saved.autoUpdate==="boolean")prefs.autoUpdate=saved.autoUpdate;if(typeof saved.dismissedUpdate==="string")prefs.dismissedUpdate=saved.dismissedUpdate.slice(0,20);}catch{}
       if(a.patch){
         const x=a.patch;
         if(Object.hasOwn(x,"language")){if(!["zh","en"].includes(x.language))throw Error("无效的语言");prefs.language=x.language;}
@@ -418,6 +418,8 @@ export function api(dir, options = {}) {
         if(Object.hasOwn(x,"name")){if(typeof x.name!=="string"||x.name.length>40)throw Error("无效的用户名");prefs.name=x.name.trim();}
         if(Object.hasOwn(x,"timezone")){if(!validTz(x.timezone))throw Error("无效的时区");prefs.timezone=x.timezone;}
         if(Object.hasOwn(x,"notifications")){if(typeof x.notifications!=="boolean")throw Error("无效的通知设置");prefs.notifications=x.notifications;}
+        if(Object.hasOwn(x,"autoUpdate")){if(typeof x.autoUpdate!=="boolean")throw Error("无效的更新设置");prefs.autoUpdate=x.autoUpdate;}
+        if(Object.hasOwn(x,"dismissedUpdate")){if(typeof x.dismissedUpdate!=="string"||x.dismissedUpdate.length>20)throw Error("无效的更新设置");prefs.dismissedUpdate=x.dismissedUpdate;}
         writeFileSync(path+".tmp",JSON.stringify(prefs),{mode:0o600});renameSync(path+".tmp",path);
       }
       return {preferences:prefs};

@@ -86,10 +86,15 @@ $site_domain {
         X-Frame-Options DENY
         Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; frame-ancestors 'none'; base-uri 'self'"
     }
-    @siteApi path /v1/site/*
-    reverse_proxy @siteApi 127.0.0.1:8787
-    try_files {path} {path}.html /index.html
-    file_server
+    # Explicit handle ordering: Caddy evaluates try_files before reverse_proxy by default,
+    # which would rewrite /v1/site/* to index.html and swallow the anonymous counter.
+    handle /v1/site/* {
+        reverse_proxy 127.0.0.1:8787
+    }
+    handle {
+        try_files {path} {path}.html /index.html
+        file_server
+    }
 }
 CADDY
 
